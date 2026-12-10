@@ -1,3 +1,24 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FOCURVE · 사이트 차단</title><link rel="stylesheet" href="blocked.css"><script type="module" src="blocked.js"></script></head>
-<body><main class="fc-restriction"><p class="fc-brand">FOCURVE</p><section class="fc-card" aria-labelledby="blocked-title"><h1 id="blocked-title" class="fc-title">집중 정책 차단 안내</h1><p id="target" class="fc-copy"></p><p class="fc-reason">이 요청은 집중 정책의 전체 차단 대상이었습니다.</p><p class="fc-copy">현재 적용·해제 상태와 남은 시간은 확장에서 확인해 주세요.</p><a class="fc-button fc-primary" href="../popup/popup.html">집중으로 돌아가기</a><a class="fc-button" href="../popup/popup.html">세션 상태 확인</a><p class="fc-help">집중 종료 후 원래 사이트 주소를 다시 열어주세요.<br>이전 페이지가 없다면 이 탭을 닫아 주세요.</p></section></main></body></html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>FOCURVE · 사이트 차단</title>
+  <script src="observe.js"></script>
+  <link rel="stylesheet" href="blocked.css">
+  <script type="module" src="blocked.js"></script>
+</head>
+<body>
+  <main class="fc-restriction">
+    <p class="fc-brand"><img src="../popup/assets/dark-brand.svg" alt="" width="32" height="32">FoCurve</p>
+    <section class="fc-card" aria-labelledby="blocked-title">
+      <h1 id="blocked-title" class="fc-title">집중 중 차단된 사이트</h1>
+      <p id="target" class="fc-target"></p>
+      <p class="fc-reason">집중 세션의 사이트 제한이 적용 중입니다.</p>
+      <a class="fc-button" href="../popup/popup.html">집중 타이머 열기</a>
+      <p class="fc-help">집중이 끝나면 원래 사이트를 다시 열 수 있습니다.</p>
+    </section>
+  </main>
+</body>
+</html>

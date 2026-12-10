@@ -89,13 +89,15 @@
      groups.push({names,auth:{...guest,scope,owner_user_id:owner}});
     }
     const grouped=new Set(groups.flatMap(g=>[...g.names]));
-    const projection=env.core.project(second.rows.filter(r=>!grouped.has(r.name)),second.rules,guest);
+    const projection=await env.core.projectValidated(second.rows.filter(r=>!grouped.has(r.name)),second.rules,guest,undefined,env.crypto??root.crypto,check);
     for(const group of groups){
-     const part=env.core.project(second.rows.filter(r=>group.names.has(r.name)),{session:[],dynamic:[]},group.auth);
+     const part=await env.core.projectValidated(second.rows.filter(r=>group.names.has(r.name)),{session:[],dynamic:[]},group.auth,undefined,env.crypto??root.crypto,check);
      for(const key of Object.keys(projection.counts))projection.counts[key]+=part.counts[key];
      projection.issues=[...new Set([...projection.issues,...part.issues])].sort();
     }
-    result.counts=projection.counts;result.issues=projection.issues;result.coverage={requiredDatabases:3,observedDatabases:second.rows.length,schemaVersion:1,doubleReadStable:true,atomicAcrossDatabases:false};
+    const execution=second.rows.find(r=>r.name==='focurve-execution')?.data,current=execution?.metadata?.find(r=>r.key==='current');
+    const firstFailure=await env.core.projectStoredFirstFailureWithRefs(execution??{},current?.session_id,current?.owner_key,install,env.crypto);check();result.firstFailure=firstFailure;result.identityObservation=await env.core.projectIdentityObservation(execution??{},current?.session_id,current?.owner_key,install);
+    if(result.identityObservation.status==='INVALID'||result.identityObservation.cleanupPending===true)projection.issues.push('IDENTITY_OBSERVATION_UNCONFIRMED');result.counts=projection.counts;result.issues=projection.issues;result.coverage={requiredDatabases:3,observedDatabases:second.rows.length,schemaVersion:1,doubleReadStable:true,atomicAcrossDatabases:false};
     result.gate=result.issues.length?'UNKNOWN':Object.values(result.counts).some(v=>v!==0)?'BLOCKED':'CLEAR_LOCAL_ONLY';
    })();
    try{await Promise.race([work,new Promise((_,reject)=>{timer=setTimeout(()=>{close();reject(Error('OBSERVATION_TIMEOUT'));},budget);})]);}

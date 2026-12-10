@@ -19,6 +19,7 @@ class ReportConfirmationTest {
   final ObjectNode command=json.createObjectNode().put("command_id",cmd).put("executor_id",ex).put("desired_revision",1).put("type","APPLY_POLICY").put("native_transition_contract","NR01_1").put("execute_before",Instant.ofEpochMilli(now+60000).toString());
   final MemberAuth auth=new MemberAuth(new JdbcTemplate(){@Override public int update(String sql,Object...args){return 1;}},json,"https://localhost:30175",Base64.getEncoder().encodeToString(new byte[32]),"chrome-extension://"+"a".repeat(32)+"/popup/popup.html"){
    @Override Map<String,Object> one(String sql,Object...args){
+    if(sql.contains("FROM extension_installations")&&ex.equals(args[0])&&Long.valueOf(1L).equals(args[1]))return Map.of("id",ex);
     if(sql.contains("execution_commands"))return Map.of("payload",command.toString());
     if(sql.contains("execution_reports WHERE id="))return old;
     if(sql.contains("observed_at>"))return newer?Map.of("id","newer"):null;

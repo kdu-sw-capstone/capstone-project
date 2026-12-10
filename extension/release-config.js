@@ -1,1 +1,1 @@
-globalThis.FOCURVE_DEPLOYMENT = null; // launcher must supply validated per-instance Origin before Chrome launch
+globalThis.FOCURVE_DEPLOYMENT=Object.freeze({"buildDigest":"407723adab31b899c5936f24b938a63c5868282a541622c6b5016bb58144b033","accountMode":"BROWSER","browserReservationUsage":true,"api":"https://focurve-beta.amazonlightsail.com/api/v1","automaticGrayscale":true,"automaticInternalFeatures":true,"automaticYouTubeHome":true,"browserGuestUntil":"2026-12-30T02:12:39Z","contract":"TEAM_BETA_API_1","origin":"https://focurve-beta.amazonlightsail.com"});

@@ -29,8 +29,13 @@ final class MemberAccessPolicy {
   }
   boolean allowed=false;
   if(selected!=null&&(!modern||text(p,"matched_policy_host").equals(text(selected,"canonical_host")))){
+   check(!"1.3".equals(text(snapshot,"format_version"))||modern&&!"ALWAYS".equals(text(selected,"block_timing")),422,"EVENT_POLICY_MISMATCH");
    if(feature){for(JsonNode f:selected.path("feature_policies"))if(!text(selected,"access_policy").equals("BLOCK")&&text(f,"feature_code").equals("YOUTUBE_SHORTS")&&f.path("enabled").asBoolean())allowed=true;}
-   else allowed=text(selected,"access_policy").equals(record?"RECORD":"BLOCK");
+   else {
+    // RECORD is the existing event reason for an observed allowed access.
+    String accessPolicy=text(selected,"access_policy");
+    allowed=record?Set.of("ALLOW","RECORD").contains(accessPolicy):accessPolicy.equals("BLOCK");
+   }
   }
   check(allowed,422,"EVENT_POLICY_MISMATCH");
  }

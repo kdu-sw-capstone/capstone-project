@@ -192,13 +192,15 @@ class A0RegistryClient {
 modules["content/changes.mjs"]=(()=>{// Own only the properties we change; preserve unrelated and later page changes.
 class Changes {
   #entries = new Map();
-  hide(element) {
+  hide(element, canApply = () => true) {
+    if (canApply() !== true) return false;
     let entry = this.#entries.get(element);
     if (!entry) {
       entry = { display: element.style.getPropertyValue('display'),
         priority: element.style.getPropertyPriority('display'), inert: element.inert };
       this.#entries.set(element, entry);
     } else {
+      if (entry.restore) return false;
       if (element.style.getPropertyValue('display') !== 'none' ||
           element.style.getPropertyPriority('display') !== 'important') {
         entry.display = element.style.getPropertyValue('display');
@@ -208,8 +210,11 @@ class Changes {
       // Preserve it before the observer re-applies the restriction.
       if (element.inert !== true) entry.inert = element.inert;
     }
+    if (canApply() !== true) return false;
     element.style.setProperty('display', 'none', 'important');
+    if (canApply() !== true) return false;
     element.inert = true;
+    if (canApply() !== true) return false;
     return element.ownerDocument.defaultView.getComputedStyle(element).display === 'none' && element.inert;
   }
   get size() { return this.#entries.size; }
@@ -218,17 +223,27 @@ class Changes {
     let confirmed = true;
     for (const [element, entry] of this.#entries) {
       try {
-        const ownedDisplay=element.style.getPropertyValue('display')==='none' && element.style.getPropertyPriority('display')==='important';
-        const expectedDisplay=ownedDisplay?entry.display:element.style.getPropertyValue('display');
-        const expectedPriority=ownedDisplay?entry.priority:element.style.getPropertyPriority('display');
-        const expectedInert=element.inert===true?entry.inert:element.inert;
-        if (element.style.getPropertyValue('display') === 'none' &&
-            element.style.getPropertyPriority('display') === 'important') {
-          if (entry.display) element.style.setProperty('display', entry.display, entry.priority);
+        const display = element.style.getPropertyValue('display');
+        const priority = element.style.getPropertyPriority('display');
+        const inert = element.inert;
+        const ownedDisplay = display === 'none' && priority === 'important';
+        // Keep the first restoration target when a partial write needs a retry.
+        const goal = entry.restore ??= {
+          display: ownedDisplay ? entry.display : display,
+          priority: ownedDisplay ? entry.priority : priority,
+          inert: inert === true ? entry.inert : inert,
+        };
+        if (display !== goal.display || priority !== goal.priority) {
+          if (goal.display) element.style.setProperty('display', goal.display, goal.priority);
           else element.style.removeProperty('display');
         }
-        if (element.inert === true) element.inert = entry.inert;
-        if(element.style.getPropertyValue('display')!==expectedDisplay || element.style.getPropertyPriority('display')!==expectedPriority || element.inert!==expectedInert){confirmed=false;continue;}
+        if (inert !== goal.inert) element.inert = goal.inert;
+        if (element.style.getPropertyValue('display') !== goal.display ||
+            element.style.getPropertyPriority('display') !== goal.priority ||
+            element.inert !== goal.inert) {
+          confirmed = false;
+          continue;
+        }
         this.#entries.delete(element);
       } catch { confirmed = false; }
     }
@@ -244,6 +259,12 @@ class ClaimLedger {
   #entries = new Map();
   #open = true;
   #busy = false;
+  #hidePlans = new WeakMap();
+  #appliedHidePlans = new WeakMap();
+  #filterPlans = new WeakMap();
+  #appliedFilterPlans = new WeakMap();
+  #concealPlans = new WeakMap();
+  #appliedConcealPlans = new WeakMap();
 
   constructor(document) { this.#document = document; }
 
@@ -254,6 +275,127 @@ class ClaimLedger {
   hide(claim, element, canApply = () => true) { return this.#acquire(claim, element, ['display', 'inert'], canApply); }
   conceal(claim, element, canApply = () => true) { return this.#acquire(claim, element, ['opacity', 'inert'], canApply); }
   grayscale(claim, element, canApply = () => true) { return this.#acquire(claim, element, ['filter'], canApply); }
+
+  #hideState(element) {
+    return ['display','inert'].map(property=>{
+      const current=this.#read(element,property),entry=this.#entries.get(element)?.get(property);
+      const restore=entry&&(!entry.written||entry.pending||this.#equal(current,entry.written))?entry.original:current;
+      return {property,current,restore,target:this.#restricted(property,restore),
+        entry:entry?{original:entry.original,written:entry.written,pending:entry.pending??null,claims:[...entry.claims].sort()}:null};
+    });
+  }
+  // Read-only local plan, not a durable reservation or authority proof. Do not
+  // expose Element references to a persistence callback.
+  planHide(claim,element) {
+    if(typeof claim!=='string'||!claim||claim.length>256)throw Error('INVALID_CLAIM_ID');
+    if(!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected)throw Error('HIDE_PLAN_UNAVAILABLE');
+    const state=this.#hideState(element);
+    if(state.some(p=>p.entry?.pending))throw Error('HIDE_PLAN_UNAVAILABLE');
+    const plan={plan_id:crypto.randomUUID(),claim,properties:state.map(({property,current,restore,target})=>({property,current:{...current},restore:{...restore},target:{...target}}))};
+    plan.properties.forEach(p=>{Object.freeze(p.current);Object.freeze(p.restore);Object.freeze(p.target);Object.freeze(p);});
+    Object.freeze(plan.properties);Object.freeze(plan);
+    this.#hidePlans.set(plan,{element,claim,state:JSON.stringify(state)});return plan;
+  }
+  applyHidePlan(plan,element,canApply) {
+    const saved=this.#hidePlans.get(plan);this.#hidePlans.delete(plan);
+    if(!saved||saved.element!==element||!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected
+      ||JSON.stringify(this.#hideState(element))!==saved.state)return null;
+    // Consuming a plan never supplies authority. A caller callback can reenter
+    // or edit the target: reject that change rather than adopt it under an old
+    // reserved preimage. Apply/release primitives and their busy lock stay intact.
+    if(typeof canApply!=='function')return false;
+    const current=()=>{
+      const before=JSON.stringify(this.#hideState(element));
+      let verdict;try{verdict=canApply();}catch{return false;}
+      if(verdict!==true){
+        // Async input is never permission. Observe only its rejection; do not
+        // await, retry the callback, or apply on a late true/duplicate settle.
+        try{if(verdict&&typeof verdict.then==='function')Promise.resolve(verdict).then(()=>{},()=>{});}catch{}
+        return false;
+      }
+      return before===JSON.stringify(this.#hideState(element));
+    };
+    if(!current()||JSON.stringify(this.#hideState(element))!==saved.state)return false;
+    const verified=this.hide(saved.claim,element,current);
+    if(verified)this.#appliedHidePlans.set(plan,{element,state:JSON.stringify(this.#hideState(element))});
+    return verified;
+  }
+  isHiddenBy(claim,element,plan) {
+    if(element?.ownerDocument!==this.#document)return false;
+    if(plan){const applied=this.#appliedHidePlans.get(plan);
+      if(!applied||applied.element!==element||applied.state!==JSON.stringify(this.#hideState(element)))return false;}
+    return ['display','inert'].every(property=>{const entry=this.#entries.get(element)?.get(property);
+      return entry?.claims.has(claim)&&!entry.pending&&entry.written&&this.#equal(this.#read(element,property),entry.written);})
+      &&this.#document.defaultView.getComputedStyle(element).display==='none'&&element.inert===true;
+  }
+
+  // Filter plans have their own local identity and registry; never reuse a
+  // hide plan or an issued Core plan_id. No Element/foreign-owner IDs leave here.
+  #filterState(element) {
+    const current=this.#read(element,'filter'),entry=this.#entries.get(element)?.get('filter');
+    const changed=entry?.written&&!entry.pending&&!this.#equal(current,entry.written);
+    const restore=entry&&!changed?entry.original:current;
+    const computed=this.#document.defaultView.getComputedStyle(element).filter;
+    const base=entry&&!changed&&entry.filterBase!==undefined?entry.filterBase:computed;
+    if(typeof computed!=='string'||!computed||typeof base!=='string')throw Error('FILTER_STATE_UNAVAILABLE');
+    return {current,restore,target:this.#restricted('filter',restore,base),computed,
+      entry:entry?{original:entry.original,written:entry.written,pending:entry.pending??null,claims:[...entry.claims].sort()}:null};
+  }
+  planGrayscale(claim,element) {
+    if(typeof claim!=='string'||!claim||claim.length>256)throw Error('INVALID_CLAIM_ID');
+    if(!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected)throw Error('FILTER_PLAN_UNAVAILABLE');
+    const state=this.#filterState(element);if(state.entry?.pending)throw Error('FILTER_PLAN_UNAVAILABLE');
+    const plan={local_plan_id:crypto.randomUUID(),claim,properties:[{property:'filter',current:{...state.current},restore:{...state.restore},target:{...state.target},computed:state.computed}]};
+    for(const p of plan.properties){Object.freeze(p.current);Object.freeze(p.restore);Object.freeze(p.target);Object.freeze(p);}Object.freeze(plan.properties);Object.freeze(plan);
+    this.#filterPlans.set(plan,{element,claim,state:JSON.stringify(state)});return plan;
+  }
+  applyGrayscalePlan(plan,element,canApply) {
+    const saved=this.#filterPlans.get(plan);this.#filterPlans.delete(plan);
+    if(!saved||saved.element!==element||!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected
+      ||JSON.stringify(this.#filterState(element))!==saved.state)return null;
+    const current=()=>{
+      const before=JSON.stringify(this.#filterState(element));let verdict;
+      try{verdict=canApply?.();if(verdict&&typeof verdict.then==='function')Promise.resolve(verdict).catch(()=>{});}catch{return false;}
+      return verdict===true&&before===JSON.stringify(this.#filterState(element));
+    };
+    if(!current()||JSON.stringify(this.#filterState(element))!==saved.state)return false;
+    const verified=this.grayscale(saved.claim,element,current);
+    if(verified)this.#appliedFilterPlans.set(plan,{element,state:JSON.stringify(this.#filterState(element))});return verified;
+  }
+  isGrayscaledBy(claim,element,plan) {
+    if(element?.ownerDocument!==this.#document)return false;
+    if(plan){const applied=this.#appliedFilterPlans.get(plan);if(!applied||applied.element!==element||applied.state!==JSON.stringify(this.#filterState(element)))return false;}
+    const e=this.#entries.get(element)?.get('filter');return !!e?.claims.has(claim)&&!e.pending&&!!e.written&&this.#equal(this.#read(element,'filter'),e.written)
+      &&/(?:^|\s)grayscale\(1\)$/.test(this.#document.defaultView.getComputedStyle(element).filter);
+  }
+
+  // IG03 opacity/inert plans are independently branded, never hide/filter
+  // plans or public issued IDs. The existing acquire/release algorithm is reused.
+  #concealState(element){
+    return ['opacity','inert'].map(property=>{const current=this.#read(element,property),entry=this.#entries.get(element)?.get(property);
+      const restore=entry&&(!entry.written||entry.pending||this.#equal(current,entry.written))?entry.original:current;
+      return {property,current,restore,target:this.#restricted(property,restore),entry:entry?{original:entry.original,written:entry.written,pending:entry.pending??null,claims:[...entry.claims].sort()}:null};});
+  }
+  planConceal(claim,element){
+    if(typeof claim!=='string'||!claim||claim.length>256)throw Error('INVALID_CLAIM_ID');
+    if(!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected)throw Error('CONCEAL_PLAN_UNAVAILABLE');
+    const state=this.#concealState(element);if(state.some(p=>p.entry?.pending))throw Error('CONCEAL_PLAN_UNAVAILABLE');
+    const plan={local_plan_id:crypto.randomUUID(),claim,properties:state.map(({property,current,restore,target})=>({property,current:{...current},restore:{...restore},target:{...target}}))};
+    for(const p of plan.properties){Object.freeze(p.current);Object.freeze(p.restore);Object.freeze(p.target);Object.freeze(p);}Object.freeze(plan.properties);Object.freeze(plan);
+    this.#concealPlans.set(plan,{element,claim,state:JSON.stringify(state)});return plan;
+  }
+  applyConcealPlan(plan,element,canApply){
+    const saved=this.#concealPlans.get(plan);this.#concealPlans.delete(plan);
+    if(!saved||saved.element!==element||!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected||JSON.stringify(this.#concealState(element))!==saved.state)return null;
+    const current=()=>{const before=JSON.stringify(this.#concealState(element));let verdict;try{verdict=canApply?.();if(verdict&&typeof verdict.then==='function')Promise.resolve(verdict).catch(()=>{});}catch{return false;}return verdict===true&&before===JSON.stringify(this.#concealState(element));};
+    if(!current()||JSON.stringify(this.#concealState(element))!==saved.state)return false;
+    const applied=this.conceal(saved.claim,element,current);if(applied)this.#appliedConcealPlans.set(plan,{element,state:JSON.stringify(this.#concealState(element))});return applied;
+  }
+  isConcealedBy(claim,element,plan){
+    if(element?.ownerDocument!==this.#document)return false;
+    if(plan){const applied=this.#appliedConcealPlans.get(plan);if(!applied||applied.element!==element||applied.state!==JSON.stringify(this.#concealState(element)))return false;}
+    return ['opacity','inert'].every(property=>{const e=this.#entries.get(element)?.get(property);return !!e?.claims.has(claim)&&!e.pending&&!!e.written&&this.#equal(this.#read(element,property),e.written);})&&this.#document.defaultView.getComputedStyle(element).opacity==='0'&&element.inert===true;
+  }
 
   #read(element, property) {
     if (property === 'inert') return { value: element.inert };
@@ -344,7 +486,9 @@ class ClaimLedger {
     } catch { return false; } finally { this.#busy = false; }
   }
 
-  release(claim) {
+  release(claim,canCleanup = () => true) {
+    const authorized=()=>{try{const value=canCleanup();if(value&&typeof value.then==='function')Promise.resolve(value).catch(()=>{});return value===true;}catch{return false;}};
+    if(!authorized())return {restored:false,remaining_targets:this.inspect(claim).remaining_targets,error_count:1,cleanup_pending:true};
     if (this.#busy) return {restored:false,remaining_targets:this.inspect(claim).remaining_targets,error_count:0,cleanup_pending:true};
     this.#busy = true;
     try {
@@ -358,7 +502,7 @@ class ClaimLedger {
         try {
           if (entry.claims.size > 1) {
             // Reconcile a page edit while the other owner still needs protection.
-            if (!this.#apply(element, property, entry)) { errors++; continue; }
+            if (!this.#apply(element, property, entry, authorized)||!authorized()) { errors++; continue; }
             entry.claims.delete(claim);
           } else {
             const current = this.#read(element, property);
@@ -369,8 +513,9 @@ class ClaimLedger {
             const expected = entry.pending?.kind === 'RESTORE' ? entry.pending.target
               : entry.pending?.kind === 'APPLY' || entry.written && this.#equal(current, entry.written) ? entry.original : current;
             entry.pending = {kind:'RESTORE',target:expected};
+            if (!authorized()) { errors++; continue; }
             if (!this.#equal(current, expected)) this.#write(element, property, expected);
-            if (!this.#equal(this.#read(element, property), expected)) { errors++; continue; }
+            if (!this.#equal(this.#read(element, property), expected)||!authorized()) { errors++; continue; }
             entries.delete(property);
           }
         } catch { errors++; }
@@ -380,6 +525,12 @@ class ClaimLedger {
     const remaining = this.inspect(claim).remaining_targets;
     return { restored: errors === 0 && remaining === 0, remaining_targets: remaining, error_count: errors };
     } finally { this.#busy = false; }
+  }
+
+  hasClaim(claim, element) {
+    const entries = this.#entries.get(element);
+    if (!entries) return false;
+    return Array.from(entries.values()).some(entry => entry.claims.has(claim));
   }
 
   inspect(claim) {
@@ -393,6 +544,20 @@ class ClaimLedger {
     }
     // No DOM references, text, URL, or native/whole-session success assertion.
     return { remaining_targets: remaining, remaining_properties: properties };
+  }
+  // The Session supplies its private claim set. Never enumerate another
+  // owner's IDs, DOM text/attributes, original styles or Element references.
+  snapshotClaims(claims) {
+    const selected=new Set(claims),rows=[],targets=new Set();
+    for(const [element,entries]of this.#entries)for(const claim of selected){
+      const properties=[];
+      for(const [property,entry]of entries)if(entry.claims.has(claim)){
+        let matches=null;try{if(element.ownerDocument===this.#document)matches=!!entry.written&&this.#equal(this.#read(element,property),entry.written);}catch{}
+        properties.push({property,pending:entry.pending?.kind??null,matches_owned:matches});
+      }
+      if(properties.length){targets.add(element);rows.push({claim,foreign_document:element.ownerDocument!==this.#document,connected:element.isConnected===true,properties});}
+    }
+    return structuredClone({remaining_targets:targets.size,claims:rows});
   }
 }
 ;return {ClaimLedger};})();
@@ -438,39 +603,91 @@ function createShortsNotice(document){
 }
 ;return {restrictionStyles,createShortsNotice};})();
 modules["content/shorts.mjs"]=(()=>{const { createShortsNotice }=modules["ui/restriction.mjs"];
+const { Changes }=modules["content/changes.mjs"];
 const { ClaimLedger }=modules["content/claim-ledger.mjs"];
 const { featureEntry }=modules["content/entry.mjs"];
 
+const SHORTS_CARDS = 'ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, yt-shorts-lockup-view-model, ytd-reel-item-renderer';
+const VIDEO_CARDS = 'yt-lockup-view-model, ytd-rich-item-renderer, ytd-video-renderer, ytd-grid-video-renderer, ytd-playlist-video-renderer';
+const SELECTED_FILTERS = 'yt-chip-cloud-chip-renderer[selected], yt-chip-cloud-chip-renderer.iron-selected, yt-chip-cloud-chip-renderer[aria-selected="true"], [role="tab"][aria-selected="true"], button[aria-pressed="true"], .ytChipShapeChipSelected';
+const GRID_RESULTS = 'ytd-rich-grid-renderer > #contents, ytd-grid-renderer > #items, ytd-reel-shelf-renderer #items, grid-shelf-view-model';
+function cardOwnedChannelByline(link,card,base) {
+  const byline=link.closest('ytd-channel-name');
+  if(!card.matches(`${SHORTS_CARDS}, ${VIDEO_CARDS}`)||!byline||!card.contains(byline))return false;
+  const results=`${SHORTS_CARDS}, ${VIDEO_CARDS}, ytd-channel-renderer, ytd-playlist-renderer, ytd-radio-renderer`;
+  if(card.querySelector(results)||![...card.querySelectorAll('a[href]')].some(a=>a.closest(results)===card&&featureEntry(a.href)==='YOUTUBE_SHORTS'))return false;
+  // A nested result is not this card's byline. Outer shelves/containers never
+  // receive the byline exception, even when they contain only Shorts links.
+  if(link.closest(`${SHORTS_CARDS}, ${VIDEO_CARDS}, ytd-channel-renderer, ytd-playlist-renderer, ytd-radio-renderer`)!==card)return false;
+  try{const u=new URL(link.getAttribute('href'),base);return u.protocol==='https:'&&['youtube.com','www.youtube.com'].includes(u.hostname)&&!u.username&&!u.password&&!u.port&&/^\/(?:@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)\/?$/.test(u.pathname);}catch{return false;}
+}
+function hasOtherResultLink(element,base,{allowCardByline=false}={}) {
+  return [...element.querySelectorAll('a[href]')].some(link => {
+    try {const url=new URL(link.getAttribute('href'),base);return ['http:','https:'].includes(url.protocol)&&featureEntry(link.href)!=='YOUTUBE_SHORTS'&&!(allowCardByline&&cardOwnedChannelByline(link,element,base));}catch{return false;}
+  });
+}
+// One selector is shared by the durable planner and the DOM adapter. It grants
+// no policy authority, and never replaces allowElement's saved-plan check.
+function shortsTargets(document,{includeViewers=true}={}) {
+  const base=document.location.href,path=new URL(base).pathname,elements=new Set();
+  if(path==='/results'||path==='/playlist') {
+    const search=path==='/results';
+    const page=document.querySelector(search?'ytd-search:not([hidden])':'ytd-browse[page-subtype="playlist"]:not([hidden])');
+    if(page&&[...page.querySelectorAll(SELECTED_FILTERS)].some(filter=>/^(shorts|쇼츠)$/i.test((filter.getAttribute('aria-label')||filter.textContent).trim()))) {
+      const results=search?'ytd-item-section-renderer > #contents':'ytd-playlist-video-list-renderer #contents';
+      for(const element of page.querySelectorAll(`${results}, ${GRID_RESULTS}`)) {
+        if(!element.querySelector(SELECTED_FILTERS)&&!hasOtherResultLink(element,base)&&[...element.querySelectorAll('a[href]')].some(link=>featureEntry(link.href)==='YOUTUBE_SHORTS'))elements.add(element);
+      }
+    }
+  }
+  for(const element of document.querySelectorAll(`ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts], ${SHORTS_CARDS}`))if(!hasOtherResultLink(element,base,{allowCardByline:element.matches(SHORTS_CARDS)}))elements.add(element);
+  for(const anchor of document.querySelectorAll('a[href]')) {
+    if(featureEntry(anchor.href)!=='YOUTUBE_SHORTS')continue;
+    const card=anchor.closest(`${SHORTS_CARDS}, ${VIDEO_CARDS}`);
+    elements.add(card&&!hasOtherResultLink(card,base,{allowCardByline:true})?card:anchor);
+  }
+  if(includeViewers&&featureEntry(base)==='YOUTUBE_SHORTS')for(const viewer of document.querySelectorAll('ytd-shorts'))elements.add(viewer);
+  return elements;
+}
+
 // DOM adapter only: no policy selection, session state or access event generation.
 class ShortsControl {
-  constructor(document, {ledger = new ClaimLedger(document)} = {}) {
-    if (!(ledger instanceof ClaimLedger)) throw Error('SHARED_LEDGER_REQUIRED');
+  constructor(document, {ledger} = {}) {
     this.document = document;
-    // The trusted composer must pass the same ledger to all overlapping adapters.
-    // This claim is local effect ownership, never a Core authority or wire ID.
-    const claim = 'shorts:' + globalThis.crypto.randomUUID();
-    this.changes = {
-      hide: element => ledger.hide(claim, element),
-      restore: () => ledger.release(claim).restored,
-      get size() { return ledger.inspect(claim).remaining_targets; },
-    };
+    this.changes = new Changes();
+    if (ledger !== undefined) {
+      if (!(ledger instanceof ClaimLedger)) throw Error('SHARED_LEDGER_REQUIRED');
+      const claim = 'shorts:' + crypto.randomUUID();
+      const targets = new Set();
+      this.changes = {
+        hide(element, canApply) {
+          const applied = ledger.hide(claim, element, canApply);
+          if (ledger.hasClaim(claim, element)) targets.add(element);
+          return applied;
+        },
+        restore() {
+          const result = ledger.release(claim);
+          for (const element of targets)
+            if (!ledger.hasClaim(claim, element)) targets.delete(element);
+          return result.restored;
+        },
+        get size() { return targets.size; },
+        snapshot: () => Array.from(targets, element => ({element})),
+      };
+    }
     this.onPlay = event => {
-      if (this.active && featureEntry(document.location.href) === 'YOUTUBE_SHORTS' &&
+      if (this.active && this.canApply?.() !== false && featureEntry(document.location.href) === 'YOUTUBE_SHORTS' &&
           event.target.matches?.('video, audio') && event.target.closest('ytd-shorts')) event.target.pause();
     };
   }
-  apply({allowElement=null}={}) {
+  apply({allowElement=null,canApply=()=>true}={}) {
+    if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed:0,...(allowElement?{deferred:0}:{})};
+    this.canApply=canApply;
     this.active = true;
     this.document.addEventListener('play', this.onPlay, true);
     const direct = featureEntry(this.document.location.href) === 'YOUTUBE_SHORTS';
-    const elements = new Set(this.document.querySelectorAll('ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts]'));
-    // URL parsing covers relative, absolute and protocol-relative links without
-    // accidentally hiding watch links that only mention Shorts in a query.
-    for (const anchor of this.document.querySelectorAll('a[href]')) {
-      if (featureEntry(anchor.href) === 'YOUTUBE_SHORTS') elements.add(anchor);
-    }
+    const elements = shortsTargets(this.document);
     const viewers = direct ? [...this.document.querySelectorAll('ytd-shorts')] : [];
-    viewers.forEach(viewer => elements.add(viewer));
     let changed = 0, deferred = 0, status = elements.size ? 'SUPPORTED' : 'FAILED';
     let failure=elements.size?null:'TARGET_MISSING';
     const reject=code=>{status='FAILED';failure??=code;};
@@ -478,21 +695,26 @@ class ShortsControl {
     for (const element of elements) {
       // A ledger-backed adapter can defer a node which appeared after its
       // durable plan. Direct legacy callers retain the existing default.
+      if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
       if(allowElement&&!allowElement(element)){deferred++;reject('UNPLANNED_NODE');continue;}
       try {
-        if (this.changes.hide(element)) changed++; else reject('NODE_HIDE_UNCONFIRMED');
+        if (this.changes.hide(element,canApply)) changed++; else reject('NODE_HIDE_UNCONFIRMED');
+        if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
         if (direct && element.matches('ytd-shorts')) {
           for (const video of element.querySelectorAll('video, audio')) {
+            if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
             video.pause();
             if (!video.paused) reject('MEDIA_PAUSE_UNCONFIRMED');
           }
         }
       } catch { reject('NODE_APPLY_EXCEPTION'); }
     }
+    if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
     if (direct) {
       if (!viewers.length) reject('VIEWER_MISSING');
       if (!this.notice?.isConnected) {
         this.notice = createShortsNotice(this.document);
+        if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
         this.document.documentElement.append(this.notice);
       }
       const view=this.document.defaultView,rect=this.notice.getBoundingClientRect(),style=view.getComputedStyle(this.notice);
@@ -504,15 +726,16 @@ class ShortsControl {
       if(style.pointerEvents==='none')reject('NOTICE_NOT_INTERACTIVE');
       if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0||!['width','height','left','top','right','bottom'].every(key=>Number.isFinite(rect[key])))reject('NOTICE_VIEWPORT_UNCONFIRMED');
       else if(rect.width<width||rect.height<height||rect.left>0||rect.top>0||rect.right<width||rect.bottom<height)reject('NOTICE_VIEWPORT_NOT_COVERED');
+      if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
       this.notice.updateRestrictionState(viewers.length > 0 && status !== 'FAILED');
       if(failure)this.lastApplyFailure={code:failure,viewport_width:Number.isFinite(width)?width:null,viewport_height:Number.isFinite(height)?height:null,notice_width:Number.isFinite(rect.width)?rect.width:null,notice_height:Number.isFinite(rect.height)?rect.height:null,notice_left:Number.isFinite(rect.left)?rect.left:null,notice_top:Number.isFinite(rect.top)?rect.top:null,notice_right:Number.isFinite(rect.right)?rect.right:null,notice_bottom:Number.isFinite(rect.bottom)?rect.bottom:null};
     } else { this.notice?.remove(); this.notice = null; }
     if(failure&&!this.lastApplyFailure)this.lastApplyFailure={code:failure};
     return {feature:'shorts',status,changed,...(allowElement?{deferred}:{})};
   }
+  suspend() {this.active=false;this.document.removeEventListener('play',this.onPlay,true);}
   release() {
-    this.active = false;
-    this.document.removeEventListener('play',this.onPlay,true);
+    this.suspend();
     this.notice?.remove(); this.notice = null;
     const changed = this.changes.size > 0;
     const restored = this.changes.restore();
@@ -526,8 +749,8 @@ class ShortsControl {
     return restored;
   }
 }
-;return {ShortsControl};})();
-modules["a0/shorts-effect.mjs"]=(()=>{const { ShortsControl }=modules["content/shorts.mjs"];
+;return {shortsTargets,ShortsControl};})();
+modules["a0/shorts-effect.mjs"]=(()=>{const { ShortsControl, shortsTargets }=modules["content/shorts.mjs"];
 const { featureEntry }=modules["content/entry.mjs"];
 const { confirmedEffect }=modules["a0/contract.mjs"];
 class A0ShortsEffect {
@@ -536,36 +759,49 @@ class A0ShortsEffect {
  plan(){
   // Plan only nodes that ShortsControl.apply can mutate on this route.
   // Keep all previous plans: route changes never erase restoration baselines.
-  const elements=new Set(this.document.querySelectorAll('ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts]'));
-  if(featureEntry(this.document.location.href)==='YOUTUBE_SHORTS')for(const viewer of this.document.querySelectorAll('ytd-shorts'))elements.add(viewer);
-  for(const a of this.document.querySelectorAll('a[href]'))if(featureEntry(a.href)==='YOUTUBE_SHORTS')elements.add(a);
+  const elements=shortsTargets(this.document);
+  if(this.segmentedCandidate){const selected=[],additions=new Map();for(const el of elements){const id=this.id(el),entry=this.plans.get(id)??{node_id:id,display:el.style.getPropertyValue('display'),priority:el.style.getPropertyPriority('display'),inert:el.inert};if(selected.length<512&&(!this.acknowledgedPlan?.has(id)||el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important'||el.inert!==true))selected.push(entry);if(!this.plans.has(id))additions.set(id,entry);}if(this.plans.size+additions.size>this.segmentedCandidate.budget.entries)throw Error('STORE_CAPACITY');for(const [id,entry]of additions)this.plans.set(id,entry);if(selected.length===0&&this.acknowledgedSelection?.length){const current=new Set([...elements].map(el=>this.nodeIds.get(el)));return this.acknowledgedSelection.filter(entry=>current.has(entry.node_id));}return selected;}
   for(const el of elements){const id=this.id(el);if(!this.plans.has(id))this.plans.set(id,{node_id:id,display:el.style.getPropertyValue('display'),priority:el.style.getPropertyPriority('display'),inert:el.inert});}
   return [...this.plans.values()];
+ }
+ restorationMatchesCandidate(entries){
+  const same=(a,b)=>a&&b&&a.node_id===b.node_id&&a.display===b.display&&a.priority===b.priority&&a.inert===b.inert,ids=new Set(entries.map(e=>e.node_id));
+  return ids.size===entries.length&&entries.every(e=>same(this.plans.get(e.node_id),e))&&this.control.changes.snapshot().every(e=>ids.has(this.nodeIds.get(e.element)));
  }
  evidence(){
   const e={route_kind:featureEntry(this.document.location.href)==='YOUTUBE_SHORTS'?'SHORTS':'OTHER',viewer_count:0,hidden_viewer_count:0,inert_viewer_count:0,media_count:0,paused_media_count:0,error_count:this.errors??0,observer_ready:!!this.observer&&this.running===true,scan_completed_without_error:!this.scanning&&!this.queuedScans};
   try{for(const v of this.document.querySelectorAll('ytd-shorts')){e.viewer_count++;if(this.window.getComputedStyle(v).display==='none')e.hidden_viewer_count++;if(v.inert===true)e.inert_viewer_count++;for(const m of v.querySelectorAll('video, audio')){e.media_count++;if(m.paused===true)e.paused_media_count++;}}}catch{e.error_count++;e.scan_completed_without_error=false;}
   return e;
  }
+ holdScans(){
+  const epoch=this.epoch;this.scanHolds=(this.scanHolds??0)+1;let released=false;return ()=>{if(released)return;released=true;this.scanHolds--;if(this.scanHolds===0&&this.deferredRefresh){this.deferredRefresh=false;if(this.running&&this.epoch===epoch)this.refresh();}};
+ }
  async start(saveLedger){
-  const epoch=++this.epoch;this.running=true;this.errors=0;this.queuedScans=0;this.startedURL=this.document.location.href;let initializing=true,startupTimedOut=false;const end=Date.now()+this.deadline;
+  const epoch=++this.epoch;if(this.segmentedCandidate){this.acknowledgedPlan=new Set();this.acknowledgedSelection=[];}this.running=true;this.errors=0;this.firstScanFailure=null;this.queuedScans=0;this.startedURL=this.document.location.href;let initializing=true,startupTimedOut=false;const end=Date.now()+this.deadline;
   this.observer=new this.window.MutationObserver(()=>{if(this.running&&!this.scanning)this.refresh();});
   this.scan=async()=>{
    if(!this.running||epoch!==this.epoch)return;
    this.scanning=true;this.observer.disconnect();
-   let deferred=false;
-   try{if(initializing&&Date.now()>=end){startupTimedOut=true;this.stopEpoch();return;}const plan=this.plan();await saveLedger(plan);if(!this.running||epoch!==this.epoch)return;if(initializing&&Date.now()>=end){startupTimedOut=true;this.stopEpoch();return;}const durable=new Set(plan.map(x=>x.node_id)),result=this.control.apply({allowElement:element=>durable.has(this.nodeIds.get(element))});deferred=result.deferred>0;const evidence=this.evidence();if(!deferred&&result.status==='FAILED'&&evidence.route_kind==='SHORTS'&&evidence.viewer_count>0&&evidence.media_count>0){this.errors++;try{console.error('FOCURVE_SHORTS_APPLY_REJECTED',JSON.stringify(this.control.lastApplyFailure));}catch{}}}
-   catch(error){console.error('FOCURVE_EFFECT_SCAN_FAILED',/^[A-Z_]{1,64}$/.test(error?.message??'')?error.message:'UNCONFIRMED');this.errors++;this.stopEpoch();if(!this.preserveOnFailure)this.control.release();}
-   finally{this.scanning=false;if(this.running&&epoch===this.epoch){this.observer.observe(this.document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','inert','href','is-shorts']});if(deferred)this.refresh();}}
+   let deferred=false,boundary='PLAN';
+   try{if(initializing&&Date.now()>=end){startupTimedOut=true;this.stopEpoch();return;}const plan=this.plan();boundary='LEDGER_PLAN';await saveLedger(plan);if(!this.running||epoch!==this.epoch)return;if(initializing&&Date.now()>=end){startupTimedOut=true;this.stopEpoch();return;}boundary='APPLY';const durable=new Set(plan.map(x=>x.node_id));if(this.segmentedCandidate){for(const id of durable)this.acknowledgedPlan.add(id);this.acknowledgedSelection=structuredClone(plan);}const admitted=element=>{const id=this.nodeIds.get(element);return durable.has(id)||this.segmentedCandidate&&this.acknowledgedPlan.has(id)&&element.style.getPropertyValue('display')==='none'&&element.style.getPropertyPriority('display')==='important'&&element.inert===true;},result=this.control.apply({canApply:()=>this.running&&epoch===this.epoch,allowElement:element=>this.running&&epoch===this.epoch&&admitted(element)});if(!this.running||epoch!==this.epoch)return;boundary='EVIDENCE';deferred=result.deferred>0||[...shortsTargets(this.document)].some(element=>!admitted(element));const evidence=this.evidence();if(!deferred&&result.status==='FAILED'&&evidence.route_kind==='SHORTS'&&evidence.viewer_count>0&&evidence.media_count>0){this.errors++;try{console.error('FOCURVE_SHORTS_APPLY_REJECTED',JSON.stringify(this.control.lastApplyFailure));}catch{}}}
+   catch(error){
+    // Evidence only: reserve the first bounded projection before any async sink.
+    let code='SCAN_UNCONFIRMED';try{const message=error?.message;if(new Set(['INVALID_SCHEMA','UNAUTHORIZED_SENDER','SCOPE_MISMATCH','OWNER_MISMATCH','GENERATION_CHANGED','REVALIDATION_REQUIRED','STORE_UNCONFIRMED','STORE_CAPACITY','STORE_CAS_CONFLICT','STORE_UNKNOWN_OPERATION','STORE_WRITE_CONFLICT','INACTIVE_SCOPE','INVALID_TRANSITION','INVALID_CURRENT_RESPONSE','INVALID_EFFECT_EVIDENCE','CLEANUP_REQUIRED']).has(message))code=message;}catch{}
+    let at=null;try{const now=Date.now();if(Number.isSafeInteger(now)&&now>=0)at=now;}catch{}
+    const first=!this.firstScanFailure;if(first)this.firstScanFailure=Object.freeze({stage:boundary,code,at_epoch_ms:at});
+    this.errors++;this.stopEpoch();if(!this.preserveOnFailure)this.control.release();
+    if(first){try{console.error('FOCURVE_EFFECT_SCAN_FAILED',JSON.stringify({...this.firstScanFailure,context_status:'PARTIAL'}));}catch{}try{Promise.resolve(this.onScanFailure?.(this.firstScanFailure)).catch(()=>{});}catch{}}
+   }
+   finally{this.scanning=false;if(this.running&&epoch===this.epoch){this.observer.observe(this.document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','inert','href','is-shorts','aria-label','page-subtype','selected','aria-selected','aria-pressed','class','hidden','role']});if(deferred)this.refresh();}}
   };
-  this.refresh=()=>{this.queuedScans++;this.pending=this.pending.then(()=>{this.queuedScans--;return this.scan();}).catch(()=>{this.errors++;});};this.pending=Promise.resolve();
+  this.refresh=()=>{if(this.scanHolds>0){this.deferredRefresh=true;return;}this.queuedScans++;this.pending=this.pending.then(()=>{this.queuedScans--;return this.scan();}).catch(()=>{this.errors++;});};this.pending=Promise.resolve();
   this.observer.observe(this.document.documentElement,{childList:true,subtree:true});this.refresh();
   for(let pending;;){pending=this.pending;await pending;if(pending===this.pending||!this.running)break;}
   initializing=false;if(startupTimedOut)return {result_state:'TIMED_OUT',evidence:this.evidence()};
   while(this.running&&epoch===this.epoch){const evidence=this.evidence();if(evidence.error_count)return {result_state:'APPLY_FAILED',evidence};if(evidence.route_kind==='OTHER')return {result_state:'NOT_APPLICABLE',evidence};if(confirmedEffect(evidence))return {result_state:'APPLIED',evidence};if(Date.now()>=end)return {result_state:'TIMED_OUT',evidence};await new Promise(resolve=>{this.waitResolve=resolve;this.timer=this.window.setTimeout(resolve,30);});}
   return {result_state:'APPLY_FAILED',evidence:this.evidence()};
  }
- stopEpoch(){this.epoch++;this.running=false;this.observer?.disconnect();this.window.clearTimeout(this.timer);this.waitResolve?.();this.waitResolve=null;}
+ stopEpoch(){this.epoch++;this.running=false;this.control.suspend();this.observer?.disconnect();this.window.clearTimeout(this.timer);this.waitResolve?.();this.waitResolve=null;}
  async release(){
   this.stopEpoch();await this.pending;let restored=false,error_count=0;
   try{restored=this.control.release();}catch{error_count++;}

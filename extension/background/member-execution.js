@@ -130,6 +130,7 @@ const { parseServerTime } = modules['server-time'];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const timestamp = value => Number.isFinite(parseServerTime(value));
+const sessionWriter = globalThis.FocurveBrowserDnrCoverage?.bind('member-site');
 
 // Internal adapter, not an API or runtime message endpoint. getContext must come
 // from trusted Core state: authorize a fresh command against the authenticated
@@ -192,7 +193,11 @@ class SiteController {
 
   async removeOwned(entry) {
     await this.checkOwned(entry);
-    if (entry.rules.length) await this.dnr.updateSessionRules({ removeRuleIds: entry.rules.map(rule => rule.id) });
+    if (entry.rules.length) {
+      const change = { removeRuleIds: entry.rules.map(rule => rule.id) };
+      if (sessionWriter) await sessionWriter(change, async send => { await this.checkOwned(entry);return send(); });
+      else await this.dnr.updateSessionRules(change);
+    }
     const actual = await this.dnr.getSessionRules();
     if (actual.some(rule => entry.rules.some(owned => owned.id === rule.id))) throw new Error('RELEASE_UNCONFIRMED');
   }
@@ -257,7 +262,16 @@ class SiteController {
         // Re-read before adding: ID ownership can change across an await.
         const actual = await this.dnr.getSessionRules();
         if (actual.some(rule => rules.some(candidate => candidate.id === rule.id))) throw new Error('RULE_OWNERSHIP_CONFLICT');
-        if (rules.length) await this.dnr.updateSessionRules({ addRules: rules });
+        if (rules.length) {
+          const change = { addRules: rules };
+          if (sessionWriter) await sessionWriter(change, async send => {
+            const present = await this.dnr.getSessionRules();
+            if (present.some(r => rules.some(candidate => candidate.id === r.id))) throw Error('RULE_OWNERSHIP_CONFLICT');
+            await this.recheck(input, context, 'APPLIED');
+            return send();
+          });
+          else await this.dnr.updateSessionRules(change);
+        }
         const after = await this.dnr.getSessionRules();
         if (!rules.every(rule => after.some(item => sameRule(item, rule)))) throw new Error('APPLY_UNCONFIRMED');
         await this.divert(input, context, input.snapshot.sites);
@@ -438,14 +452,23 @@ class MemberExecutionClient {
       || !result.access_token) throw new Error('INVALID_EXECUTION_CREDENTIALS');
     return result;
   }
-  async request(path, credentials, body, headers = {}) {
+  async request(path, credentials, body, headers = {}, { expectedStatus, expectedContentType, method = body == null ? 'GET' : 'POST' } = {}) {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
-      const response = await this.fetch(this.baseUrl + path, { method: body == null ? 'GET' : 'POST',
+      const response = await this.fetch(this.baseUrl + path, { method,
         headers: { ...headers, Authorization: 'Bearer ' + credentials.access_token,
           ...(body == null ? {} : { 'Content-Type': 'application/json' }) },
         ...(body == null ? {} : { body }), credentials: 'omit', redirect: 'error', cache: 'no-store', signal: controller.signal });
       if (!response.ok) { const error = new Error('EXECUTION_HTTP_' + response.status); error.status = response.status; throw error; }
+      // Opt-in constraints for a trusted endpoint composition. Other callers
+      // retain the existing successful-status behavior; HTTP errors keep status.
+      if (expectedStatus !== undefined && response.status !== expectedStatus) {
+        const error = new Error('EXECUTION_HTTP_UNEXPECTED_STATUS_' + response.status);
+        error.status = response.status; throw error;
+      }
+      if (expectedContentType !== undefined && response.headers.get('content-type')
+        ?.split(';', 1)[0].trim().toLowerCase() !== expectedContentType)
+        throw new Error('EXECUTION_HTTP_UNEXPECTED_CONTENT_TYPE');
       return await response.json();
     } finally { clearTimeout(timer); }
   }
@@ -684,35 +707,81 @@ class MemberAccessCollector {
   }}) { Object.assign(this,{getContext,store,blockedPageUrl,randomUUID,digest});this.queue=Promise.resolve(); }
   serial(work) {const p=this.queue.then(work);this.queue=p.catch(()=>{});return p;}
   observe(stage,details) {return this.serial(()=>this.collect(stage,details));}
-  async collect(stage,d,providedDraft=null) {
+  observeForeground(d,isCurrent) {
+    return this.serial(async()=>{
+      if (!valid(d) || !d.documentId || d.documentLifecycle!=='active' ||
+          await this.store.pending(d.tabId) || !await isCurrent()) return null;
+      const c=await this.getContext(d.observed_at);
+      const site=c&&selectSite(c.snapshot.sites,d.url);
+      if (!c?.can_freeze || !site || site.block_timing==='ALWAYS' ||
+          !['ALLOW','RECORD'].includes(site.access_policy) || restrictedShorts(c.snapshot,d.url) ||
+          d.observed_at<parseServerTime(c.applied_at) || !await isCurrent()) return null;
+      const target=host(d.url), eventId=this.randomUUID(), navigationId=this.randomUUID();
+      const currentScope=scope(c);
+      const draft={tab_id:'foreground:'+d.tabId,scope:currentScope,
+        sequence_scope:JSON.stringify([c.base_url,c.owner_key,c.executor_id,c.session_id]),
+        owner_key:c.owner_key,executor_id:c.executor_id,base_url:c.base_url,session_id:c.session_id,
+        event_id:eventId,navigation_started_at:d.timeStamp,fingerprint:d.documentId};
+      await this.store.begin(draft,draft.tab_id);
+      return this.store.consume(draft,{schema_version:'1.2',event_id:eventId,executor_id:c.executor_id,
+        session_id:c.session_id,policy_snapshot_id:c.snapshot.policy_snapshot_id,event_type:'RECORDED_ACCESS',
+        occurred_at:new Date(d.observed_at).toISOString(),payload:{navigation_id:navigationId,target_kind:'SITE',
+          target_host:target,target_key:target,matched_policy_host:site.canonical_host,blocked_reasons:[],reason:'RECORD'}});
+    });
+  }
+  observeBlockedDocument(receipt) {
+    const details={tabId:receipt.tabId,frameId:receipt.frameId,documentId:receipt.documentId,
+      documentLifecycle:receipt.documentLifecycle,url:receipt.redirectUrl,
+      timeStamp:receipt.confirmedAt,observed_at:receipt.confirmedAt};
+    return this.serial(()=>this.collect('blocked-document',details,null,receipt));
+  }
+  async collect(stage,d,providedDraft=null,receipt=null) {
     if(!valid(d))return null;
     if(stage==='before') {
       // DNR's intermediate extension navigation must not replace the original attempted host.
       try {const u=new URL(d.url),b=new URL(this.blockedPageUrl);if(u.origin===b.origin&&u.host===b.host&&u.pathname===b.pathname)return null;}catch{}
       const c=await this.getContext(d.observed_at),site=c&&selectSite(c.snapshot.sites,d.url);
-      if(!c||!site||!['BLOCK','RECORD'].includes(site.access_policy)){await this.store.begin(null,d.tabId);return null;}
+      if(!c||!site||site.block_timing==='ALWAYS'||!['ALLOW','BLOCK','RECORD'].includes(site.access_policy)){await this.store.begin(null,d.tabId);return null;}
       const destination=site.access_policy==='BLOCK'?blockedDestination(c,site,this.blockedPageUrl):null;
       if(site.access_policy==='BLOCK'&&!destination){await this.store.begin(null,d.tabId);return null;}
       const draft={tab_id:d.tabId,scope:scope(c),sequence_scope:JSON.stringify([c.base_url,c.owner_key,c.executor_id,c.session_id]),owner_key:c.owner_key,executor_id:c.executor_id,base_url:c.base_url,session_id:c.session_id,
         navigation_id:this.randomUUID(),event_id:this.randomUUID(),captured_at:d.observed_at,navigation_started_at:d.timeStamp,
         fingerprint:await this.digest(d.url),target_host:host(d.url),policy_host:site.canonical_host,policy:site.access_policy,
-        blocked_url:destination,await_feature:site.access_policy==='RECORD'&&restrictedShorts(c.snapshot,d.url)};
+        blocked_url:destination,await_feature:site.access_policy!=='BLOCK'&&restrictedShorts(c.snapshot,d.url)};
+      if(destination){
+        draft.require_block_receipt=Boolean(c.require_block_receipt);
+        const network=new URL(d.url);network.hash='';
+        draft.request_fingerprint=network.href===d.url?draft.fingerprint:await this.digest(network.href);
+      }
       await this.store.begin(draft,d.tabId);return null;
     }
     const draft=providedDraft??await this.store.pending(d.tabId);if(!draft||d.timeStamp<draft.navigation_started_at)return null;
     if(stage==='error') {
+      // Chrome can report this error during its redirect to the verified block document.
+      // Only the independent, matching document receipt may turn this draft into an event.
+      if(draft.require_block_receipt&&(d.error==='net::ERR_BLOCKED_BY_CLIENT'||d.error==='net::ERR_ABORTED'))return null;
       if(await this.digest(d.url)===draft.fingerprint)await this.store.consume(draft,null);
       return null;
     }
-    if(stage!=='commit')return null;
+    if(stage!=='commit'&&!receipt)return null;
     const c=await this.getContext(d.observed_at);
-    const qualifies=explicit.has(d.transitionType)&&!(d.transitionQualifiers??[]).includes('client_redirect')
-      &&(!d.documentLifecycle||d.documentLifecycle==='active');
+    if(receipt){
+      if(receipt.kind!=='OWN_REDIRECT_DOCUMENT'||typeof receipt.isCurrent!=='function'||draft.policy!=='BLOCK'||!c?.can_freeze||
+          c.blocked_redirects?.[draft.policy_host]!==d.url||draft.blocked_url!==d.url||
+          d.documentLifecycle!=='active'||!d.documentId||typeof receipt.requestId!=='string'||!receipt.requestId||
+          !Number.isFinite(receipt.redirectedAt)||receipt.redirectedAt<draft.navigation_started_at||receipt.redirectedAt>d.timeStamp||
+          typeof receipt.sourceUrl!=='string'||!/^https?:\/\//.test(receipt.sourceUrl)||host(receipt.sourceUrl)!==draft.target_host||
+          await this.digest(receipt.sourceUrl)!==draft.request_fingerprint||
+          c.confirm_blocked_rule?.(draft.policy_host,receipt.sourceUrl,d.url)!==true||
+          !globalThis.FocurveBlockedRedirect?.observedFocusDocument(receipt)&&await receipt.isCurrent()!==true)return null;
+    }else if(c?.require_block_receipt&&draft.policy==='BLOCK'&&d.url===draft.blocked_url)return null;
+    const qualifies=Boolean(receipt)||(explicit.has(d.transitionType)&&!(d.transitionQualifiers??[]).includes('client_redirect')
+      &&(!d.documentLifecycle||d.documentLifecycle==='active'));
     const targetMatches=draft.policy==='BLOCK'?d.url===draft.blocked_url:host(d.url)===draft.target_host;
     if(!c||scope(c)!==draft.scope||!qualifies||!targetMatches||draft.captured_at<parseServerTime(c.applied_at)) {
       await this.store.consume(draft,null);return null;
     }
-    if(draft.policy==='RECORD'&&(draft.await_feature||restrictedShorts(c.snapshot,d.url))){await this.store.consume(draft,null);return null;}
+    if(draft.policy!=='BLOCK'&&(draft.await_feature||restrictedShorts(c.snapshot,d.url))){await this.store.consume(draft,null);return null;}
     if(c.can_freeze===false){await this.store.deferCommit(draft,d);return null;}
     return this.store.consume(draft,{schema_version:'1.2',event_id:draft.event_id,executor_id:c.executor_id,session_id:c.session_id,
       policy_snapshot_id:c.snapshot.policy_snapshot_id,event_type:draft.policy==='BLOCK'?'BLOCKED_SITE_ACCESS':'RECORDED_ACCESS',

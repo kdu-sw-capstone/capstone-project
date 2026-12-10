@@ -15,6 +15,6 @@ it('renders immutable Server snapshot rather than requiring the policy alias',as
  }));
  render(<Records initialHost="" initialRange={{from:'',to:''}} settings={()=>{}}/>);
  fireEvent.click(await screen.findByRole('button',{name:/record.example.invalid.*상세/}));
- await screen.findByText(/적용 호스트: record.example.invalid/);
+ fireEvent.click(await screen.findByRole("button",{name:"추가 정보"}));await screen.findByText(/적용 호스트: record.example.invalid/);
  expect(screen.queryByText('당시 일치하는 사이트 정책 정보가 없습니다. 전역 제한 사유는 위 차단 사유를 확인하세요.')).not.toBeInTheDocument();
 });

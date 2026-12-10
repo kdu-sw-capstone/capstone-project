@@ -6,6 +6,7 @@ function fixture(){
  const frame={frameId:0,documentId:'guest-document',documentLifecycle:'active',url:'https://www.youtube.com/watch?v=fixture'};
  const tab={id:7,status:'loading',url:frame.url};
  const core=Object.create(A1Core.prototype);Object.assign(core,{boot:'current-boot',nativeReadyDocs:new Map(),requestCheck(){},
+  store:{readSnapshot:async()=>null},
   env:{policy:{select:()=>({site_id:'youtube',access_policy:'ALLOW',feature_policies:[{enabled:true}]})}},
   chrome:{tabs:{query:async()=>[tab]},webNavigation:{getAllFrames:async()=>[frame]}}});
  // The readiness signal is Root webNavigation, never a Content claim.

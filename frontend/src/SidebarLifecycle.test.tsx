@@ -1,6 +1,7 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Sidebar } from "./UiLayout";
+import { useBrowserAccount } from "./useBrowserAccount";
+vi.mock("./executionWake",()=>({browserAccountStatus:vi.fn(async()=>({linked:true,executor_id:"fixture-installation"}))}));
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -9,8 +10,8 @@ describe("Sidebar 조회 생명주기 (HTTP 모의)", () => {
     let finish!: (value: Response) => void;
     const fetch = vi.fn(() => new Promise<Response>(resolve => { finish = resolve; }));
     vi.stubGlobal("fetch", fetch);
-    const view = render(<Sidebar tab="dashboard" onSelect={vi.fn()} />);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    const view = renderHook(()=>useBrowserAccount("fixture-owner"));
+    await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(1));
     const signal = (fetch.mock.calls[0] as unknown as [string, RequestInit])[1].signal;
     expect(signal?.aborted).toBe(false);
     view.unmount();
@@ -25,8 +26,8 @@ describe("Sidebar 조회 생명주기 (HTTP 모의)", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.5);
     const first = vi.fn(async () => { throw new TypeError("synthetic offline"); });
     vi.stubGlobal("fetch", first);
-    let view!: ReturnType<typeof render>;
-    await act(async () => { view = render(<Sidebar tab="dashboard" onSelect={vi.fn()} />); });
+    let view!: ReturnType<typeof renderHook>;
+    await act(async () => { view = renderHook(()=>useBrowserAccount("fixture-owner")); });
     expect(first).toHaveBeenCalledTimes(1);
     view.unmount();
     const next = vi.fn(async () => new Response(JSON.stringify([]), { status: 200 }));

@@ -16,7 +16,7 @@ globalThis.FocurveHostPolicy = Object.freeze({
  select(sites, raw) { return this.sort(sites).find(site => this.matches(site, raw)); },
  supported(snapshot) {
   return snapshot?.format_version === '1.1' && snapshot.site_match_strategy == null
-   || snapshot?.format_version === '1.2' && snapshot.site_match_strategy === 'MOST_SPECIFIC_HOST';
+   || ['1.2','1.3'].includes(snapshot?.format_version) && snapshot.site_match_strategy === 'MOST_SPECIFIC_HOST';
  },
  defaultContent() {
   return {version:1,keywords:{enabled:false,rules:[],exceptions:[]},
@@ -37,16 +37,19 @@ globalThis.FocurveHostPolicy = Object.freeze({
    ||!this.supported(s)||!uuid(s.policy_snapshot_id)||!uuid(s.executor_id)||!instant(s.created_at)||!positive(s.source_version)
    ||!Object.hasOwn(s,'owner_user_id')||s.owner_user_id!==null&&!(typeof s.owner_user_id==='string'&&/^[1-9][0-9]*$/.test(s.owner_user_id))||!Array.isArray(s.sites))fail();
   for(const field of ['catalog_version','model_profile_version'])if(Object.hasOwn(s,field)&&s[field]!==null&&(typeof s[field]!=='string'||!s[field]))fail();
+  const scoped=s.format_version==='1.3';
+  if(scoped&&(!s.owner_user_id||!s.sites.some(x=>x.block_timing==='ALWAYS')))fail();
   const hosts=new Set(),ids=new Set();let active=false;
   for(const site of s.sites){
-   if(!keys(site,['site_id','canonical_host','display_name','include_subdomains','purpose','access_policy','feature_policies','version','created_at','updated_at','deleted_at'])
+   if(!keys(site,['site_id','canonical_host','display_name','include_subdomains','purpose','access_policy','feature_policies','version','created_at','updated_at','deleted_at',...(scoped?['block_timing']:[])])
+    ||scoped&&(site.access_policy==='BLOCK'?!['FOCUS','ALWAYS'].includes(site.block_timing):Object.hasOwn(site,'block_timing'))
     ||!(s.owner_user_id===null?uuid(site.site_id):typeof site.site_id==='string'&&/^[1-9][0-9]*$/.test(site.site_id))
     ||!positive(site.version)||!instant(site.created_at)||!instant(site.updated_at)
     ||Object.hasOwn(site,'deleted_at')&&site.deleted_at!==null
     ||typeof site.display_name!=='string'||!site.display_name.trim()||[...site.display_name].length>100
     ||/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(site.display_name)
     ||!host(site.canonical_host)||hosts.has(site.canonical_host)||ids.has(site.site_id)||typeof site.include_subdomains!=='boolean'
-    ||!['FOCUS','DISTRACTION','GENERAL'].includes(site.purpose)||!(site.purpose==='DISTRACTION'?['BLOCK','RECORD'].includes(site.access_policy):site.access_policy==='ALLOW')
+    ||!['FOCUS','DISTRACTION','GENERAL'].includes(site.purpose)||!(site.purpose==='DISTRACTION'?['BLOCK','RECORD','ALLOW'].includes(site.access_policy):site.access_policy==='ALLOW')
     ||!Array.isArray(site.feature_policies))fail();
    hosts.add(site.canonical_host);ids.add(site.site_id);const codes=new Set();
    for(const f of site.feature_policies){
@@ -70,10 +73,30 @@ globalThis.FocurveHostPolicy = Object.freeze({
    }
    if(name==='image_blur'&&(!['LOW','MEDIUM','HIGH'].includes(v.sensitivity)||!['LOW','MEDIUM','HIGH'].includes(v.strength)))fail();
   }
-  if(siteOnly&&active)throw new Error('FEATURE_NOT_IMPLEMENTED');
+  if((siteOnly||scoped)&&active)throw new Error('FEATURE_NOT_IMPLEMENTED');
   return s;
  },
+ partitionedRules(sites,existing,redirect,firstId,basePriority,owns){
+ const used=new Set(existing.map(r=>r.id));let next=firstId;const rules=[];
+ const descendants=host=>sites.filter(s=>s.canonical_host.endsWith('.'+host)).map(s=>s.canonical_host).sort();
+ const emit=(region,subdomains,site,strictSub=false)=>{
+  while(used.has(next))next++;if(next>2147483647)throw Error('RULE_IDS_EXHAUSTED');used.add(next);
+  const escaped=region.replaceAll('.','\\.');
+  const condition={regexFilter:'^https?://([^/@]*@)?'+(strictSub?'([a-z0-9-]+\\.)+':subdomains?'([a-z0-9-]+\\.)*':'')+escaped+'\\.?(:[0-9]+)?([/?#]|$)',isUrlFilterCaseSensitive:false,resourceTypes:['main_frame']};
+  const excluded=(subdomains||strictSub)?descendants(region):[];if(excluded.length)condition.excludedRequestDomains=excluded;
+  rules.push({id:next++,priority:basePriority+site.canonical_host.split('.').length,action:{type:'redirect',redirect:{url:redirect(site)}},condition});
+ };
+ for(const site of sites){
+  if(owns(site))emit(site.canonical_host,site.include_subdomains,site);
+  if(!site.include_subdomains){
+   const parent=sites.filter(p=>p.include_subdomains&&site.canonical_host.endsWith('.'+p.canonical_host)).sort((a,b)=>b.canonical_host.length-a.canonical_host.length)[0];
+   if(parent&&owns(parent))emit(site.canonical_host,true,parent,true);
+  }
+ }
+ return rules;
+},
  rules(sites, existing, redirect, firstId = 1, legacy = false) {
+  if(sites.some(s=>s.block_timing==='ALWAYS'))return this.partitionedRules(sites,existing,redirect,firstId,100,s=>s.access_policy==='BLOCK'&&s.block_timing==='FOCUS');
   const used = new Set(existing.map(rule => rule.id)); let id = firstId;
   // allow는 main_frame 부모 BLOCK에 대한 예외만 생성합니다. 전역 제한의 우선순위는 별도 통합 대상입니다.
   return (legacy ? sites : this.sort(sites)).filter(site => site.access_policy === 'BLOCK' || !legacy && sites.some(parent =>

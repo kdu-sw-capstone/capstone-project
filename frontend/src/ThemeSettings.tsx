@@ -6,9 +6,9 @@ const key = 'focurve.preferences.theme';
 export default function ThemeSettings() {
   const [theme, setTheme] = useState<Theme>(() => {
     try {
-      return localStorage.getItem(key) === 'dark' ? 'dark' : 'light';
+      return localStorage.getItem(key) === 'light' ? 'light' : 'dark';
     } catch {
-      return 'light';
+      return 'dark';
     }
   });
   const [error, setError] = useState('');

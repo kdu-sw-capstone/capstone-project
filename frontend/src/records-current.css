@@ -1,0 +1,100 @@
+.behavior-records{max-width:1344px;margin:0 auto;padding:32px;display:flex;flex-direction:column;gap:16px;color:var(--foreground)}.behavior-records .focus-heading h3{font-size:28px;line-height:40px}.behavior-records .focus-heading p{font-size:14px;line-height:22px;margin:4px 0 0;color:var(--muted)}.behavior-records .access-list{padding:24px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:none}.behavior-records .record-count{font-size:16px;font-weight:700;line-height:26px;margin:0}.behavior-records .access-table{width:100%;table-layout:fixed;border-collapse:collapse;min-width:820px}.behavior-records .access-table th{height:44px;font-size:13px;line-height:22px;font-weight:500;color:var(--muted);background:transparent;text-align:center}.behavior-records .access-table th:first-child,.behavior-records .access-table td:first-child{text-align:left}.behavior-records .access-table td{height:80px;padding:12px 10px;text-align:center;font-size:14px;border-top:1px solid var(--border);overflow-wrap:anywhere}.behavior-records .access-table td small{display:block;color:var(--muted);font-size:13px}.behavior-records .record-target{display:flex;align-items:center;gap:12px}.behavior-records .record-detail-link{border:0;background:transparent;color:var(--muted);font-size:13px;padding:4px;min-height:40px}.behavior-records .policy-badge{border:0;background:transparent;padding:0}.behavior-records .table-scroll{max-height:380px;overflow:auto}.behavior-records .collection-status{font-size:13px;color:var(--muted);margin:0}@media(max-width:760px){.behavior-records{padding:20px}.behavior-records .access-list{padding:16px}}
+
+.records-current{max-width:1344px;padding:32px;margin:0 auto;display:flex;flex-direction:column;gap:16px}.records-current .behavior-records{padding:0;width:100%;max-width:none}.records-heading h3{font-size:28px;line-height:40px;margin:0}.records-heading p{font-size:14px;line-height:22px;margin:4px 0 0;color:var(--muted)}.records-kind{display:flex;gap:8px}.records-kind button{width:160px;height:40px;border-radius:12px;font-size:14px;background:var(--surface);color:var(--foreground)}.records-kind button[aria-pressed=true]{background:#3265af;color:white}.record-sessions{padding:24px;background:var(--surface);border:1px solid var(--border);border-radius:16px}.record-sessions table{width:100%;border-collapse:collapse}.record-sessions th,.record-sessions td{padding:16px;text-align:left;border-bottom:1px solid var(--border)}@media(max-width:760px){.records-current{padding:20px}.records-kind{flex-wrap:wrap}}
+
+.records-current .record-filters{margin:0 0 12px;padding:0;border:0;background:transparent}.records-current .filter-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.records-current .filter-line>button{flex:none;width:112px;height:40px;padding:0 12px;min-height:40px;font-size:13px}.records-current .filter-line>button:first-child{width:192px}.records-current .record-host{width:260px;flex:none;margin:0}.records-current .record-host input{height:40px;min-height:40px;margin:0;padding:0 12px;background:transparent;border-radius:12px;font-size:14px}.records-current .record-advanced-controls:not([hidden]){display:flex;gap:12px;flex-wrap:wrap;padding:16px 0}.records-current .access-table tbody tr{background:transparent}.records-current .record-target .site-mark{width:28px;height:28px;min-width:28px;padding:0;border:0;background:transparent}.records-current .collection-status{padding:0;background:transparent;border:0;font-size:13px;color:var(--muted)}
+
+:root .records-current .behavior-records .access-table td,:root[data-theme=dark] .records-current .behavior-records .access-table td,:root .records-current .behavior-records .access-table .policy-badge,:root[data-theme=dark] .records-current .behavior-records .access-table .policy-badge{background:transparent;border-radius:0}.records-current .record-sessions th{background:var(--subtle)}
+
+/* Figma2626:8372 outer566; original table header44 plus list viewport336. */
+.records-current .behavior-records>.access-list{box-sizing:border-box;height:566px;min-height:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}.records-current .access-list>.record-filters{flex:0 1 auto;min-height:0;overflow:auto}.records-current .access-list>.record-count,.records-current .access-list>.muted,.records-current .access-list>.load-more{flex-shrink:0}.records-current .access-list>.table-scroll{height:380px;max-height:380px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}.records-current .access-list>.empty-state,.records-current .access-list>[role=alert],.records-current .access-list>[role=status]{min-height:0;flex:0 1 auto;overflow:auto}.records-current .access-table thead{position:sticky;top:0;z-index:1;background:var(--surface)}.records-current .record-target-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:0;overflow-wrap:anywhere}.records-current .record-target-name{font-size:16px;line-height:24px;font-weight:500}.records-current .record-target-secondary{font-size:13px;line-height:22px}.records-current .record-target{min-height:48px}
+
+/* Keep captions together, scroll rows at list level rather than inside each name. */
+.records-current .access-list>.record-filters{margin:0}.records-current .record-list-caption{display:flex;flex-direction:column;gap:4px;flex-shrink:0}.records-current .record-list-caption p{margin:0;font-size:14px;line-height:22px}.records-current .record-list-caption .record-count{font-size:16px;line-height:26px}
+
+/* Match the original six-column content widths after 24px insets / 20px gaps. */
+.records-current .access-table{display:block;table-layout:auto}
+.records-current .access-table thead,.records-current .access-table tbody{display:block;width:100%}
+.records-current .access-table tr{display:grid;grid-template-columns:minmax(0,24fr) minmax(0,18fr) minmax(0,17fr) minmax(0,20fr) minmax(0,13fr) minmax(0,8fr);gap:20px;padding:0 24px;align-items:center}
+.records-current .access-table tbody tr{min-height:80px;border-top:1px solid var(--border)}
+.records-current .access-table th,.records-current .access-table td{min-width:0;display:flex;align-items:center;justify-content:center;padding:0;border:0}
+.records-current .access-table th:first-child,.records-current .access-table td:first-child{justify-content:flex-start}
+.records-current .access-table td{min-height:0;height:auto;flex-direction:column}
+.records-current .access-table td:first-child{align-items:stretch;justify-content:center}.records-current .record-host input{width:100%}
+
+.records-current .page.behavior-records>.access-list{padding:24px}
+
+/* Ended-session original 3078:17035 / 17311; access records retain their own grid. */
+.workspace .records-current.records-sessions-current{max-width:1280px;padding:0}
+
+.workspace .records-current>.records-session-back{align-self:flex-start;width:140px;height:30px;min-height:30px;margin:0;padding:4px 0;background:transparent;border:0;font-size:14px;line-height:22px;font-weight:500;color:var(--foreground)}
+.records-sessions-current>.record-sessions{display:flex;flex-direction:column;gap:16px;padding:24px}
+.record-sessions-heading{display:flex;align-items:center;gap:10px;height:44px;flex:none}
+.record-sessions-heading h4{margin:0;font-size:18px;line-height:27px}
+.record-sessions-mark{display:flex;align-items:center;width:20px;height:20px;flex:none}
+.record-session-icon-dark{display:none}:root[data-theme=dark] .record-session-icon-light{display:none}:root[data-theme=dark] .record-session-icon-dark{display:block}
+.workspace .records-sessions-current .record-sessions>.table-scroll{height:auto;max-height:366px;flex:none;min-height:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:10px}
+.records-sessions-current .record-sessions .access-table{display:table;width:100%;min-width:900px;table-layout:fixed;border-collapse:collapse}
+.records-sessions-current .record-sessions .access-table thead{display:table-header-group;position:sticky;top:0;z-index:1;background:var(--subtle)}
+.records-sessions-current .record-sessions .access-table tbody{display:table-row-group}
+.records-sessions-current .record-sessions .access-table tr{display:table-row;padding:0}
+.records-sessions-current .record-sessions .access-table th,.records-sessions-current .record-sessions .access-table td{display:table-cell;padding:8px 16px;vertical-align:middle;font-size:13px;line-height:22px;overflow-wrap:anywhere;text-align:left;border:0;border-bottom:1px solid var(--border)}
+.records-sessions-current .record-sessions .access-table th{height:44px;font-weight:500;color:var(--foreground)}
+.records-sessions-current .record-sessions .access-table td{height:64px;min-height:48px;font-weight:400}
+.records-sessions-current .record-sessions .access-table tr>:nth-child(2),.records-sessions-current .record-sessions .access-table tr>:nth-child(4),.records-sessions-current .record-sessions .access-table tr>:nth-child(5){text-align:center}
+.records-sessions-current .record-sessions .access-table tbody tr:last-child td{border-bottom:0}
+.records-sessions-current .record-sessions>.collection-status{margin:0;font-size:14px;line-height:22px;color:var(--foreground)}
+@media(max-width:760px){.records-sessions-current>.record-sessions{padding:16px}.workspace .records-current.records-sessions-current{padding:0}}
+
+/* Session rows use the original surface, not the legacy global table zebra. */
+:root .workspace .records-sessions-current .record-sessions .access-table tbody tr:nth-child(n),:root .workspace .records-sessions-current .record-sessions .access-table tbody td{background:transparent}
+
+.records-current .date-popover{display:grid;grid-template-columns:repeat(2,minmax(0,220px)) auto auto;align-items:end;gap:12px;margin-top:12px;padding:16px;max-width:100%;width:fit-content}.records-current .date-popover label{min-width:0;margin:0;font-size:13px;line-height:20px}.records-current .date-popover input{min-width:0;width:100%;height:44px;margin:8px 0 0}.records-current .date-popover button{height:44px;min-height:44px;margin:0;white-space:nowrap}.records-current .record-read-warning{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:12px 16px;border:1px solid var(--danger);border-radius:10px;margin-bottom:12px}.records-current .record-read-warning>p[role=alert]{padding:0;margin:0;border:0;background:transparent;font-size:13px;line-height:22px}.records-current .record-read-warning>button{min-height:40px;padding:8px 12px;margin-left:auto;font-size:13px;white-space:nowrap}@media(max-width:760px){.records-current .date-popover{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.records-current .filter-line>button:first-child{max-width:100%;width:auto;min-width:192px}.records-current .record-host{max-width:100%}.records-current .record-read-warning>button{margin-left:0}}
+
+/* Expanded filters must never consume the complete record viewport. */
+.records-current .access-list>.record-read-warning{flex-shrink:0}.records-current .access-list>.table-scroll{min-height:124px}@media(max-width:760px){.records-current .behavior-records>.access-list{height:auto;min-height:566px;overflow:visible}.records-current .access-list>.record-filters{flex:none;overflow:visible}.records-current .access-list>.table-scroll{height:220px;min-height:180px;max-height:380px;flex:none}}
+
+.workspace .records-sessions-current .record-sessions{min-height:566px;display:flex;flex-direction:column;gap:16px}.workspace .records-sessions-current .record-sessions>.table-scroll{height:380px;max-height:380px;min-height:180px;flex:1;overflow:auto}.workspace .records-current .record-read-warning{padding:8px 12px;margin:0}
+
+/* Content-sized cards; only the record viewport grows up to the bounded scroll limit. */
+.workspace .records-current .behavior-records>.access-list,.workspace .records-sessions-current .record-sessions{height:auto;min-height:0;max-height:none;overflow:visible;gap:12px}.workspace .records-current .access-list>.table-scroll,.workspace .records-sessions-current .record-sessions>.table-scroll{height:auto;min-height:0;max-height:320px;flex:none;overflow:auto}.record-short-quality{display:inline-block;margin-top:8px;font-size:12px;line-height:18px;color:var(--muted)}
+
+/* Shared card rhythm for empty, single and paged records; no forced blank viewport. */
+.workspace .records-current .behavior-records>.access-list,.workspace .records-sessions-current .record-sessions{padding:24px;gap:20px;border-radius:12px}.workspace .records-current .access-list>.table-scroll,.workspace .records-sessions-current .record-sessions>.table-scroll{max-height:384px}.workspace .records-current .access-list .access-table th,.workspace .records-sessions-current .record-sessions .access-table th{height:48px;padding:12px 16px;box-sizing:border-box}.workspace .records-current .access-list .access-table td,.workspace .records-sessions-current .record-sessions .access-table td{padding:16px;line-height:22px;box-sizing:border-box}.records-current .record-host input{color-scheme:light}:root[data-theme=dark] .records-current .record-host input{color-scheme:dark}.workspace .records-current .access-list .access-table th:first-child{width:28%}.workspace .records-current .access-list .access-table th:nth-child(2){width:13%}.workspace .records-current .access-list .access-table th:nth-child(3){width:15%}.workspace .records-current .access-list .access-table th:nth-child(4){width:22%}.workspace .records-current .access-list .access-table th:nth-child(5){width:13%}.workspace .records-current .access-list .access-table th:last-child{width:9%}@media(max-width:760px){.workspace .records-current .behavior-records>.access-list,.workspace .records-sessions-current .record-sessions{padding:20px 16px;gap:16px}}
+
+/* Columns belong to the existing row grid, never to percentage-width grid items. */
+.workspace .records-current .access-list:not(.record-sessions) .access-table tr{grid-template-columns:minmax(0,28fr) minmax(0,13fr) minmax(0,15fr) minmax(0,22fr) minmax(0,13fr) minmax(0,9fr);gap:12px;padding:0}.workspace .records-current .access-list .access-table th:nth-child(n){width:auto;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;padding:12px 8px}.workspace .records-current .access-list .access-table td{padding-inline:8px}
+
+/* Contain the record card and its horizontal table scroll inside the workspace. */
+.workspace .records-current{box-sizing:border-box;width:100%;min-width:0}.workspace .records-current .behavior-records{box-sizing:border-box;width:100%;min-width:0}.workspace .records-current .behavior-records>.access-list,.workspace .records-sessions-current .record-sessions{box-sizing:border-box;width:100%;max-width:100%;min-width:0}.workspace .records-current .access-list>.record-filters,.workspace .records-current .access-list>.table-scroll{box-sizing:border-box;width:100%;max-width:100%;min-width:0}.workspace .records-current .filter-line{min-width:0;max-width:100%;flex-wrap:wrap}.workspace .records-current .record-host{box-sizing:border-box;max-width:100%;min-width:0}.workspace .records-current .record-host input{box-sizing:border-box;max-width:100%}
+
+/* Record kind changes content, not the outer title, tabs or card alignment. */
+.workspace .records-current .records-heading{width:100%;box-sizing:border-box}.workspace .records-current.records-sessions-current{width:100%;max-width:1344px;margin:0 auto;padding:32px}.workspace .records-current .record-sessions{margin:0}.workspace .records-current .records-kind{margin:0}@media(max-width:760px){.workspace .records-current.records-sessions-current{padding:20px}}
+
+.workspace .records-current>.behavior-records{padding:0;margin:0;width:100%;min-width:0;gap:0}.workspace .records-current>.behavior-records>.access-list{margin:0}
+
+.record-host-combobox{position:relative;min-width:0}.record-host-combobox>input{width:100%;box-sizing:border-box}.record-host-combobox>[role=listbox]{position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:144px;overflow:auto;z-index:12;list-style:none;margin:0;padding:4px;background:var(--surface);color:var(--foreground);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px #0002}.record-host-combobox>[role=listbox]>li{font-size:12px;line-height:20px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.record-host-combobox>[role=listbox]>li:hover,.record-host-combobox>[role=listbox]>li[aria-selected=true]{background:var(--subtle)}
+
+.record-result-purpose[data-purpose="FOCUS"] { color: var(--purpose-FOCUS, var(--brand)); }
+.record-result-purpose[data-purpose="DISTRACTION"] { color: var(--purpose-DISTRACTION, #b54d32); }
+:root[data-theme="dark"] .record-result-purpose[data-purpose="DISTRACTION"] { color: var(--purpose-DISTRACTION, #f4a087); }
+
+.record-result-outcome { color: var(--foreground); }
+.workspace .record-host-combobox>input:focus{outline:0;box-shadow:inset 0 0 0 1px var(--brand)}
+.workspace .record-host-combobox>input:focus-visible{outline:1px solid var(--brand);outline-offset:-2px}
+.workspace .statistics-bottom-records.records-current .access-list:not(.record-sessions) .access-table tr {
+  grid-template-columns: minmax(0, 28fr) minmax(190px, 18fr) minmax(0, 15fr) minmax(0, 22fr) minmax(0, 13fr) minmax(0, 9fr);
+}
+.statistics-bottom-records .access-table .policy-badge {
+  white-space: nowrap;
+}
+.records-current .access-page-end {
+  min-height: 1px;
+}
+.records-current .access-page-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 8px 0 0;
+}

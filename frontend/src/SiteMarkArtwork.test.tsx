@@ -1,0 +1,9 @@
+import {afterEach,it,expect,vi} from "vitest";
+import {cleanup,render,fireEvent} from "@testing-library/react";
+import {SiteMark} from "./FocusShared";
+const fallback="/assets/figma/light-imgDashIconGlobe.svg";
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+it("keeps a successfully loaded known site artwork",()=>{const {container}=render(<SiteMark host="www.youtube.com"/>);const image=container.querySelector("img")!;fireEvent.load(image);expect(image.getAttribute("src")).toBe("/assets/figma/site-youtube-com.png");});
+it("uses existing generic artwork if mapped site artwork fails, without a retry loop",()=>{const {container}=render(<SiteMark host="github.com"/>);fireEvent.error(container.querySelector("img")!);expect(container.querySelector("img")!.getAttribute("src")).toBe(fallback);const generic=container.querySelector("img")!;fireEvent.error(generic);expect(container.querySelector("img")).toBe(generic);});
+it("a failed old host does not replace a different host artwork",()=>{const {container,rerender}=render(<SiteMark host="github.com"/>);const old=container.querySelector("img")!;fireEvent.error(old);rerender(<SiteMark host="youtube.com"/>);expect(container.querySelector("img")!.getAttribute("src")).toBe("/assets/figma/site-youtube-com.png");fireEvent.error(old);expect(container.querySelector("img")!.getAttribute("src")).toBe("/assets/figma/site-youtube-com.png");});
+it("unknown hosts use generic artwork with no external lookup or API request",()=>{vi.stubGlobal("fetch",vi.fn(()=>{throw Error("network forbidden");}));const {container}=render(<SiteMark host="unknown.example.invalid"/>);expect(container.querySelector("img")!.getAttribute("src")).toBe(fallback);expect(fetch).not.toHaveBeenCalled();expect(container.querySelector("span")!.getAttribute("aria-hidden")).toBe("true");});

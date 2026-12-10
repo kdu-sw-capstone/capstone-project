@@ -1,0 +1,181 @@
+/* Reservation add and edit share the same controls and interaction states. */
+.reservation-page .reservation-settings-modal {
+  --selection-fill: color-mix(in srgb, var(--brand) 16%, var(--surface));
+  --selection-border: color-mix(in srgb, var(--brand) 70%, var(--border));
+}
+.reservation-page .reservation-settings-modal .reservation-dialog-header {
+  min-height: 60px;
+  padding-block: 12px;
+}
+.reservation-page .reservation-settings-modal .reservation-dialog-close {
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-height: 36px;
+  height: 36px;
+  border-radius: 9px;
+  line-height: 1;
+}
+.reservation-page .reservation-settings-modal .reservation-site-editor > fieldset,
+.reservation-page .reservation-settings-modal .reservation-site-editor [role=tabpanel] {
+  gap: 16px;
+}
+.reservation-page .reservation-settings-modal .reservation-mode-tabs > button {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-block: 7px;
+  min-height: 40px;
+  color: var(--muted);
+}
+.reservation-mode-icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  background: currentColor;
+  mask: var(--mode-icon) center / contain no-repeat;
+}
+.reservation-mode-icon-usage { --mode-icon: url("/assets/figma-focus/clock.svg"); }
+.reservation-mode-icon-window { --mode-icon: url("/assets/figma-dashboard/calendar.svg"); }
+.workspace .reservation-page .reservation-settings-modal .reservation-mode-tabs > button[aria-selected=true] {
+  background: var(--selection-fill);
+  border-color: var(--selection-border);
+  color: var(--foreground);
+}
+.workspace .reservation-page .reservation-settings-modal .reservation-site-editor :is(h3, .reservation-weekdays-title) {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 22px;
+  letter-spacing: -.01em;
+}
+.reservation-page .reservation-settings-modal :is(.reservation-set-draft, .reservation-quota-limit, .reservation-quota-lock, .reservation-period, .reservation-window-section, .reservation-quota-calendar) {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.reservation-page .reservation-settings-modal .reservation-quota-calendar > .reservation-period,
+.reservation-page .reservation-settings-modal .reservation-window-fields > .reservation-weekdays-title {
+  margin-top: 8px;
+}
+.reservation-page .reservation-settings-modal .reservation-window-fields {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.reservation-page .reservation-settings-modal .reservation-set-add,
+.reservation-page .reservation-settings-modal .reservation-set-chips:not(:empty),
+.reservation-page .reservation-settings-modal .reservation-site-editor .reservation-weekdays {
+  margin: 0;
+}
+.reservation-page .reservation-settings-modal .reservation-set-add > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  white-space: nowrap;
+}
+.reservation-page .reservation-settings-modal .reservation-set-add > button::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  flex: none;
+  background: linear-gradient(currentColor, currentColor) center / 10px 1.5px no-repeat,
+              linear-gradient(currentColor, currentColor) center / 1.5px 10px no-repeat;
+}
+.reservation-page .reservation-settings-modal .reservation-set-chips > span {
+  box-sizing: border-box;
+  min-width: 0;
+  gap: 6px;
+  padding: 2px 5px 2px 8px;
+  min-height: 32px;
+  border-radius: 8px;
+  color: var(--foreground);
+}
+.reservation-chip-domain { min-width: 0; overflow-wrap: anywhere; }
+.reservation-page .reservation-settings-modal .reservation-set-chips > span > button {
+  width: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border-radius: 6px;
+  line-height: 1;
+  font-size: 18px;
+  font-weight: 400;
+}
+.reservation-page .reservation-settings-modal .reservation-site-editor .reservation-clock-range {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+}
+.reservation-page .reservation-settings-modal .reservation-site-editor .reservation-clock-range > span {
+  display: block;
+  padding-bottom: 11px;
+  color: var(--muted);
+}
+.reservation-page .reservation-settings-modal .reservation-clock-range label,
+.reservation-page .reservation-settings-modal .reservation-site-editor .reservation-enable {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.reservation-page .reservation-settings-modal .reservation-site-editor .reservation-enable {
+  width: fit-content;
+  min-height: 32px;
+}
+.reservation-page .reservation-settings-modal .reservation-site-editor .reservation-quota-lock-modes > label {
+  min-height: 44px;
+}
+.workspace .reservation-page .reservation-settings-modal .reservation-weekdays button[aria-pressed=true] {
+  background: var(--selection-fill);
+  border-color: var(--selection-border);
+  color: var(--foreground);
+}
+.reservation-page .reservation-settings-modal :is(button, select, input[type=checkbox], input[type=radio]):enabled,
+.reservation-page .reservation-settings-modal label:has(input:is([type=checkbox], [type=radio]):enabled) {
+  cursor: pointer;
+}
+.reservation-page .reservation-settings-modal :is(button, input):disabled,
+.reservation-page .reservation-settings-modal label:has(input:disabled) {
+  cursor: not-allowed;
+}
+.reservation-page .reservation-settings-modal :is(button, input, select):focus-visible,
+.reservation-page .reservation-settings-modal .reservation-quota-lock-modes label:has(input:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.reservation-page .reservation-settings-modal .reservation-quota-lock-modes input:focus-visible { outline: 0; }
+.reservation-page .reservation-settings-modal .reservation-site-editor input[aria-invalid=true] { border-color: var(--danger); }
+@media (hover: hover) {
+  .workspace .reservation-page .reservation-settings-modal :is(.reservation-mode-tabs button, .reservation-weekdays button, .reservation-set-add button, .reservation-set-chips button, .reservation-dialog-close, .reservation-actions button):enabled:hover,
+  .workspace .reservation-page .reservation-settings-modal .reservation-quota-lock-modes label:has(input:enabled):hover {
+    box-shadow: inset 0 0 0 1px var(--selection-border);
+    background-color: color-mix(in srgb, var(--brand) 10%, var(--surface));
+    color: var(--foreground);
+  }
+  .workspace .reservation-page .reservation-settings-modal .reservation-actions .reservation-primary:enabled:hover {
+    background-color: var(--hover);
+    color: var(--action-ink, white);
+  }
+}
+.reservation-page .reservation-settings-modal :is(.reservation-actions, .reservation-set-add, .reservation-set-chips, .reservation-weekdays, .reservation-mode-tabs) button:enabled:active {
+  translate: 0 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reservation-page .reservation-settings-modal :is(.reservation-actions, .reservation-set-add, .reservation-set-chips, .reservation-weekdays, .reservation-mode-tabs) button:enabled:active {
+    translate: none;
+  }
+}
+@media (max-width: 359px) {
+  .reservation-page .reservation-settings-modal .reservation-period .reservation-clock-range {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reservation-page .reservation-settings-modal .reservation-period .reservation-clock-range > span { display: none; }
+}

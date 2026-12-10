@@ -3,6 +3,7 @@ import { parseServerTime } from './server-time.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const timestamp = value => Number.isFinite(parseServerTime(value));
+const sessionWriter = globalThis.FocurveBrowserDnrCoverage?.bind('member-site');
 
 // Internal adapter, not an API or runtime message endpoint. getContext must come
 // from trusted Core state: authorize a fresh command against the authenticated
@@ -65,7 +66,11 @@ export class SiteController {
 
   async removeOwned(entry) {
     await this.checkOwned(entry);
-    if (entry.rules.length) await this.dnr.updateSessionRules({ removeRuleIds: entry.rules.map(rule => rule.id) });
+    if (entry.rules.length) {
+      const change = { removeRuleIds: entry.rules.map(rule => rule.id) };
+      if (sessionWriter) await sessionWriter(change, async send => { await this.checkOwned(entry);return send(); });
+      else await this.dnr.updateSessionRules(change);
+    }
     const actual = await this.dnr.getSessionRules();
     if (actual.some(rule => entry.rules.some(owned => owned.id === rule.id))) throw new Error('RELEASE_UNCONFIRMED');
   }
@@ -130,7 +135,16 @@ export class SiteController {
         // Re-read before adding: ID ownership can change across an await.
         const actual = await this.dnr.getSessionRules();
         if (actual.some(rule => rules.some(candidate => candidate.id === rule.id))) throw new Error('RULE_OWNERSHIP_CONFLICT');
-        if (rules.length) await this.dnr.updateSessionRules({ addRules: rules });
+        if (rules.length) {
+          const change = { addRules: rules };
+          if (sessionWriter) await sessionWriter(change, async send => {
+            const present = await this.dnr.getSessionRules();
+            if (present.some(r => rules.some(candidate => candidate.id === r.id))) throw Error('RULE_OWNERSHIP_CONFLICT');
+            await this.recheck(input, context, 'APPLIED');
+            return send();
+          });
+          else await this.dnr.updateSessionRules(change);
+        }
         const after = await this.dnr.getSessionRules();
         if (!rules.every(rule => after.some(item => sameRule(item, rule)))) throw new Error('APPLY_UNCONFIRMED');
         await this.divert(input, context, input.snapshot.sites);

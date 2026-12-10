@@ -2,7 +2,8 @@ import schema from './schema.json' with {type:'json'};
 export const VERSION='d06-guest-a1-candidate-2';
 export const canonical=v=>JSON.stringify(Array.isArray(v)?v.map(x=>JSON.parse(canonical(x))):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,JSON.parse(canonical(v[k]))])):v);
 const utc=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(Date.parse(v)).toISOString().slice(0,19)===v.slice(0,19);
-export function valid(value,definition){
+export function valid(value,definition){return validate(value,definition);}
+function validate(value,definition,selectedSchema){
  if(definition==='aggregate'){if(value?.document_transition_contract==='ND01_1'&&value.native_transition_contract!=='NR01_1')return false;if(value?.native_transition?.transition_kind&&(value.document_transition_contract!=='ND01_1'||!value.native_transition.document_set))return false;if(value?.native_transition?.document_set&&!value.native_transition.transition_kind)return false;const d=value?.effect_transition;if(value?.dom_transition_contract==='DP01_1'&&value.native_transition_contract!=='NR01_1')return false;if(value?.session_status==='EFFECT_VERIFYING'&&(value.dom_transition_contract!=='DP01_1'||!d||!['VERIFYING','READY'].includes(d.phase)))return false;if(d&&(value.dom_transition_contract!=='DP01_1'||d.deadline_at<=d.started_at||d.deadline_at-d.started_at>3000||new TextEncoder().encode(JSON.stringify(d)).length>8192))return false;const n=value?.native_transition;if(value?.session_status==='NATIVE_VERIFYING'&&(!n||value.native_transition_contract!=='NR01_1'||['CONFIRMED','FAILED'].includes(n.phase)))return false;if(n&&(value.native_transition_contract!=='NR01_1'||new TextEncoder().encode(JSON.stringify(n)).length>8192||n.deadline_at<=n.started_at||n.deadline_at-n.started_at>5000))return false;}
 
  const match=(v,s)=>{
@@ -33,7 +34,7 @@ export function valid(value,definition){
   }
   return true;
  };
- return !!(!definition||schema.$defs[definition])&&match(value,definition?schema.$defs[definition]:schema);
+ return !!(!definition||schema.$defs[definition])&&match(value,selectedSchema??(definition?schema.$defs[definition]:schema));
 }
 export const same=(a,b)=>canonical(a)===canonical(b);
 export async function digest(v){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(v))))).map(x=>x.toString(16).padStart(2,'0')).join('');}
@@ -72,3 +73,6 @@ export function trialReservations(bindings,profile=null){
 export function effectConfirmed(e){return valid(e,'effect')&&e.route_kind==='SHORTS'&&e.viewer_count>0&&e.media_count>0&&e.hidden_viewer_count===e.viewer_count&&e.inert_viewer_count===e.viewer_count&&e.paused_media_count===e.media_count&&e.observer_ready&&e.scan_completed_without_error&&e.error_count===0;}
 export function releaseConfirmed(e){return valid(e,'release_evidence')&&e.observer_stopped&&e.timers_cleared&&e.listeners_removed&&e.notice_removed&&e.owned_changes_restored&&e.remaining_owned_changes===0&&e.error_count===0;}
 export function workerSender(s,runtime){return !!s&&s.id===runtime.id&&s.url===runtime.getURL('background/service-worker.js')&&s.origin===runtime.getURL('').replace(/\/$/,'')&&!Object.hasOwn(s,'tab');}
+
+export function bootstrapRejectedFields(value){const spec=schema.$defs.bootstrap;if(value===null||typeof value!=="object"||Array.isArray(value))return ["$object"];const fields=Object.keys(spec.properties).filter(k=>spec.required.includes(k)&&!Object.hasOwn(value,k)||Object.hasOwn(value,k)&&!validate(value[k],null,spec.properties[k]));if(Object.keys(value).some(k=>!Object.hasOwn(spec.properties,k)))fields.push("$extra");return fields.slice(0,12);}
+export const bootstrapSchemaIdentity=()=>digest(schema);

@@ -1,10 +1,12 @@
 import {useEffect,useId,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {ApiError,message,request} from './api';
+import SignupAnalysisChoice,{signupAnalysisSelection} from './SignupAnalysisChoice';
+import type {ApprovedAnalysisNotice} from './AnalysisConsent';
 type Progress={email:string;request_id?:string;expires_at?:string;resend_at?:number;verification_proof?:string;proof_expires_at?:string;completed?:boolean};
 const storage='focurve:email-signup-code';
 export function clearSignupProgress(){sessionStorage.removeItem(storage);}
 function read():Progress {try{const value=JSON.parse(sessionStorage.getItem(storage)??'{}');return value?.schema===2&&typeof value.email==='string'&&(!value.request_id||(typeof value.request_id==='string'&&Number.isFinite(Date.parse(value.expires_at))))?value:{email:''};}catch{return {email:''};}}
-export default function EmailSignup({terms,social}:{terms:ReactNode;social?:ReactNode}) {
+export default function EmailSignup({terms,social,analysisNotice}:{terms:ReactNode;social?:ReactNode;analysisNotice?:ApprovedAnalysisNotice}) {
   const [progress,setProgress]=useState<Progress>(read),[code,setCode]=useState(''),[busy,setBusy]=useState(false),[emailError,setEmailError]=useState(''),[formError,setFormError]=useState(''),[notice,setNotice]=useState(''),[phase,setPhase]=useState('');
   const [showPassword,setShowPassword]=useState(false),[showConfirmation,setShowConfirmation]=useState(false);
   const [key,setKey]=useState(()=>crypto.randomUUID()),[now,setNow]=useState(Date.now());
@@ -51,7 +53,7 @@ export default function EmailSignup({terms,social}:{terms:ReactNode;social?:Reac
     if(form.get('password')!==form.get('confirmation')){setFormError('비밀번호 확인이 일치하지 않습니다.');return;}
     if(!verified){setEmailError('먼저 이메일 인증번호를 확인해 주세요.');return;}
     await run(async()=>{
-      await request('/auth/signup','POST',{email:progress.email,password:form.get('password'),display_name:form.get('display_name'),terms_version:'dev-v1',verification_proof:progress.verification_proof},{key});
+      await request('/auth/signup','POST',{email:progress.email,password:form.get('password'),display_name:form.get('display_name'),terms_version:'dev-v1',verification_proof:progress.verification_proof,...signupAnalysisSelection(form,analysisNotice)},{key});
       setProgress({email:progress.email,completed:true});setCode('');
     },'회원가입 처리 중',false);
   }
@@ -79,6 +81,7 @@ export default function EmailSignup({terms,social}:{terms:ReactNode;social?:Reac
       <div className="signup-field"><label htmlFor={`${id}-password`}>비밀번호</label><div className="signup-password-row"><input id={`${id}-password`} name="password" type={showPassword?'text':'password'} required minLength={12} maxLength={128} autoComplete="new-password" placeholder="비밀번호 입력" aria-describedby={`${id}-password-help`}/><button type="button" className="signup-password-toggle" aria-label={showPassword?'비밀번호 숨기기':'비밀번호 보기'} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)}>{showPassword?'숨기기':'보기'}</button></div><p id={`${id}-password-help`} className="signup-helper">12~128자로 입력해주세요.</p></div>
       <div className="signup-field"><label htmlFor={`${id}-confirmation`}>비밀번호 확인</label><div className="signup-password-row"><input id={`${id}-confirmation`} name="confirmation" type={showConfirmation?'text':'password'} required minLength={12} maxLength={128} autoComplete="new-password" placeholder="비밀번호 다시 입력"/><button type="button" className="signup-password-toggle" aria-label={showConfirmation?'비밀번호 확인 숨기기':'비밀번호 확인 보기'} aria-pressed={showConfirmation} onClick={()=>setShowConfirmation(v=>!v)}>{showConfirmation?'숨기기':'보기'}</button></div></div>
       <div className="signup-terms">{terms}</div>
+      <SignupAnalysisChoice notice={analysisNotice}/>
       {formError&&<p className="signup-field-error" role="alert">{formError}</p>}
       <button className="signup-submit" disabled={busy||!verified}>{busy&&phase==='회원가입 처리 중'?'가입 중…':'회원가입'}</button>
     </form>

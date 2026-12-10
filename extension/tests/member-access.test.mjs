@@ -41,14 +41,22 @@ test('BLOCK records the original attempted host only after the exact real blocke
   assert.deepEqual(event.payload.blocked_reasons,['USER_SITE']);
   await f.collector.observe('before',f.before(url));assert.equal(await f.collector.observe('commit',f.commit(url)),null);
 });
-test('automatic transitions, subframes, prerender, ALLOW exceptions and initial policy redirects are excluded',async()=>{
+test('automatic transitions, subframes, prerender and initial policy redirects are excluded',async()=>{
   const f=fixture();
   for(const change of [{transitionType:'auto_subframe'},{transitionQualifiers:['client_redirect']},{documentLifecycle:'prerender'},{url:'https://other.example.com/'}]) {
     await f.collector.observe('before',f.before());assert.equal(await f.collector.observe('commit',{...f.commit(),...change}),null);
   }
   await f.collector.observe('before',{...f.before(),frameId:1});assert.equal(await f.collector.observe('commit',f.commit()),null);
-  await f.collector.observe('before',f.before('https://allow.example.com/'));assert.equal(await f.collector.observe('commit',f.commit('https://allow.example.com/')),null);
   f.setContext(null);await f.collector.observe('before',f.before('https://sub.example.org/'));assert.equal((await f.originals()).length,0);
+});
+test('explicit ALLOW navigation records access without block reasons',async()=>{
+  const f=fixture(),url='https://allow.example.com/';
+  await f.collector.observe('before',f.before(url));
+  const event=await f.collector.observe('commit',f.commit(url));
+  assert.equal(event.event_type,'RECORDED_ACCESS');
+  assert.equal(event.payload.matched_policy_host,'allow.example.com');
+  assert.deepEqual(event.payload.blocked_reasons,[]);
+  assert.equal((await f.originals()).length,1);
 });
 test('owner, session, revision or snapshot changes invalidate pending without emitting events',async()=>{
   for(const mutate of [c=>c.owner_key='MEMBER:2',c=>c.session_id=randomUUID(),c=>c.revision++,c=>c.snapshot.policy_snapshot_id=randomUUID()]) {

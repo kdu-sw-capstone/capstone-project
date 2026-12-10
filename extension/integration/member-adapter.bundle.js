@@ -3,10 +3,11 @@ const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}
 // Background-only composition of existing contracts. Never accepts Content credentials.
 // This adapter deliberately retains the member site-only capability boundary.
 class MemberIntegrationAdapter {
- constructor({authStore,getInstallation,inspectIdle,callbackUri,clientVersion,openApproval,indexedDB,
+ constructor({authStore,getInstallation,inspectIdle,inspectBrowserRecovery,callbackUri,clientVersion,openApproval,indexedDB,browserFocus,
   dnr,tabs,blockedPageUrl,fetch=globalThis.fetch.bind(globalThis),now=Date.now}){
   Object.assign(this,{indexedDB,dnr,tabs,blockedPageUrl,fetch,now,inspectIdle});this.tail=Promise.resolve();
-  this.auth=new MemberAuth({store:authStore,getInstallation,inspectIdle,callbackUri,clientVersion,openApproval,fetch,now});
+  this.browserFocus=browserFocus;
+  this.auth=new MemberAuth({store:authStore,getInstallation,inspectIdle,inspectBrowserRecovery,callbackUri,clientVersion,openApproval,fetch,now,browserFocusStart:browserFocus?.starter});
  }
  serial(f){const p=this.tail.then(f);this.tail=p.catch(()=>{});return p;}
  connect(config){return this.serial(()=>this.auth.begin(config));}

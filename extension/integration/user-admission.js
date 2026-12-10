@@ -83,5 +83,16 @@
   })
  });
  const original=MemberAuthRuntime.guardGuestStart;
- MemberAuthRuntime.guardGuestStart=(operation,minutes)=>FocurveUserAdmission.start(()=>original(operation),minutes);
+ MemberAuthRuntime.guardGuestStart=(operation,minutes)=>{
+  const deadline=globalThis.FocurveDeploymentBinding?.browserGuestDeadline();
+  if(!Number.isFinite(deadline))return FocurveUserAdmission.start(()=>original(operation),minutes);
+  return navigator.locks.request(lock,async()=>{
+   const metadata=await chrome.storage.local.get([key,readyKey,preparedKey]);
+   if(metadata[key]||metadata[readyKey]||metadata[preparedKey]||
+      globalThis.FocurveDeploymentBinding.browserGuestDeadline()!==deadline)throw Error('INSTALLATION_NOT_READY');
+   if(!Number.isInteger(minutes)||minutes<1||minutes>180||Date.now()+minutes*60000>deadline-600000)
+    throw Error('INSTALLATION_START_WINDOW_CLOSED');
+   return original(operation);
+  });
+ };
 })();

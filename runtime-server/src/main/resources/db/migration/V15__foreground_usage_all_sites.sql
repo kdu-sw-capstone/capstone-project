@@ -1,0 +1,1 @@
+ALTER TABLE foreground_usage_opt_in ADD COLUMN all_sites BOOLEAN NOT NULL DEFAULT FALSE;

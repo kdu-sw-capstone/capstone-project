@@ -43,6 +43,12 @@ export function authorizeCommand(command,session,identity,now=Date.now()){
 export function authorizeContinuation(command,session,identity,bundle,now=Date.now()){
  const local=bundle?.state?.session,a=bundle?.a,admission=local?.member_admission;
  const states=['RUNNING','NATIVE_VERIFYING','EFFECT_VERIFYING'];
- if(command?.type!=='APPLY_POLICY'||!local||!a||!states.includes(a.session_status)||!states.includes(session?.execution_status)||a.intent==='END'||a.nr_first_failure||session.first_nr_failure||session.first_dp_failure||a.native_transition?.phase==='FAILED'||a.effect_transition?.phase==='FAILED'||!equal(admission?.command,command)||local.session_id!==command.session_id||a.session_id!==command.session_id||!Number.isFinite(ms(local.started_at))||!Number.isFinite(ms(session.started_at))||ms(local.started_at)>ms(command.execute_before)||ms(session.started_at)>ms(command.execute_before)||ms(local.started_at)<ms(command.created_at)-60000||ms(session.started_at)<ms(command.created_at)-60000)throw Error('MEMBER_CONTINUATION_REJECTED');
+ const canRestoreSiteRules=a?.session_status==='UNKNOWN'&&a.intent==='RECOVER'&&
+  ['WORKER_RECREATED','PROCESS_STATE_LOST'].includes(a.cause)&&session?.execution_status==='RUNNING'&&
+  a.no_target===true&&Array.isArray(bundle.bindings)&&bundle.bindings.length===0&&
+  !command?.native_transition_contract&&!command?.dom_transition_contract&&!command?.document_transition_contract&&
+  bundle.state.journal?.desired==='APPLIED'&&ms(local?.planned_end_at)>now&&
+  (session.planned_end_at==null||ms(session.planned_end_at)>now);
+ if(command?.type!=='APPLY_POLICY'||!local||!a||(!states.includes(a.session_status)&&!canRestoreSiteRules)||!states.includes(session?.execution_status)||a.intent==='END'||a.nr_first_failure||session.first_nr_failure||session.first_dp_failure||a.native_transition?.phase==='FAILED'||a.effect_transition?.phase==='FAILED'||!equal(admission?.command,command)||local.session_id!==command.session_id||a.session_id!==command.session_id||!Number.isFinite(ms(local.started_at))||!Number.isFinite(ms(session.started_at))||ms(local.started_at)>ms(command.execute_before)||ms(session.started_at)>ms(command.execute_before)||ms(local.started_at)<ms(command.created_at)-60000||ms(session.started_at)<ms(command.created_at)-60000)throw Error('MEMBER_CONTINUATION_REJECTED');
  return validateCommand(command,session,identity,now,true);
 }

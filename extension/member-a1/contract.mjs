@@ -38,11 +38,12 @@ export function valid(value,definition){
 export const same=(a,b)=>canonical(a)===canonical(b);
 export async function digest(v){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(v))))).map(x=>x.toString(16).padStart(2,'0')).join('');}
 export const fail=code=>{throw Error(code);};
-export function preflight(snapshot,hostPolicy,{isolatedTrial=false,limitedProduct11=false,newlyGenerated=false}={}){
+export function preflight(snapshot,hostPolicy,{isolatedTrial=false,limitedProduct11=false,newlyGenerated=false,browserSiteTiming=false}={}){
+ if(snapshot?.format_version==='1.3'&&!browserSiteTiming)fail('SNAPSHOT_ISSUANCE_OFF');
  if(!valid(snapshot,'member_snapshot'))fail('INVALID_SNAPSHOT');
  hostPolicy.validateSnapshot(snapshot,false);
  if(typeof snapshot.owner_user_id!=='string'||!/^[1-9][0-9]{0,19}$/.test(snapshot.owner_user_id))fail('OWNER_MISMATCH');
- if(newlyGenerated&&(!(isolatedTrial||limitedProduct11)||!['1.1','1.2'].includes(snapshot.format_version)))fail('SNAPSHOT_ISSUANCE_OFF');
+ if(newlyGenerated&&(!(isolatedTrial||limitedProduct11)||!['1.1','1.2',...(browserSiteTiming?['1.3']:[])].includes(snapshot.format_version)))fail('SNAPSHOT_ISSUANCE_OFF');
  if(Object.values(snapshot.content_policy).some(x=>x&&typeof x==='object'&&x.enabled))fail('FEATURE_NOT_IMPLEMENTED');
  const shorts=snapshot.sites.some(x=>x.feature_policies.some(f=>f.enabled));
  // U06 approved: Core arbitrates RECORD vs confirmed FEATURE; failures never fall back to RECORD.

@@ -16,6 +16,19 @@
    headline:canRecover?'계정을 다시 확인해 주세요':canRecoverConfirm?'웹에서 연결을 승인해 주세요':blocked?'상태 확인이 필요해요':running?'지금, 집중하고 있어요':linked&&status==='ENDED'?'집중을 마쳤어요':linked&&idle.has(status)?'집중할 준비가 되었어요':linked?'집중 상태를 확인하고 있어요':'나만의 집중을 시작하세요',
    detail:canRecover?'기존 계정과 기록은 유지돼요. 같은 FOCURVE 계정으로 다시 로그인하고 연결을 승인해 주세요.':canRecoverConfirm?'로그인한 웹에서 승인한 뒤 아래 승인 확인을 눌러 주세요. 집중은 시작하지 않아요.':blocked?'결과를 확인할 수 없어 시작과 종료를 멈췄어요. 기존 기록은 안전하게 보존합니다.':running?'저장한 사이트 정책으로 집중을 돕고 있어요.':linked&&status==='ENDED'?'기록과 통계는 웹 대시보드에서 확인해 주세요.':linked?'설정 변경은 다음 집중부터 적용돼요.':'비회원으로 사용하거나 웹에서 계정을 만들어 연결할 수 있어요.'};
  }
+ function connectionStatus(data,held=false){
+  const id=typeof data?.link_request_id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.link_request_id)?data.link_request_id:null;
+  const expiry=typeof data?.expires_at==='string'?Date.parse(data.expires_at):NaN;
+  let message;
+  if(!data)message='현재 연결 상태를 아직 확인하지 못했어요. 연결이나 승인 확인을 누르지 말고 상태 안내를 기다려 주세요.';
+  else if(held)message='연결 결과를 확인하지 못했어요. 같은 요청을 반복하지 말고 기존 기록을 보존해 주세요.';
+  else if(data?.error==='LINK_EXPIRED')message='이 연결 요청은 만료됐어요. 웹에서 승인했더라도 회원 연결이 완료된 상태는 아닙니다.';
+  else if(data?.phase==='LINK_PENDING')message=id&&Number.isFinite(expiry)?'현재 연결 요청이 남아 있어요. 웹에서 같은 요청을 승인한 뒤 아래 승인 확인을 눌러 주세요.':'현재 연결 요청의 정보를 확인하지 못했어요. 새 요청이나 승인 확인을 반복하지 말고 설치 안내를 확인해 주세요.';
+  else if(data?.phase==='LINKED')message='이 브라우저의 회원 연결을 확인했어요.';
+  else if(data?.error||data?.phase&&!['UNREGISTERED','REGISTERED'].includes(data.phase))message='현재 연결 상태를 확인해야 해요. 웹 승인만으로 회원 연결이 완료되지는 않습니다.';
+  else message='현재 확인된 연결 요청이 없습니다. 웹에서 승인한 적이 있어도 이 화면만으로 연결 완료나 요청 상실을 판단할 수 없어요.';
+  return message+(id?'\n현재 요청: '+id:'')+(Number.isFinite(expiry)?'\n요청 만료: '+new Date(expiry).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})+' KST':'');
+ }
  function friendlyError(code){
   if(code==='RECOVERY_NOT_ADMISSIBLE'||code==='RECOVERY_OBLIGATION_UNCONFIRMED')return '현재 상태에서는 재연결할 수 없어요. 기존 기록을 보존하고 실행 안내를 확인해 주세요.';
   if(code==='INSTALLATION_START_WINDOW_CLOSED')return '이번 실행에서 새 집중을 끝낼 시간이 부족해요. 정상 종료 후 다시 실행해 주세요.';
@@ -28,11 +41,16 @@
  }
  function controller({send,config,matches,onChange,onError,onResult=()=>{},reserve=async()=>{},confirm=async()=>{},onHold=async()=>{},readyAllowed=()=>true,startAllowed=()=>true,initialHold=false,uuid=()=>crypto.randomUUID(),timeoutMs=12000}){
   let state=null,busy=false,held=initialHold,closed=false,epoch=0;
-  function view(){const p=present(state,held),ready=readyAllowed();return {...p,ready,canStart:p.canStart&&ready&&startAllowed(),canEnd:p.canEnd&&ready,canConnect:p.canConnect&&ready,canClaim:p.canClaim&&ready,canManage:p.canManage&&ready,busy};}
+  function view(){
+   const p=present(state,held),ready=readyAllowed(),accountReady=ready||state?.account_link_available===true;
+   return {...p,ready,accountReady,canStart:p.canStart&&ready&&startAllowed(),canEnd:p.canEnd&&ready,
+    canConnect:p.canConnect&&accountReady,canClaim:p.canClaim&&accountReady,canManage:p.canManage&&ready,busy};
+  }
   function render(){if(!closed)onChange({...view(),state});}
   async function act(action,payload={}){
    const recovery=action==='RECOVER_BEGIN'||action==='RECOVER_CONFIRM';
-   if(busy||closed||action!=='STATE'&&!recovery&&!readyAllowed())return false;
+   const accountAction=action==='CONNECT'||action==='CLAIM';
+   if(busy||closed||action!=='STATE'&&!recovery&&!(accountAction?view().accountReady:readyAllowed()))return false;
    const p=present(state,held);
    if(held||action==='RECOVER_BEGIN'&&!p.canRecover||action==='RECOVER_CONFIRM'&&!p.canRecoverConfirm||action==='START'&&!p.canStart||action==='END'&&!p.canEnd||action==='CONNECT'&&!p.canConnect||action==='CLAIM'&&!p.canClaim||action==='DISCONNECT'&&!(p.linked&&p.canStart))return false;
    if(action==='START'&&(!startAllowed(payload.minutes)||!Number.isInteger(payload.minutes)||payload.minutes<1||payload.minutes>180))return false;
@@ -45,7 +63,8 @@
     const body=action==='CONNECT'?config():action==='RECOVER_BEGIN'?{config:config(),approval_id:requestId}:payload;
     if(mutation)await reserve({requestId,action,...(action==='CONNECT'&&state?.phase==='REGISTERED'&&state.error==='LINK_EXPIRED'?{previousDefinitiveError:'LINK_EXPIRED'}:{})});
     if(closed||generation!==epoch)return false;
-    const response=await Promise.race([send({type:'INDEPENDENT_MEMBER_UI',request_id:requestId,action,payload:body}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('RESPONSE_UNCONFIRMED')),timeoutMs);})]);
+    const responseTimeout=accountAction&&state?.account_link_available===true?Math.max(45000,timeoutMs):timeoutMs;
+    const response=await Promise.race([send({type:'INDEPENDENT_MEMBER_UI',request_id:requestId,action,payload:body}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('RESPONSE_UNCONFIRMED')),responseTimeout);})]);
     if(closed||generation!==epoch)return false;
     if(!response?.ok&&mutation&&['INSTALLATION_STOPPING','INSTALLATION_START_WINDOW_CLOSED','INSTALLATION_NOT_READY'].includes(response?.error)){await confirm(requestId);onError(friendlyError(response.error));return false;}
     if(!response?.ok||!response.data||typeof response.data!=='object')throw Error(response?.error??'RESPONSE_UNCONFIRMED');
@@ -63,6 +82,6 @@
   }
   return Object.freeze({act,view,close:()=>{closed=true;epoch++;},held:()=>held});
  }
- root.FocurveUserPopup=Object.freeze({present,friendlyError,controller});
+ root.FocurveUserPopup=Object.freeze({present,friendlyError,connectionStatus,controller});
  if(typeof module!=='undefined')module.exports=root.FocurveUserPopup;
 })(globalThis);

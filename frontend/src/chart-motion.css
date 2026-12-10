@@ -1,0 +1,59 @@
+/* Match the hourly plot's 440ms cubic ease-out. Only chart marks move. */
+:root {
+  --chart-motion-duration: 440ms;
+  --chart-motion-ease: cubic-bezier(.33, 1, .68, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chart-motion-width,
+  .chart-motion-bar-track > i {
+    transform-origin: left center;
+    animation: chart-grow-width var(--chart-motion-duration) var(--chart-motion-ease);
+  }
+
+  .chart-motion-bar-track > i {
+    display: block;
+    transition: inline-size var(--chart-motion-duration) var(--chart-motion-ease);
+  }
+
+  .chart-motion-height {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: chart-grow-height var(--chart-motion-duration) var(--chart-motion-ease);
+  }
+
+  .chart-motion-line {
+    animation: chart-reveal-line var(--chart-motion-duration) var(--chart-motion-ease);
+  }
+
+  .chart-motion-point {
+    animation: chart-fade-points var(--chart-motion-duration) var(--chart-motion-ease);
+  }
+
+  .chart-motion-round {
+    transform-origin: center;
+    animation: chart-reveal-round var(--chart-motion-duration) var(--chart-motion-ease);
+  }
+}
+
+@keyframes chart-grow-width {
+  from { scale: 0 1; }
+}
+
+@keyframes chart-grow-height {
+  from { scale: 1 0; }
+}
+
+@keyframes chart-reveal-line {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes chart-fade-points {
+  from, 35% { opacity: 0; }
+}
+
+@keyframes chart-reveal-round {
+  from { opacity: .35; scale: .95; }
+  to { opacity: 1; scale: 1; }
+}

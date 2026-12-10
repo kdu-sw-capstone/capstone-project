@@ -3,7 +3,7 @@ import { useLayoutEffect, useState } from 'react';
 import MemberApp from './MemberApp';
 
 export default function App() {
-  useLayoutEffect(() => { try { document.documentElement.dataset.theme = localStorage.getItem("focurve.preferences.theme") === "dark" ? "dark" : "light"; } catch { document.documentElement.dataset.theme = "light"; } }, []);
+  useLayoutEffect(() => { try { document.documentElement.dataset.theme = localStorage.getItem("focurve.preferences.theme") === "light" ? "light" : "dark"; } catch { document.documentElement.dataset.theme = "dark"; } }, []);
   const [status, setStatus] = useState('확인 전');
   const [checking, setChecking] = useState(false);
   async function checkServer() {

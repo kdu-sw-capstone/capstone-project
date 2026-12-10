@@ -1,3 +1,4 @@
+import {installIdentityTrial} from './trial-identity-worker.mjs';
 import {installDocumentCoordinator} from '../execution/document-coordinator.mjs';
 import {VERSION,valid,fail} from './contract.mjs';
 import {A1Core} from './core.mjs';
@@ -5,7 +6,7 @@ import {error} from './domain.mjs';
 import {GuestFeatureCapture} from './guest-feature.mjs';
 export function installWorker(env){
  // Limited local product implementation approved by user on 2026-10-13; not deployment approval.
- const core=new A1Core(env,{limitedProduct11:true,p1:true,d1b5:true,nd01:env.documentTransitionContract==='ND01_1',dp01:env.domTransitionContract==='DP01_1',nr01:env.nativeTransitionContract==='NR01_1'});globalThis.FocurveA1=core;
+ const core=new A1Core(env,{limitedProduct11:true,segmentedStorageProfile:env.segmentedStorageProfile??false,p1:true,d1b5:true,nd01:env.documentTransitionContract==='ND01_1',dp01:env.domTransitionContract==='DP01_1',nr01:env.nativeTransitionContract==='NR01_1'});globalThis.FocurveA1=core;if(env.identityObservationTrial===true)core.identityObservationTrial=installIdentityTrial(core);
  const feature=new GuestFeatureCapture(core,env);core.featureCapture=feature;
  const flushFeature=()=>feature.flush().catch(e=>console.error('GUEST_FEATURE_EVENT_UNCONFIRMED',e.message));
  const observeFeature=(stage,d)=>{if(globalThis.FocurveSafetyNavigation?.document(d))return;return feature.observe(stage,{...d,observed_at:Date.now()}).then(()=>{setTimeout(flushFeature,300);setTimeout(flushFeature,1500);}).catch(e=>console.error('GUEST_FEATURE_EVENT_UNCONFIRMED',e.message));};

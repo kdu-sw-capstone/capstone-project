@@ -24,8 +24,8 @@ it.each([
   throw Error(url);
  }));
  render(<Records initialHost="" initialRange={{from:"",to:""}} settings={()=>{}}/>);
- fireEvent.click(await screen.findByRole("button",{name:/詳細|상세/}));
- await screen.findByText("발생 당시 적용 정책");
+ fireEvent.click(await screen.findByRole("button",{name:/상세$/}));
+ fireEvent.click(await screen.findByRole("button",{name:"추가 정보"}));await screen.findByText("발생 당시 적용 정책");
  const term=screen.getByText("차단 사유");expect(term.nextElementSibling).toHaveTextContent(fixture.expected);
  await waitFor(()=>expect(screen.queryByRole("alert")).not.toBeInTheDocument());
  expect(screen.getByText(/당시 일치하는 사이트 정책 정보가 없습니다/)).toBeInTheDocument();

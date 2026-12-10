@@ -146,35 +146,81 @@ export class MemberAccessCollector {
   }}) { Object.assign(this,{getContext,store,blockedPageUrl,randomUUID,digest});this.queue=Promise.resolve(); }
   serial(work) {const p=this.queue.then(work);this.queue=p.catch(()=>{});return p;}
   observe(stage,details) {return this.serial(()=>this.collect(stage,details));}
-  async collect(stage,d,providedDraft=null) {
+  observeForeground(d,isCurrent) {
+    return this.serial(async()=>{
+      if (!valid(d) || !d.documentId || d.documentLifecycle!=='active' ||
+          await this.store.pending(d.tabId) || !await isCurrent()) return null;
+      const c=await this.getContext(d.observed_at);
+      const site=c&&selectSite(c.snapshot.sites,d.url);
+      if (!c?.can_freeze || !site || site.block_timing==='ALWAYS' ||
+          !['ALLOW','RECORD'].includes(site.access_policy) || restrictedShorts(c.snapshot,d.url) ||
+          d.observed_at<parseServerTime(c.applied_at) || !await isCurrent()) return null;
+      const target=host(d.url), eventId=this.randomUUID(), navigationId=this.randomUUID();
+      const currentScope=scope(c);
+      const draft={tab_id:'foreground:'+d.tabId,scope:currentScope,
+        sequence_scope:JSON.stringify([c.base_url,c.owner_key,c.executor_id,c.session_id]),
+        owner_key:c.owner_key,executor_id:c.executor_id,base_url:c.base_url,session_id:c.session_id,
+        event_id:eventId,navigation_started_at:d.timeStamp,fingerprint:d.documentId};
+      await this.store.begin(draft,draft.tab_id);
+      return this.store.consume(draft,{schema_version:'1.2',event_id:eventId,executor_id:c.executor_id,
+        session_id:c.session_id,policy_snapshot_id:c.snapshot.policy_snapshot_id,event_type:'RECORDED_ACCESS',
+        occurred_at:new Date(d.observed_at).toISOString(),payload:{navigation_id:navigationId,target_kind:'SITE',
+          target_host:target,target_key:target,matched_policy_host:site.canonical_host,blocked_reasons:[],reason:'RECORD'}});
+    });
+  }
+  observeBlockedDocument(receipt) {
+    const details={tabId:receipt.tabId,frameId:receipt.frameId,documentId:receipt.documentId,
+      documentLifecycle:receipt.documentLifecycle,url:receipt.redirectUrl,
+      timeStamp:receipt.confirmedAt,observed_at:receipt.confirmedAt};
+    return this.serial(()=>this.collect('blocked-document',details,null,receipt));
+  }
+  async collect(stage,d,providedDraft=null,receipt=null) {
     if(!valid(d))return null;
     if(stage==='before') {
       // DNR's intermediate extension navigation must not replace the original attempted host.
       try {const u=new URL(d.url),b=new URL(this.blockedPageUrl);if(u.origin===b.origin&&u.host===b.host&&u.pathname===b.pathname)return null;}catch{}
       const c=await this.getContext(d.observed_at),site=c&&selectSite(c.snapshot.sites,d.url);
-      if(!c||!site||!['BLOCK','RECORD'].includes(site.access_policy)){await this.store.begin(null,d.tabId);return null;}
+      if(!c||!site||site.block_timing==='ALWAYS'||!['ALLOW','BLOCK','RECORD'].includes(site.access_policy)){await this.store.begin(null,d.tabId);return null;}
       const destination=site.access_policy==='BLOCK'?blockedDestination(c,site,this.blockedPageUrl):null;
       if(site.access_policy==='BLOCK'&&!destination){await this.store.begin(null,d.tabId);return null;}
       const draft={tab_id:d.tabId,scope:scope(c),sequence_scope:JSON.stringify([c.base_url,c.owner_key,c.executor_id,c.session_id]),owner_key:c.owner_key,executor_id:c.executor_id,base_url:c.base_url,session_id:c.session_id,
         navigation_id:this.randomUUID(),event_id:this.randomUUID(),captured_at:d.observed_at,navigation_started_at:d.timeStamp,
         fingerprint:await this.digest(d.url),target_host:host(d.url),policy_host:site.canonical_host,policy:site.access_policy,
-        blocked_url:destination,await_feature:site.access_policy==='RECORD'&&restrictedShorts(c.snapshot,d.url)};
+        blocked_url:destination,await_feature:site.access_policy!=='BLOCK'&&restrictedShorts(c.snapshot,d.url)};
+      if(destination){
+        draft.require_block_receipt=Boolean(c.require_block_receipt);
+        const network=new URL(d.url);network.hash='';
+        draft.request_fingerprint=network.href===d.url?draft.fingerprint:await this.digest(network.href);
+      }
       await this.store.begin(draft,d.tabId);return null;
     }
     const draft=providedDraft??await this.store.pending(d.tabId);if(!draft||d.timeStamp<draft.navigation_started_at)return null;
     if(stage==='error') {
+      // Chrome can report this error during its redirect to the verified block document.
+      // Only the independent, matching document receipt may turn this draft into an event.
+      if(draft.require_block_receipt&&(d.error==='net::ERR_BLOCKED_BY_CLIENT'||d.error==='net::ERR_ABORTED'))return null;
       if(await this.digest(d.url)===draft.fingerprint)await this.store.consume(draft,null);
       return null;
     }
-    if(stage!=='commit')return null;
+    if(stage!=='commit'&&!receipt)return null;
     const c=await this.getContext(d.observed_at);
-    const qualifies=explicit.has(d.transitionType)&&!(d.transitionQualifiers??[]).includes('client_redirect')
-      &&(!d.documentLifecycle||d.documentLifecycle==='active');
+    if(receipt){
+      if(receipt.kind!=='OWN_REDIRECT_DOCUMENT'||typeof receipt.isCurrent!=='function'||draft.policy!=='BLOCK'||!c?.can_freeze||
+          c.blocked_redirects?.[draft.policy_host]!==d.url||draft.blocked_url!==d.url||
+          d.documentLifecycle!=='active'||!d.documentId||typeof receipt.requestId!=='string'||!receipt.requestId||
+          !Number.isFinite(receipt.redirectedAt)||receipt.redirectedAt<draft.navigation_started_at||receipt.redirectedAt>d.timeStamp||
+          typeof receipt.sourceUrl!=='string'||!/^https?:\/\//.test(receipt.sourceUrl)||host(receipt.sourceUrl)!==draft.target_host||
+          await this.digest(receipt.sourceUrl)!==draft.request_fingerprint||
+          c.confirm_blocked_rule?.(draft.policy_host,receipt.sourceUrl,d.url)!==true||
+          !globalThis.FocurveBlockedRedirect?.observedFocusDocument(receipt)&&await receipt.isCurrent()!==true)return null;
+    }else if(c?.require_block_receipt&&draft.policy==='BLOCK'&&d.url===draft.blocked_url)return null;
+    const qualifies=Boolean(receipt)||(explicit.has(d.transitionType)&&!(d.transitionQualifiers??[]).includes('client_redirect')
+      &&(!d.documentLifecycle||d.documentLifecycle==='active'));
     const targetMatches=draft.policy==='BLOCK'?d.url===draft.blocked_url:host(d.url)===draft.target_host;
     if(!c||scope(c)!==draft.scope||!qualifies||!targetMatches||draft.captured_at<parseServerTime(c.applied_at)) {
       await this.store.consume(draft,null);return null;
     }
-    if(draft.policy==='RECORD'&&(draft.await_feature||restrictedShorts(c.snapshot,d.url))){await this.store.consume(draft,null);return null;}
+    if(draft.policy!=='BLOCK'&&(draft.await_feature||restrictedShorts(c.snapshot,d.url))){await this.store.consume(draft,null);return null;}
     if(c.can_freeze===false){await this.store.deferCommit(draft,d);return null;}
     return this.store.consume(draft,{schema_version:'1.2',event_id:draft.event_id,executor_id:c.executor_id,session_id:c.session_id,
       policy_snapshot_id:c.snapshot.policy_snapshot_id,event_type:draft.policy==='BLOCK'?'BLOCKED_SITE_ACCESS':'RECORDED_ACCESS',

@@ -1,0 +1,147 @@
+.workspace .focus-session .focus-list-entry-form {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.workspace .focus-list-entry-form > label,
+.workspace .focus-list h4 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.workspace .focus-list-entry-form > small { color: var(--muted); }
+.workspace .focus-list {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin-top: 6px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.workspace .focus-list > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.workspace .focus-list-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.workspace .focus-list-periods {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--subtle);
+}
+.workspace .focus-list-periods button {
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.workspace .focus-list-periods button[aria-pressed="true"] {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--brand) 20%, var(--subtle));
+}
+.workspace .focus-list-navigation {
+  display: grid;
+  grid-template-columns: 36px minmax(114px, auto) 36px;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.workspace .focus-list-navigation button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--subtle);
+  color: var(--foreground);
+}
+.workspace .focus-list-navigation button:enabled:hover {
+  background: color-mix(in srgb, var(--foreground) 12%, var(--subtle));
+}
+.workspace .focus-list-navigation button:disabled { opacity: .45; }
+.workspace .focus-list-navigation button span {
+  width: 7px;
+  height: 7px;
+  border-block-start: 2px solid;
+  border-inline-end: 2px solid;
+  rotate: -135deg;
+}
+.workspace .focus-list-navigation button:last-child span { rotate: 45deg; }
+.workspace .focus-list-cards {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--focus-list-gap);
+  --focus-list-gap: 8px;
+  height: calc(3 * var(--focus-list-row) + 2 * var(--focus-list-gap));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+.workspace .focus-list .focus-list-select {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--focus-list-row);
+  height: var(--focus-list-row);
+  margin: 0;
+  padding: 3px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--subtle);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: start;
+}
+.workspace .focus-list-select > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace .focus-list .focus-list-select:enabled:hover { border-color: var(--border); }
+.workspace .focus-list .focus-list-select[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, var(--subtle));
+}
+.workspace .focus-list .focus-list-select:focus-visible { outline: 2px solid var(--foreground); outline-offset: -4px; }
+.workspace .focus-list-select small, .workspace .focus-list-empty {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.workspace .focus-list-empty { margin: 0; padding-block: 8px; }
+@media (max-width: 520px) {
+  .workspace .focus-session .focus-session-goal-entry { padding: 16px; }
+}

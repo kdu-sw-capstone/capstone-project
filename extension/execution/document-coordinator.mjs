@@ -8,6 +8,7 @@ export class DocumentCoordinator {
     this.tail = Promise.resolve(); this.pending = new Map(); this.disposed = false;
     this.transport = 'UNOBSERVED'; this.failures = [];
     this.readyDelivered = new Map();
+    this.readyWitnesses = new Map();
   }
   enqueue(key, operation, { signal = false } = {}) {
     if (this.disposed) return Promise.reject(Error('INACTIVE_SCOPE'));
@@ -46,6 +47,22 @@ export class DocumentCoordinator {
     try { result = this.lifecycle.observe(kind, captured); }
     catch (error) { return this.enqueue(key, () => { throw error; }, { signal: true }); }
     if (!result.accepted) return Promise.resolve(result);
+    // Guest capability only. Capture a real READY receipt before asynchronous
+    // delivery can be superseded by same-document HISTORY. No policy authority.
+    const witnessKey = `${captured.tabId}:${captured.documentId}`;
+    if (this.core.rootReadyHistoryLink === true && typeof this.core.nativeDocumentHistoryReady === 'function') {
+      if (kind === 'BEFORE' || kind === 'COMMITTED') {
+        for (const [key, witness] of this.readyWitnesses) {
+          if (witness.ready.tabId === captured.tabId && (kind === 'BEFORE' || witness.ready.documentId !== captured.documentId || witness.ready.url !== captured.url)) this.readyWitnesses.delete(key);
+        }
+      }
+      if (kind === 'READY') {
+        this.readyWitnesses.set(witnessKey, { boot: this.core.boot, ready: structuredClone(captured) });
+        while (this.readyWitnesses.size > 128) this.readyWitnesses.delete(this.readyWitnesses.keys().next().value);
+      }
+    }
+    const readyWitness = kind === 'HISTORY' ? this.readyWitnesses.get(witnessKey) : null;
+
     const signal = kind === 'READY' || kind === 'COMMITTED';
     return this.enqueue(key, async () => {
       await this.core.ready;
@@ -66,7 +83,15 @@ export class DocumentCoordinator {
         if (this.readyDelivered.size > 128) this.readyDelivered.delete(this.readyDelivered.keys().next().value);
       }
       else if (kind === 'HISTORY')
-        await this.core.serial(() => this.core.navigation(captured, { sameUrlHistory: true }));
+        await this.core.serial(() => {
+          // The serial queue may have waited across another trusted event.
+          // Receipt epochs revoke stale work; they never grant effect authority.
+          const historyCurrent = () => !this.disposed && this.lifecycle.current(captured, result);
+          if (!historyCurrent()) return { accepted: false, reason: 'SUPERSEDED_DOCUMENT' };
+          if (this.core.rootReadyHistoryLink === true && typeof this.core.nativeDocumentHistoryReady === 'function' && readyWitness && this.readyWitnesses.get(witnessKey) === readyWitness)
+            this.core.nativeDocumentHistoryReady(readyWitness, captured);
+          return this.core.navigation(captured, { sameUrlHistory: true, historyCurrent });
+        });
       else this.core.requestCheck();
       return result;
     }, { signal });
@@ -77,7 +102,7 @@ export class DocumentCoordinator {
   }
   removed(tabId) {
     if (this.disposed) return Promise.reject(Error('INACTIVE_SCOPE'));
-    try { this.lifecycle.removed(tabId); }
+    try { this.lifecycle.removed(tabId); for (const [key,witness] of this.readyWitnesses) if(witness.ready.tabId===tabId)this.readyWitnesses.delete(key); }
     catch (error) { return this.enqueue(`removed:${tabId}`, () => { throw error; }, { signal: true }); }
     return this.enqueue(`removed:${tabId}`, async () => {
       // D1 owns durable tab removal; do not create a second retirement path.
@@ -90,7 +115,7 @@ export class DocumentCoordinator {
     // Caller must still use Core's current native/ownership/effect verification.
   }
   async idle() { await this.tail; await Promise.allSettled([...this.pending.values()]); }
-  dispose() { this.disposed = true; }
+  dispose() { this.disposed = true; this.readyWitnesses.clear(); }
 }
 
 export function installDocumentCoordinator(core, chrome, { excludedDocument = () => false,

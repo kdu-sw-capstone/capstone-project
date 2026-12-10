@@ -6,8 +6,10 @@ import {
   fireEvent,
   cleanup,
   waitFor,
+  within,
 } from "@testing-library/react";
 import MemberApp from "./MemberApp";
+import {todayKst,shiftDay} from "./DashboardDatePicker";
 import { refreshCsrf, clearCsrf } from "./api";
 
 function json(value: unknown, status = 200) {
@@ -29,18 +31,46 @@ afterEach(async () => {
   await new Promise(resolve => setTimeout(resolve, 0));
 });
 describe("회원 Web 입력 및 실패 처리 (HTTP 모의 검증)", () => {
-  it("추가 시간대 분석을 활성 기능이나 예시 차트로 표시하지 않는다", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-      if (url.endsWith("/me")) return json({user_id:"1",display_name:"검증",providers:["EMAIL"]});
-      if (url.endsWith("/extension-installations")) return json([]);
-      if (url.startsWith("/api/v1/sites")) return json({items:[],next_cursor:null,has_more:false});
-      if (url.startsWith("/api/v1/statistics/summary")) return json({quality:"NO_DATA"});
-      if (url.endsWith("/dashboard")) return json({current_session:null,recent_sessions:[],recent_access:[],summary:{quality:"NO_DATA"}});
-      throw new Error("unexpected request");
+  const kstDate = (value:Date) => new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(value);
+  function dashboardReads(access:(url:string)=>Promise<Response>, pendingSummary=false) {
+    vi.stubGlobal("fetch",vi.fn(async(url:string)=>{
+      if(url.endsWith("/auth/me"))return json({user_id:"42",display_name:"검증",providers:[]});
+      if(url.endsWith("/extension-installations"))return json([]);
+      if(url.endsWith("/dashboard"))return json({current_session:null,recent_sessions:[],recent_access:[],summary:{quality:"NO_DATA"}});
+      if(url.includes("/access-events?")&&url.includes("limit=100"))return access(url);
+      if(url.includes("/statistics/summary"))return pendingSummary?new Promise<Response>(()=>{}):json({quality:"NO_DATA"});
+      return json({items:[],next_cursor:null,has_more:false});
     }));
-    render(<MemberApp />);
-    await screen.findByText("시간대별 분석은 아직 제공하지 않습니다.");
-    expect(screen.queryByRole("img", {name:/0시/})).not.toBeInTheDocument();
+  }
+  it("대시보드 시간대: 조회된 접근만 한국 시간에 분류해 표시한다",async()=>{
+    const day=kstDate(new Date());
+    dashboardReads(async()=>json({items:[{event_id:"focus-access",occurred_at:day+"T13:05:00+09:00",purpose:"FOCUS",session_id:"s",target_host:"example.org",event_type:"RECORDED_ACCESS"}],next_cursor:null}));
+    render(<MemberApp/>);
+    const hour=await screen.findByRole("button",{name:"13시 · 1회"},{timeout:4000});
+    fireEvent.click(hour);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("집중 1회");
+    expect(screen.getByRole("tooltip")).not.toHaveTextContent("05분");
+    expect(screen.getByRole("button",{name:"00시 · 기록된 접근 없음"})).toBeInTheDocument();
+  });
+  it("대시보드 시간대: 오늘과 이전 날짜를 한국 시간 기준으로 조회한다",async()=>{
+    const days:URLSearchParams[]=[];
+    dashboardReads(async url=>{days.push(new URL(url,"https://fixture.invalid").searchParams);return json({items:[],next_cursor:null});});
+    render(<MemberApp/>);
+    await screen.findByRole("button",{name:"13시 · 기록된 접근 없음"});
+    const today=kstDate(new Date()),yesterday=kstDate(new Date(Date.now()-86400000));
+    fireEvent.click(screen.getByRole("button",{name:"이전 날짜"}));
+    await waitFor(()=>expect(days.some(day=>day.get("from_date")===yesterday&&day.get("to_date")===yesterday)).toBe(true));
+    expect(days[0].get("from_date")).toBe(today);
+    expect(days[0].get("to_date")).toBe(today);
+  });
+  it("대시보드 시간대: 다른 집계가 미응답이어도 접근 조회의 401을 즉시 전달한다",async()=>{
+    const expired=vi.fn();window.addEventListener("focurve:authentication-expired",expired);
+    try{
+      dashboardReads(async()=>json({error:{code:"UNAUTHENTICATED"}},401),true);
+      render(<MemberApp/>);
+      await waitFor(()=>expect(expired).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole("button",{name:/13시 · (?:[0-9]+회|기록된 접근 없음)/})).not.toBeInTheDocument();
+    }finally{window.removeEventListener("focurve:authentication-expired",expired);}
   });
   it("미설정 소셜 제공자를 비활성화하고 이메일 인증과 분리한다", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
@@ -51,8 +81,8 @@ describe("회원 Web 입력 및 실패 처리 (HTTP 모의 검증)", () => {
     render(<MemberApp />);
     await screen.findByText("Google 로그인은 아직 사용할 수 없습니다. 이메일로 로그인해 주세요.");
     await screen.findByText("카카오 로그인은 아직 사용할 수 없습니다. 이메일로 로그인해 주세요.");
-    expect(screen.getByRole("button", { name: "Google로 로그인" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "카카오로 로그인" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "구글 계정 로그인" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "카카오톡 계정 로그인" })).toBeDisabled();
   });
   it("이메일 인증 성공 후 재사용 거절 시 이전 성공 문구를 제거한다", async () => {
     window.history.replaceState(null, "", "/#verify?token=test-only");
@@ -69,12 +99,12 @@ describe("회원 Web 입력 및 실패 처리 (HTTP 모의 검증)", () => {
     }));
     render(<MemberApp />);
     fireEvent.click(screen.getByRole("button", { name: /이메일 인증 완료하기|새 비밀번호 저장하기/ }));
-    await screen.findByText("이메일 인증을 완료했습니다. 로그인하세요.");
+    await screen.findByText("이메일 인증이 완료됐어요");
     window.history.replaceState(null, "", "/#verify?token=test-only");
     fireEvent(window, new HashChangeEvent("hashchange"));
     fireEvent.click(await screen.findByRole("button", { name: "이메일 인증 완료하기" }));
-    await screen.findByText("이미 사용된 인증 링크입니다.");
-    expect(screen.queryByText("이메일 인증을 완료했습니다. 로그인하세요.")).not.toBeInTheDocument();
+    await screen.findByRole("heading",{name:"이 링크를 사용할 수 없어요"});
+    expect(screen.queryByText("이메일 인증이 완료됐어요")).not.toBeInTheDocument();
   });
   it("확장 연결 승인 보류를 연결 성공으로 표시하거나 자동 재시도하지 않는다", async () => {
     window.history.replaceState(
@@ -105,7 +135,7 @@ describe("회원 Web 입력 및 실패 처리 (HTTP 모의 검증)", () => {
     vi.stubGlobal("fetch", fetch);
     render(<MemberApp />);
     fireEvent.click(
-      await screen.findByRole("button", { name: "연결 승인 요청" }),
+      await screen.findByRole("button", { name: "이 계정으로 계속" }),
     );
     await screen.findByText(
       "확장 프로그램 연결 확인 절차가 준비되지 않아 연결할 수 없습니다. 연결 완료로 처리하지 않았습니다.",
@@ -136,8 +166,8 @@ describe("회원 Web 입력 및 실패 처리 (HTTP 모의 검증)", () => {
     fireEvent.change(screen.getByLabelText("새 비밀번호"), { target: { value: "changed-test-password-1234" } });
     fireEvent.change(screen.getByLabelText("새 비밀번호 확인"), { target: { value: "changed-test-password-1234" } });
     fireEvent.click(screen.getByRole("button", { name: /이메일 인증 완료하기|새 비밀번호 저장하기/ }));
-    await screen.findByText("비밀번호를 변경했습니다. 다시 로그인하세요.");
-    fireEvent.click(screen.getByRole("link", { name: /로그인으로 이동|로그인으로 돌아가기/ }));
+    await screen.findByText("새 비밀번호로 다시 로그인해 주세요. 진행 중인 집중의 실제 상태는 별도로 확인합니다.");
+    fireEvent.click(screen.getByRole("link", { name: "다시 로그인" }));
     fireEvent(window, new HashChangeEvent("hashchange"));
     expect(
       await screen.findByRole("button", { name: "이메일 로그인" }),
@@ -178,9 +208,9 @@ describe("회원 Web 입력 및 실패 처리 (HTTP 모의 검증)", () => {
     render(<MemberApp />);
     fireEvent.click(screen.getByRole("button", { name: "회원가입" }));
     expect(screen.getByRole('link',{name:'FOCURVE 로그인'})).toHaveAttribute('href','#login');
-    expect(screen.getByText('개발·테스트용 임시 약관입니다.')).toBeInTheDocument();
+    expect(screen.getByText(/개발·테스트용 임시 약관 dev-v1/)).toBeInTheDocument();
     expect(screen.getByText('내용 보기').closest('details')).not.toHaveAttribute('open');
-    expect(screen.getByRole('checkbox',{name:/개발·테스트용 임시 약관 dev-v1/})).toBeRequired();
+    expect(screen.getByRole('checkbox',{name:/이용약관에 동의합니다/})).toBeRequired();
     fireEvent.change(screen.getByLabelText("이메일"), {
       target: { value: "test@example.invalid" },
     });
@@ -305,9 +335,9 @@ describe("회원 Web 입력 및 실패 처리 (HTTP 모의 검증)", () => {
     await screen.findByText("검증 · EMAIL");
     fireEvent.click(screen.getByRole("button", { name: "집중 세션" }));
     await waitFor(() =>
-      expect(screen.getByText(/실행 상태: 시작 확인 중/)).toBeInTheDocument(),
+      expect(screen.getByText(/확장 프로그램의 실제 적용 결과를 기다리고 있습니다/)).toBeInTheDocument(),
     );
-    expect(screen.getByRole("button", { name: "세션 종료" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "초기화" })).toBeDisabled();
     expect(screen.queryByText("RUNNING")).not.toBeInTheDocument();
   });
 });
@@ -317,7 +347,7 @@ it("로그인은 두 입력만 제공하고 재설정 요청을 별도 화면으
   render(<MemberApp/>);
   expect(screen.getAllByRole("textbox")).toHaveLength(1);
   expect(screen.queryByText("인증 메일 재발송")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("link",{name:"비밀번호를 잊으셨나요?"}));
+  fireEvent.click(screen.getByRole("link",{name:"비밀번호 찾기"}));
   await screen.findByRole("heading",{name:"비밀번호 재설정 요청"});
   expect(screen.queryByLabelText("비밀번호")).not.toBeInTheDocument();
 });
@@ -399,46 +429,59 @@ describe("필수 MVP 조회 연결 회귀 (HTTP 모의)", () => {
       throw new Error("Unexpected mock URL: "+url);
     });vi.stubGlobal("fetch",fetch);return fetch;
   }
-  it("도메인·유형 변경으로 이전 커서를 무효화하고 새 조회가 상세를 닫는다", async()=>{
+  it("사이트 기록 도메인 변경은 초기 커서를 재사용하지 않는다",async()=>{
     const fetch=fixture(url=>{
-      if(url==="/api/v1/access-events/e1")return json({event_id:"e1",target_host:"before.example.org",policy:{sites:[]}});
-      if(url.startsWith("/api/v1/access-events?"))return json({items:[{event_id:"e1",target_host:new URL(url,"https://test.invalid").searchParams.get("host")||"before.example.org",occurred_at:"2026-10-08T00:00:00Z",event_type:"RECORDED_ACCESS"}],next_cursor:url.includes("host=")?null:"old-cursor"});
+      if(url.startsWith("/api/v1/access-events?")){
+        const params=new URL(url,"https://test.invalid").searchParams;
+        if(params.has("limit"))return json({items:[],next_cursor:null});
+        const host=params.get("host")||"before.example.org";
+        return json({items:[{event_id:"e1",target_host:host,occurred_at:"2026-10-08T00:00:00Z",event_type:"RECORDED_ACCESS"}],next_cursor:params.has("host")?null:"old-cursor"});
+      }
     });
-    render(<MemberApp/>);fireEvent.click(await screen.findByRole("button",{name:"행동 기록"}));
-    fireEvent.click(await screen.findByRole("button",{name:/before.example.org.*상세/}));await screen.findByText("행동 기록 상세");fireEvent.click(screen.getByRole("button",{name:"기록 목록으로"}));
-    fireEvent.change(screen.getByLabelText("대상 도메인"),{target:{value:"after.example.org"}});
-    expect(screen.queryByRole("button",{name:"이전 기록 더 보기"})).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("접근 유형"),{target:{value:"RECORDED_ACCESS"}});
-    fireEvent.click(screen.getByRole("button",{name:"조회"}));
-    await screen.findByRole("cell",{name:/after.example.org/});
-    expect(screen.queryByText("기록 상세·당시 정책")).not.toBeInTheDocument();
-    const urls=fetch.mock.calls.map(c=>c[0]);expect(urls.some(u=>u.includes("host=after.example.org")&&u.includes("event_type=RECORDED_ACCESS")&&!u.includes("cursor="))).toBe(true);
-    expect(screen.getByText(/미수집·전송 대기 구간/)).toBeInTheDocument();
+    render(<MemberApp/>);
+    fireEvent.click(await screen.findByRole("button",{name:"통계 분석"}));
+    const records=within(await screen.findByRole("region",{name:"사이트 접근 기록"}));
+    await records.findByRole("cell",{name:"before.example.org"});
+    expect(records.queryByRole("columnheader",{name:"상세"})).not.toBeInTheDocument();
+    fireEvent.change(records.getByLabelText("대상 도메인"),{target:{value:"after.example.org"}});
+    fireEvent.click(records.getByRole("button",{name:"조회"}));
+    await records.findByRole("cell",{name:"after.example.org"});
+    expect(fetch.mock.calls.map(c=>c[0]).some(url=>url.includes("host=after.example.org")&&!url.includes("cursor="))).toBe(true);
   });
-  it("통계에서 대상 기록으로 조회 기간을 전달한다",async()=>{
+  it("통계의 반복 접근 카드는 선택 날짜를 접근 기록에 전달한다",async()=>{
     const fetch=fixture(url=>{
-      if(url.startsWith("/api/v1/statistics/targets"))return json({items:[{host:"record.example.org",total_access:3,repeat_access:2}],next_cursor:null});
       if(url.startsWith("/api/v1/access-events?"))return json({items:[],next_cursor:null});
     });
-    render(<MemberApp/>);fireEvent.click(await screen.findByRole("button",{name:"통계"}));await screen.findByRole("button",{name:"이 대상의 기록"});
-    fireEvent.change(screen.getByLabelText("시작 날짜"),{target:{value:"2026-10-01"}});fireEvent.change(screen.getByLabelText("종료 날짜"),{target:{value:"2026-10-02"}});
-    fireEvent.click(screen.getByRole("button",{name:"통계 조회"}));
-    await waitFor(()=>expect(screen.getByRole("button",{name:"이 대상의 기록"})).toBeEnabled());
-    fireEvent.click(screen.getByRole("button",{name:"이 대상의 기록"}));
-    await screen.findByText(/조회된 접근 기록이 없습니다/);
-    fireEvent.click(screen.getByRole("button",{name:/2026-10-01 – 2026-10-02/}));
-    expect(screen.getByLabelText("시작 날짜")).toHaveValue("2026-10-01");expect(screen.getByLabelText("종료 날짜")).toHaveValue("2026-10-02");
-    expect(fetch.mock.calls.some(c=>c[0].includes("/access-events?from_date=2026-10-01&to_date=2026-10-02&host=record.example.org"))).toBe(true);
+    render(<MemberApp/>);
+    fireEvent.click(await screen.findByRole("button",{name:"통계 분석"}));
+    fireEvent.click(await screen.findByRole("button",{name:"통계 이전 기간"}));
+    const previous=shiftDay(todayKst(),-1);
+    fireEvent.click(await screen.findByRole("button",{name:"반복 접근 관련 기록 보기"}));
+    const records=within(await screen.findByRole("region",{name:"사이트 접근 기록"}));
+    expect(await records.findByRole("button",{name:"전체 기록 보기"})).toBeVisible();
+    expect(records.getByText(previous+" ~ "+previous)).toBeVisible();
+    expect(fetch.mock.calls.some(([url])=>url.startsWith("/api/v1/access-events?")&&url.includes("from_date="+previous+"&to_date="+previous))).toBe(true);
   });
-  it("통계 대상 조회 실패 때 요약도 이전 성공 결과와 같은 기간을 유지한다",async()=>{
+  it("현재 기간의 집계 재조회가 실패해도 확인된 합계를 보존한다",async()=>{
     let fail=false;
+    const today=todayKst();
+    const query="from_date="+today+"&to_date="+today;
     fixture(url=>{
-      if(url.startsWith("/api/v1/statistics/summary"))return json({total_access:fail?999:3,quality:"PARTIAL"});
-      if(url.startsWith("/api/v1/statistics/targets"))return fail?json({error:{code:"VALIDATION_FAILED"}},422):json({items:[{host:"record.example.org",total_access:3}],next_cursor:null});
+      if(url.startsWith("/api/v1/access-events?"))return json({items:[],next_cursor:null});
+      if(url.startsWith("/api/v1/statistics/summary?")&&url.includes(query)){
+        return fail?json({error:{code:"VALIDATION_FAILED"}},422):json({total_access:3,repeat_access:1,blocked_access:0,repeat_ratio:1/3,active_duration_ms:null,quality:"PARTIAL",as_of:today+"T00:00:00Z"});
+      }
     });
-    render(<MemberApp/>);fireEvent.click(await screen.findByRole("button",{name:"통계"}));await screen.findByRole("button",{name:"이 대상의 기록"});fail=true;
-    fireEvent.click(screen.getByRole("button",{name:"통계 조회"}));await screen.findByRole("alert");
-    expect(screen.queryByText("999")).not.toBeInTheDocument();expect(screen.getByText("조회에 실패해 마지막 성공 결과를 유지합니다.")).toBeInTheDocument();
+    render(<MemberApp/>);
+    fireEvent.click(await screen.findByRole("button",{name:"통계 분석"}));
+    const heading=await screen.findByRole("heading",{name:"기록된 접근"});
+    const card=within(heading.closest("article")!);
+    await card.findByText("3회",{exact:true});
+    fail=true;
+    const records=within(await screen.findByRole("region",{name:"사이트 접근 기록"}));
+    fireEvent.click(records.getByRole("button",{name:"조회"}));
+    expect(await screen.findByText(/접근·집중 집계를 불러오지 못했습니다/)).toBeVisible();
+    expect(card.getByText("3회",{exact:true})).toBeVisible();
   });
 });
 
@@ -464,5 +507,26 @@ it('이메일 로그인→로그아웃→재로그인에서 앱의 인증 입력
  }));render(<MemberApp/>);
  const login=async()=>{fireEvent.change(screen.getByLabelText('이메일'),{target:{value:'test@example.invalid'}});fireEvent.change(screen.getByLabelText('비밀번호'),{target:{value:'synthetic-login-password'}});fireEvent.click(screen.getByRole('button',{name:'이메일 로그인'}));await screen.findByRole('navigation',{name:'회원 메뉴'});};
  await login();fireEvent.click(screen.getByRole('button',{name:'계정·연결'}));await waitFor(()=>expect(screen.getByRole('button',{name:'로그아웃'})).toBeEnabled());sessionStorage.setItem('focurve:verification-email','test@example.invalid');sessionStorage.setItem('focurve:password-complete','1');sessionStorage.setItem('unrelated-preserved','yes');
- fireEvent.click(screen.getByRole('button',{name:'로그아웃'}));await screen.findByRole('button',{name:'이메일 로그인'});expect(screen.getByLabelText('이메일')).toHaveValue('');expect(screen.getByLabelText('비밀번호')).toHaveValue('');expect(sessionStorage.getItem('focurve:verification-email')).toBeNull();expect(sessionStorage.getItem('focurve:password-complete')).toBeNull();expect(sessionStorage.getItem('unrelated-preserved')).toBe('yes');await login();
+ fireEvent.click(screen.getByRole('button',{name:'로그아웃'}));expect(screen.getByRole('dialog',{name:'로그아웃'})).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'로그아웃 진행'}));await screen.findByRole('button',{name:'이메일 로그인'});expect(screen.getByLabelText('이메일')).toHaveValue('');expect(screen.getByLabelText('비밀번호')).toHaveValue('');expect(sessionStorage.getItem('focurve:verification-email')).toBeNull();expect(sessionStorage.getItem('focurve:password-complete')).toBeNull();expect(sessionStorage.getItem('unrelated-preserved')).toBe('yes');await login();
+});
+
+it("다른 탭에서 로그인한 뒤 돌아오면 만료된 화면을 복구한다", async () => {
+  const user = {user_id:"1", display_name:"검증", email:"test@example.invalid", providers:["EMAIL"]};
+  let authenticated = true;
+  vi.stubGlobal("fetch", vi.fn(async (url:string) => {
+    if (url.endsWith("/auth/me")) return authenticated ? json(user) : json({error:{code:"UNAUTHENTICATED"}}, 401);
+    if (url.endsWith("/auth/csrf")) return json({csrf_token:"test"});
+    if (url.endsWith("/extension-installations")) return json([]);
+    if (url.endsWith("/sessions/current")) return json(null);
+    if (url.endsWith("/dashboard")) return json({current_session:null,recent_sessions:[],recent_access:[],summary:{}});
+    return json({items:[],totals:{}});
+  }));
+  render(<MemberApp/>);
+  await screen.findByRole("navigation",{name:"회원 메뉴"});
+  authenticated = false;
+  fireEvent(window,new Event("focurve:authentication-expired"));
+  await screen.findByText("로그인 세션이 만료되었습니다. 다시 로그인해 주세요.");
+  authenticated = true;
+  fireEvent(window,new Event("focus"));
+  expect(await screen.findByRole("navigation",{name:"회원 메뉴"})).toBeVisible();
 });

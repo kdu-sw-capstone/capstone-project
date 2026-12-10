@@ -1,0 +1,126 @@
+/* Keep the saved rule in the same single-column reading order as the add form. */
+.workspace .reservation-page .reservation-quota-workspace {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 700px;
+}
+.workspace .reservation-page .reservation-quota-editor {
+  box-sizing: border-box;
+  width: 100%;
+  padding: clamp(16px, 2vw, 24px);
+}
+.reservation-quota-editor .reservation-quota-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.workspace .reservation-quota-heading .reservation-detail-heading {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 20px;
+  line-height: 28px;
+}
+.workspace .reservation-page .reservation-quota-heading .reservation-remove-rule {
+  min-height: 32px;
+  padding: 3px 10px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+.reservation-quota-editor .reservation-rule-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+.workspace .reservation-quota-editor .reservation-form-section h3,
+.workspace .reservation-quota-editor .reservation-rule-scroll > label.reservation-quota-site-field {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.reservation-quota-editor .reservation-quota-limit,
+.reservation-quota-editor .reservation-quota-site-field,
+.reservation-quota-editor .reservation-period {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.reservation-quota-site-field p {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.workspace .reservation-page .reservation-quota-site-field :is(select, input) {
+  max-width: 360px;
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  margin: 0;
+  font-size: 15px;
+  line-height: normal;
+}
+.reservation-quota-editor .reservation-duration-fields,
+.reservation-quota-editor .reservation-lock-length {
+  width: min(100%, 218px);
+  max-width: 218px;
+}
+.workspace .reservation-page .reservation-quota-editor .reservation-duration-fields input {
+  flex: 1 1 3ch;
+  width: 3ch;
+  min-width: 3ch;
+  padding-inline: 3px;
+}
+.reservation-quota-editor .reservation-quota-lock-modes,
+.reservation-quota-editor .reservation-quota-calendar .reservation-clock-range { max-width: 500px; }
+.reservation-quota-editor .reservation-quota-calendar { gap: 8px; }
+.reservation-quota-editor .reservation-quota-calendar .reservation-period { margin-top: 10px; }
+.workspace .reservation-quota-editor .reservation-rule-scroll .reservation-clock-range label,
+.workspace .reservation-quota-editor .reservation-rule-scroll .reservation-enable {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.workspace .reservation-quota-editor .reservation-rule-scroll .reservation-enable {
+  flex-direction: row;
+  align-items: center;
+  width: fit-content;
+  min-height: 32px;
+  margin: 0;
+}
+.workspace .reservation-page .reservation-quota-editor .reservation-clock-range input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 8px;
+  font-size: 14px;
+}
+.reservation-quota-editor .reservation-rule-actions {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+@media (min-width: 360px) and (max-width: 480px) {
+  .reservation-quota-editor .reservation-rule-scroll .reservation-quota-calendar .reservation-clock-range {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reservation-quota-editor .reservation-rule-scroll .reservation-quota-calendar .reservation-clock-range > span {
+    display: none;
+  }
+}

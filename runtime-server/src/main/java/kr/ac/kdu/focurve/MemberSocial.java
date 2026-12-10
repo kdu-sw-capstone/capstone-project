@@ -33,7 +33,10 @@ class MemberSocial {
  }
  ObjectNode signupInfo(HttpServletRequest req,JsonNode b){
   var c=signupTicket(req,b);JsonNode p=accountsParse(c.get("payload"));
-  return a.obj("provider",c.get("provider").toString().toLowerCase(Locale.ROOT),"email",p.hasNonNull("email")?text(p,"email"):null,"email_verified",p.path("email_verified").asBoolean());
+  String email=p.hasNonNull("email")?text(p,"email"):null;
+  boolean verified=p.path("email_verified").asBoolean();
+  boolean existing=verified&&email!=null&&a.one("SELECT id FROM users WHERE email=?",MemberAccounts.email(email))!=null;
+  return a.obj("provider",c.get("provider").toString().toLowerCase(Locale.ROOT),"email",email,"email_verified",verified,"existing_account",existing);
  }
  private ObjectNode accountsParse(Object value){try{return (ObjectNode)a.json.readTree(value.toString());}catch(Exception x){throw new IllegalStateException(x);}}
  ObjectNode requestContact(HttpServletRequest req,JsonNode b){

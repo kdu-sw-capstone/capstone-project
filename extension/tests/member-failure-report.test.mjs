@@ -5,7 +5,7 @@ import {MemberA1Adapter} from '../integration/member-a1-adapter.mjs';
 async function attempt(code,diagnosticCode){
  const calls=[],failure=Error('PRIVATE_UNBOUNDED_ERROR');
  const adapter=Object.create(MemberA1Adapter.prototype);
- Object.assign(adapter,{tickInnerBody:async()=>{throw failure;},core:{firstFailureDiagnostic:{code:diagnosticCode},bundle:async()=>({a:{session_status:'UNKNOWN'},state:{session:{last_error_code:code}}})},read:async()=>({command:{command_id:'fixed-command'}}),report:async(...args)=>calls.push(args),flush:async()=>calls.push(['flush'])});
+ Object.assign(adapter,{enforceStoredScheduleCleanup:async()=>{},tickInnerBody:async()=>{throw failure;},core:{firstFailureDiagnostic:{code:diagnosticCode},bundle:async()=>({a:{session_status:'UNKNOWN'},state:{session:{last_error_code:code}}})},read:async()=>({command:{command_id:'fixed-command'}}),report:async(...args)=>calls.push(args),flush:async()=>calls.push(['flush'])});
  await assert.rejects(adapter.tickInner(),e=>e===failure);
  return calls;
 }

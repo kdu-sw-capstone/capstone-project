@@ -1,15 +1,22 @@
 {
   "manifest_version": 3,
-  "name": "FOCURVE",
-  "version": "0.1.25",
+  "name": "FoCurve Team Beta",
+  "version": "0.1.83",
   "minimum_chrome_version": "120",
   "description": "나의 집중을 위한 사이트 관리·접근 기록",
   "action": {
-    "default_title": "FOCURVE · 나의 집중",
-    "default_popup": "member-ui/popup.html"
+    "default_title": "FoCurve · 나의 집중",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/focurve-16.png",
+      "24": "icons/focurve-24.png",
+      "32": "icons/focurve-32.png",
+      "48": "icons/focurve-48.png",
+      "128": "icons/focurve-128.png"
+    }
   },
   "background": {
-    "service_worker": "background/service-worker.js"
+    "service_worker": "background/service-worker-0.1.83.js"
   },
   "permissions": [
     "declarativeNetRequest",
@@ -17,8 +24,10 @@
     "storage",
     "tabs",
     "webNavigation",
+    "webRequest",
     "scripting",
-    "nativeMessaging"
+    "nativeMessaging",
+    "offscreen"
   ],
   "host_permissions": [
     "http://*/*",
@@ -38,9 +47,15 @@
   ],
   "externally_connectable": {
     "matches": [
-      "http://127.0.0.1/*",
-      "http://localhost/*",
-      "https://localhost/*"
+      "https://focurve-beta.amazonlightsail.com/*"
     ]
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2me1PK/L7ImXAvJ1UfXH74SElIwaU1Truk2sdi6s8dtyZ0rv940WoolPT+bOEz1OBIh26r/fpn/l0qlPMYDXsH+W+O5m6KFVVCzVa3vLXgZr00zBzOiaOtTPMk7/A+OEAtX3EidoAkVv7TQBzLd0cqGkBhbjMM5pSi+ozy3MgN8qHglV8KiNCHLrDhE4WeydnvaAWqtow3nNsOKVx77ApVnKVo0FQ2z/u0I4Ntv1JnohjeTf4TTG6CT9L+6XxQD0HhfaCtJaDFj/SWX5oqCQfPf7qhZ1Y0zbQcz61U3lA1NFYXKuGcz4tIOtEf5UnTRViVjSDm8piMLCReVO7I/OUwIDAQAB",
+  "icons": {
+    "16": "icons/focurve-16.png",
+    "24": "icons/focurve-24.png",
+    "32": "icons/focurve-32.png",
+    "48": "icons/focurve-48.png",
+    "128": "icons/focurve-128.png"
   }
 }
