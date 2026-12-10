@@ -12,7 +12,7 @@ async function mount({ready=true,held=false,invalid=false,running=false}={}){
  vi.stubGlobal('FOCURVE_DEPLOYMENT',{launchId:'synthetic-launch',launchDeadlineUTC:new Date(Date.now()+3600000).toISOString()});
  vi.stubGlobal('FocurveDeploymentBinding',{config:()=>{if(invalid)throw Error('MISSING');return {web_origin:'https://localhost:18447',server_url:'https://localhost:18447/api/v1'};},stateMatches:()=>true});
  vi.stubGlobal('chrome',{storage:{local:{get:async()=>({focurve_user_ui_hold:held?{unconfirmed:true}:null,focurve_installation_ready_launch:ready?'synthetic-launch':null}),set,remove:vi.fn()},onChanged:{addListener:vi.fn()}},runtime:{sendMessage:vi.fn()}});
- vi.stubGlobal('FocurveUserPopup',{controller:(options:{onChange:(v:object)=>void})=>{
+ vi.stubGlobal('FocurveUserPopup',{connectionStatus:()=>'',controller:(options:{onChange:(v:object)=>void})=>{
   act.mockImplementation(async()=>{options.onChange({headline:running?'집중 진행 중':'집중 세션을 시작하세요',detail:'현재 설치 확인됨',linked:true,state,ready,busy:false,running,canStart:ready&&!running,canEnd:ready&&running,canConnect:false,canClaim:false,canManage:ready});return false;});
   return {act,held:()=>held,close,view:()=>({busy:false,canStart:ready&&!running,canEnd:ready&&running})};
  }});
@@ -26,7 +26,7 @@ it('renders branded links to the exact authenticated Web views without starting 
  expect(act.mock.calls.map(args=>args[0])).toEqual(['STATE']);expect((document.querySelector('#start') as HTMLButtonElement).disabled).toBe(false);
 });
 it('shows pending deployment as pending and does not offer START',async()=>{
- await mount({ready:false});expect(document.querySelector('#headline')?.textContent).toBe('프로그램을 준비하고 있어요');expect((document.querySelector('#start') as HTMLButtonElement).disabled).toBe(true);
+ await mount({ready:false});expect(document.querySelector('#headline')?.textContent).toBe('회원 계정이 연결됐어요');expect((document.querySelector('#start') as HTMLButtonElement).disabled).toBe(true);
 });
 it('preserves an uncertain operation and sends no repeated STATE, START or END',async()=>{
  const {act}=await mount({held:true});expect(document.querySelector('#headline')?.textContent).toBe('이전 작업의 확인이 필요해요');expect(act).not.toHaveBeenCalled();expect((document.querySelector('#start') as HTMLButtonElement).disabled).toBe(true);

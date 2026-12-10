@@ -31,8 +31,9 @@ const LocalStore = (() => {
         const request = metadata.get("installation_id");
         request.onsuccess = () => {
           const existing = request.result;
-          const installationId = existing ? existing.value : crypto.randomUUID();
-          if (!uuid.test(installationId)) {
+          const configured = globalThis.FOCURVE_DEPLOYMENT?.focusExecutorId;
+          const installationId = existing ? existing.value : configured ?? crypto.randomUUID();
+          if (!uuid.test(installationId) || (configured !== undefined && configured !== installationId)) {
             failure = "LOCAL_DATA_INVALID";
             tx.abort();
             return;

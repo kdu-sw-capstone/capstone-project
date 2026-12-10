@@ -29,4 +29,343 @@
 .site-workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:24px;align-items:start}
 .site-list-panel,.site-workspace>.site-editor{padding:20px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:var(--shadow);min-width:0}
 .site-list-panel>h4{margin:0 0 12px}.site-list-panel>.site-list{padding:0}.site-workspace form>button{margin-right:8px}.site-editor h4{margin-top:0}
+.reservation-dialog.site-delete-dialog{width:min(480px,calc(100vw - 32px))}
+.site-delete-dialog .reservation-dialog-body > p{margin:0 0 12px;overflow-wrap:anywhere}
+.site-delete-dialog .site-delete-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:20px}
 @media(max-width:1100px){.site-workspace{grid-template-columns:minmax(0,1fr)}}
+/* Focus current Figma: main 320, controls 760, support cards 88. */
+.page.focus-session.focus-compact{display:grid;gap:20px;min-width:0}
+.focus-compact [hidden]{display:none!important}
+.focus-compact .focus-heading{height:56px}.focus-compact .focus-heading h3{font-size:28px;line-height:34px;margin:0}
+.focus-compact .focus-heading p{font-size:14px;line-height:22px;margin:2px 0 0}
+.focus-compact.is-ready .focus-heading { height:auto; min-height:56px; }
+.focus-compact .focus-columns{display:block}
+.focus-compact .timer-card{display:grid;grid-template-columns:minmax(0,468px) 260px;align-content:center;justify-content:center;gap:0 32px;padding:20px 32px;min-height:320px;border-radius:12px;background:var(--surface)}
+.focus-compact .timer-card>h4{display:none}
+.focus-compact .focus-timer{position:static;min-width:0;width:260px;height:auto;min-height:120px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;grid-column:2;grid-row:1}
+.focus-compact .focus-timer strong{font-size:64px;line-height:76px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--foreground)}
+.focus-compact .focus-timer small{max-width:260px;text-align:left;font-size:14px}
+.focus-compact .timer-controls{grid-column:1;grid-row:1;min-height:0;min-width:0;width:100%;margin:0;display:grid;gap:14px}
+.focus-compact.is-ready .focus-timer{display:none}
+.focus-compact.is-ready .timer-card{grid-template-columns:minmax(0,760px);gap:10px;height:320px}
+.focus-compact.is-ready .timer-card:has(.execution-message:not([hidden])),.focus-compact.is-ready .timer-card:has([role=alert]){height:auto}
+.focus-compact.is-ready .timer-card>h4{display:block;text-align:left;font-size:18px;line-height:28px;margin:0}
+.focus-compact.is-ready .timer-controls{grid-column:1;grid-row:auto;gap:12px}
+.focus-compact .timer-controls .minute-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.focus-compact .minute-presets button{font-size:18px;font-weight:700;min-width:0;height:40px;border-radius:12px;background:var(--subtle);color:var(--foreground)}
+.focus-compact .minute-presets button[aria-pressed=true]{background:#dbe6f5;color:var(--foreground);border:1.5px solid var(--brand)}
+.focus-settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 16px}
+.focus-settings-grid>label{display:grid;gap:6px;font-size:14px;font-weight:400;order:2}
+.focus-settings-grid>label:first-child{grid-column:1}
+.focus-compact .focus-settings-grid input{height:48px;padding:6px 16px;border-radius:12px;font-size:18px}
+.focus-repeat-heading{grid-column:1/-1;order:1;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--muted);height:22px}
+.focus-repeat-heading button{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--muted);padding:0;min-height:22px;font-size:14px}
+.focus-toggle-image{width:44px;height:26px;flex:none}.focus-toggle-unavailable{width:44px;text-align:center;color:var(--muted)}
+.focus-goal-start{display:grid;grid-template-columns:minmax(0,1fr) 176px;gap:12px;align-items:end}
+.focus-goal-start label{display:grid;gap:6px;font-size:14px;font-weight:400}
+.focus-compact .focus-goal-start input{height:40px;padding:8px 16px;border-radius:12px;font-size:18px}
+.focus-goal-start .primary{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--brand);color:white;border-color:var(--brand);height:44px;min-height:44px;margin:0;font-size:14px}
+.focus-goal-start .primary img{width:18px;height:18px;flex:none}
+.current-focus-goal{display:grid;gap:8px}.current-focus-goal>span{font-size:16px;color:var(--muted)}.current-focus-goal>strong{font-size:28px;line-height:38px}.current-focus-goal>small{font-size:14px;color:var(--muted)}
+.focus-compact .session-actions{justify-content:flex-start}.focus-compact .session-actions>button{flex:0 1 160px;height:48px;border-radius:10px;font-size:14px}
+.focus-compact .execution-message,.focus-compact .timer-card>.text-button,.focus-compact .timer-card>p{grid-column:1/-1;font-size:12px}
+.focus-compact .timer-card>.text-button{justify-self:end;min-height:20px;margin-top:8px}
+.focus-quick-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.focus-quick-cards button{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:16px;height:88px;min-height:84px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--foreground)}
+.focus-quick-cards button[aria-expanded=true]{border-color:var(--brand)}
+.focus-quick-cards strong{display:flex;align-items:center;gap:8px;font-size:16px;line-height:24px}.focus-quick-cards strong img{width:18px;height:18px;flex:none}.focus-quick-cards span{font-size:14px;line-height:24px;font-weight:700}
+.focus-context{position:fixed;right:40px;top:110px;width:440px;max-width:calc(100vw - 32px);max-height:calc(100vh - 140px);overflow:auto;z-index:30;padding:24px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 12px 40px #272d3520}
+.focus-context-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.focus-context-heading h4{font-size:24px;margin:0}.focus-context-heading>button{font-size:28px;border:0;background:transparent;padding:0;width:40px;height:40px;color:var(--muted)}
+.focus-context .focus-kpis.three{grid-template-columns:1fr}.focus-context .focus-kpi{padding:0;border:0;box-shadow:none}.focus-context .focus-kpi strong{font-size:32px}.focus-context .focus-kpi:last-child{display:none}
+.focus-context .session-note{border-top:0;padding-top:0}.focus-context .session-note textarea{height:320px;max-height:45vh;padding:16px;border-radius:12px}
+.focus-context .session-note .note-footer{font-size:14px}
+.focus-protection-page{width:960px;max-width:100%;justify-self:center;display:grid;gap:20px}.focus-back{justify-self:start;padding:0;background:transparent;border:0;min-height:28px}.focus-protection-page>h4{font-size:28px;margin:0}
+.focus-recovery-note{font-size:12px;color:var(--muted)}.focus-recovery-note summary{cursor:pointer}.focus-recovery-note .notice{padding:12px;font-size:12px}
+@media(max-width:900px){.focus-compact .timer-card{padding:20px;grid-template-columns:minmax(0,1fr) 220px}.focus-compact .focus-timer{width:220px}.focus-quick-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.focus-context{right:16px}}
+@media(max-width:600px){.focus-compact .timer-card{grid-template-columns:minmax(0,1fr);padding:16px}.focus-compact .focus-timer{grid-column:1;grid-row:1;align-items:center;justify-self:center}.focus-compact .timer-controls{grid-row:2}.focus-compact .focus-timer strong{font-size:48px}.focus-settings-grid{gap:8px}.focus-settings-grid>label{font-size:12px}.focus-compact .focus-settings-grid input{font-size:14px;padding:6px}.focus-quick-cards button{padding:12px}.focus-quick-cards span{font-size:12px}.focus-goal-start{grid-template-columns:minmax(0,1fr)}.focus-compact.is-ready .timer-card{min-height:320px}.focus-context{top:80px;max-height:calc(100vh - 100px)}}
+
+/* Reopened Dark focus controls, exact selected30 Figma2224:13052. */
+:root[data-theme=dark] .focus-compact .minute-presets button[aria-pressed=true]{background:#293b54;border-color:#93b8ec;color:#eef1f7}:root[data-theme=dark] .focus-goal-start .primary{background:#93b8ec;color:#101116;border-color:#93b8ec}
+.focus-shortcut-icon{display:inline-flex;width:18px;height:18px;flex:none}.focus-quick-cards .focus-icon-dark{display:none}:root[data-theme=dark] .focus-quick-cards .focus-icon-light{display:none}:root[data-theme=dark] .focus-quick-cards .focus-icon-dark{display:block}
+
+.focus-compact.is-ready .timer-card { grid-template-columns: minmax(0,1fr); }
+.focus-start-actions { display:flex; justify-content:flex-start; }
+.focus-start-actions .primary { display:inline-flex; align-items:center; gap:8px; }
+.focus-compact .focus-settings-grid { grid-template-columns:minmax(0,1fr); gap:0; }
+.focus-compact .focus-settings-grid > label {
+  grid-column:1;
+  grid-template-columns:minmax(0,1fr) minmax(100px,132px);
+  align-items:center;
+  gap:12px;
+  min-height:72px;
+  padding:14px 0;
+  border-bottom:1px solid var(--border);
+}
+.focus-compact .focus-settings-grid > label input { min-width:0; width:100%; }
+.focus-compact .focus-settings-grid > label:last-of-type { border-bottom:0; }
+.focus-settings-grid > label small { display:block; margin-top:3px; color:var(--muted); font-size:12px; }
+.focus-compact .focus-settings-grid > label input[type=checkbox] { width:18px; height:18px; padding:0; margin:0; accent-color:var(--brand); }
+.focus-setting-value { display:grid; grid-template-columns:minmax(0,1fr) 1.5em; align-items:center; gap:8px; }
+.focus-compact .focus-setting-value input { text-align:center; padding-inline:4px; }
+.focus-setting-value > span { color:var(--muted); }
+.focus-compact .focus-settings-grid .focus-repeat-heading { order:3; height:auto; margin-top:10px; }
+.focus-detail-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.focus-inline-goal > h4, .focus-inline-goal > p { margin:0 0 8px; }
+.focus-compact .minute-presets button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}:root[data-theme=dark] .focus-compact .minute-presets button:not(:disabled):not([aria-pressed=true]):hover{background:#2b303c}
+
+/* Shared SESSION frames3053:20396/21160/21822/22484; current product cool theme retained. */
+.focus-compact.has-session .timer-controls{gap:14px}
+.focus-compact.has-session .current-focus-goal{gap:14px}
+.focus-compact.has-session .current-focus-goal>span{font-size:16px;line-height:24px}
+.focus-compact.has-session .current-focus-goal>strong{font-size:28px;line-height:38px;max-height:76px;overflow-y:auto;overflow-wrap:anywhere}
+.focus-compact.has-session .current-focus-goal>small,.focus-compact .session-clock{font-size:16px;line-height:24px;color:var(--muted)}
+.focus-compact .session-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500;padding:0 12px}
+.focus-compact .session-actions>button:not(.primary){background:var(--subtle);color:var(--foreground);border:1px solid var(--border)}
+.focus-compact .session-actions>button.danger{color:var(--danger)}
+.session-control-icon{display:inline-flex;width:18px;height:18px;flex:none}
+.session-control-icon img{display:block;flex:none}.session-control-icon .session-control-dark{display:none}
+:root[data-theme=dark] .session-control-icon .session-control-light{display:none}:root[data-theme=dark] .session-control-icon .session-control-dark{display:block}
+.focus-compact .focus-timer>span{font-size:14px;font-weight:500;line-height:22px;color:var(--brand)}
+.focus-compact .focus-timer[data-execution-status=RUNNING]>span::before,.focus-compact .focus-timer[data-execution-status=PAUSED]>span::before{content:"●";font-size:11px;margin-right:8px}
+.focus-compact .focus-timer>small{font-size:16px;line-height:26px;color:var(--muted)}
+.focus-compact .focus-time-evidence{grid-column:1/-1;font-size:12px;line-height:18px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
+.focus-compact.is-finished .timer-card{grid-template-columns:minmax(0,396px) 340px;gap:0 24px;min-height:300px;padding:32px}
+.focus-compact.is-finished .focus-timer{width:340px;gap:12px}
+.focus-compact.is-finished .focus-timer>span{font-size:20px;line-height:30px;font-weight:700;color:var(--foreground)}
+.focus-compact.is-finished .focus-timer>strong{font-size:64px;line-height:96px;font-weight:700}
+.focus-compact.is-finished .focus-timer>small{font-size:14px;line-height:21px;font-weight:700;color:var(--foreground)}
+@media(max-width:1000px){.focus-compact.is-finished .timer-card{grid-template-columns:minmax(0,1fr) 260px;padding:24px;gap:20px}.focus-compact.is-finished .focus-timer{width:260px}.focus-compact.is-finished .focus-timer>strong{font-size:48px;line-height:72px}}
+@media(max-width:600px){.focus-compact.has-session .timer-card,.focus-compact.is-finished .timer-card{grid-template-columns:minmax(0,1fr);padding:16px;gap:16px;min-height:320px}.focus-compact.has-session .focus-timer,.focus-compact.is-finished .focus-timer{grid-column:1;grid-row:1;align-items:center;justify-self:center;width:min(260px,100%)}.focus-compact.has-session .timer-controls{grid-row:2}.focus-compact .current-focus-goal>strong{font-size:24px;line-height:34px}.focus-compact .session-actions{flex-wrap:wrap}.focus-compact .session-actions>button{flex:1 1 140px}}
+
+.focus-session input[type=number]::-webkit-inner-spin-button,.focus-session input[type=number]::-webkit-outer-spin-button{appearance:none;-webkit-appearance:none;margin:0}.focus-session input[type=number]{appearance:textfield;-moz-appearance:textfield}
+
+.focus-compact.has-session .current-focus-goal>strong{display:block;max-height:none;overflow:visible;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+
+.focus-history-dialog{box-sizing:border-box;width:min(960px,calc(100vw - 32px));height:min(620px,85vh);padding:24px;background:var(--surface);color:var(--foreground);border:1px solid var(--border);border-radius:16px}.focus-history-dialog::backdrop{background:#0008}.focus-history-dialog>header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.focus-history-dialog h3{margin:0;font-size:20px}.focus-history-dialog>header button{background:transparent;color:inherit;border:0;font-size:26px}.focus-history-dialog>.record-sessions{display:flex;flex-direction:column;height:calc(100% - 60px);min-height:0}.focus-history-dialog .record-sessions-heading{display:none}.focus-history-dialog .table-scroll{flex:1;min-height:0;overflow:auto}.focus-history-dialog thead{position:sticky;top:0;background:var(--subtle)}
+
+.focus-compact.is-ready .timer-card{height:auto;min-height:0}
+.focus-result-details{margin-top:6px;padding-top:12px;border-top:1px solid var(--border);font-size:14px;line-height:1.6;color:var(--muted)}
+.focus-result-details summary{cursor:pointer;width:fit-content;font-weight:500}
+.focus-compact.is-finished .current-focus-goal>strong{font-size:clamp(20px,3vw,28px);line-height:1.4}
+.focus-compact.is-finished .focus-timer strong{font-size:clamp(36px,5vw,64px)}
+
+
+
+.workspace .focus-compact.has-session:not(.is-finished) .timer-controls > .session-actions {
+  justify-content: flex-start;
+}
+.workspace .focus-compact.has-session:not(.is-finished) .timer-controls > .session-actions > button {
+  flex: 0 1 160px;
+}
+
+.workspace dialog.focus-history-dialog {
+  position: fixed;
+  inset: 50dvh auto auto 50vw;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  height: min(620px, calc(100dvh - 32px));
+}
+
+.workspace .focus-history-dialog .access-table :is(th, td):not(:first-child) {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.workspace .focus-compact.is-finished .timer-card {
+  grid-template-columns:minmax(0,1fr);
+  justify-items:center;
+  align-content:center;
+  gap:16px;
+  min-height:300px;
+  padding:clamp(24px,4vw,44px);
+  text-align:center;
+}
+.workspace .focus-compact.is-finished .timer-card > :is(h4,.focus-timer,.timer-controls) {
+  grid-area:auto;
+  width:min(100%,320px);
+  min-height:0;
+  align-items:center;
+}
+.workspace .focus-compact.is-finished .timer-controls .session-actions { justify-content:center; }
+
+@media(min-width:1000px){.focus-compact.is-ready .timer-card > .focus-preparing-status{grid-row:1;justify-self:end;align-self:center;margin:0;padding:0;border:0;background:transparent;color:var(--muted)}}
+@media(min-width:1000px){.focus-compact.is-ready .timer-card > h4{grid-area:1/1}.focus-compact.is-ready .timer-card > .focus-preparing-status{min-height:0}}
+
+.workspace .focus-compact .focus-ring-card {
+  grid-template-columns:minmax(0,1fr);
+  justify-items:center;
+  gap:24px;
+  padding:clamp(20px,4vw,44px);
+}
+.workspace .focus-compact .focus-ring-card .focus-timer {
+  position:relative;
+  grid-area:auto;
+  align-items:center;
+  width:min(100%,320px);
+  aspect-ratio:1;
+  min-width:0;
+  text-align:center;
+}
+.focus-progress-ring { position:absolute; inset:0; width:100%; height:100%; }
+.focus-progress-ring circle { fill:none; stroke-width:7.5; }
+.focus-progress-ring .focus-dial-face { fill:var(--surface); stroke:var(--subtle); stroke-width:1.5; }
+.focus-progress-ring { filter:drop-shadow(0 8px 12px rgb(0 0 0 / .16)); }
+.focus-progress-ring .focus-progress-track { stroke:var(--border); stroke-width:5.8; }
+.focus-progress-ring .focus-progress-fill { stroke:var(--action-fill,var(--brand)); stroke-width:6.7; stroke-linecap:round; }
+@media (prefers-reduced-motion: no-preference) {
+  .focus-progress-fill[data-advancing]:not(.is-phase-transition) { transition:stroke-dashoffset 250ms linear; }
+}
+.workspace .focus-ring-card .focus-timer strong { font-size:clamp(32px,7vw,64px); line-height:1.1; }
+.workspace .focus-ring-card .focus-timer small { max-width:75%; text-align:center; }
+.workspace .focus-compact .focus-ring-card .timer-controls {
+  grid-area:auto; max-width:440px; text-align:center;
+}
+.focus-ring-card .current-focus-goal { display:none; }
+.workspace .focus-ring-card .execution-message { grid-area:auto; text-align:center; }
+.focus-compact .focus-start-actions { gap:8px; flex-wrap:wrap; }
+.workspace .focus-compact [hidden]:is(.focus-columns,.focus-inline-goal,.focus-inline-note) { display:none; }
+
+.workspace .page.focus-session.is-timer-only {
+  display:flex;
+  flex-direction:column;
+  max-width:none;
+  min-height:calc(100dvh - 64px);
+}
+.focus-compact.is-timer-only .focus-heading { height:auto; flex:none; }
+.focus-compact.is-timer-only .focus-columns:not([hidden]) { display:flex; flex:1; }
+.workspace .focus-compact.is-timer-only .focus-ring-card {
+  --dial-size:min(100%,300px,52dvh);
+  flex:1;
+  width:100%;
+  height:auto;
+  align-content:center;
+  gap:clamp(14px,2.3vh,24px);
+}
+.workspace .focus-compact.is-timer-only .focus-ring-card .focus-timer {
+  width:var(--dial-size);
+}
+.workspace .focus-compact.is-timer-only .focus-ring-card .focus-timer strong {
+  font-size:clamp(24px,min(7vw,8dvh),50px);
+  font-weight:500;
+  white-space:nowrap;
+}
+@media(max-width:600px) {
+  .workspace .page.focus-session.is-timer-only { min-height:calc(100dvh - 40px); }
+}
+
+
+.focus-cycle { width:var(--dial-size); text-align:center; }
+.focus-cycle p { margin:14px 0 0; }
+.focus-policy-status { margin:0; color:var(--muted); font-size:13px; text-align:center; }
+.focus-cycle-segments { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:3px; }
+.focus-cycle-segments > span {
+  height:4px;
+  overflow:hidden;
+  border-radius:4px;
+  background:var(--border);
+}
+.focus-cycle-segments > [data-round="complete"],
+.focus-cycle-segments > [data-round="current"] > i {
+  background:var(--action-fill,var(--brand));
+}
+.focus-cycle-segments > [data-round="current"] > i {
+  display:block;
+  width:100%;
+  height:100%;
+  transform-origin:left center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .focus-cycle-segments > [data-round="current"] > i[data-advancing] {
+    transition:transform 250ms linear;
+  }
+}
+.focus-clock-face { position:relative; display:grid; justify-items:center; gap:6px; }
+.focus-clock-face strong { font-family:Arial,sans-serif; font-variant-numeric:tabular-nums; }
+.workspace .focus-compact.is-timer-only .focus-clock-face { font-size:clamp(22px,min(6.5vw,7.5dvh),47px); }
+.workspace .focus-compact.is-timer-only .focus-clock-face strong { font-size:1em; }
+.workspace .focus-clock-face .focus-clock-units {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  width:100%;
+  max-width:none;
+  font-size:12px;
+  line-height:18px;
+}
+.workspace .focus-ring-card .timer-controls { width:var(--dial-size); min-height:0; }
+.workspace .focus-compact.is-timer-only .focus-ring-card .session-actions {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  justify-content:stretch;
+  width:100%;
+  gap:12px;
+}
+.workspace .focus-compact.is-timer-only .focus-ring-card .session-actions > button {
+  width:100%;
+  min-width:0;
+  white-space:nowrap;
+}
+
+.focus-reset-dialog {
+  box-sizing:border-box;
+  width:min(440px,calc(100% - 32px));
+  padding:28px;
+  border:1px solid var(--border);
+  border-radius:16px;
+  background:var(--surface);
+  color:var(--foreground);
+  text-align:center;
+}
+.focus-reset-dialog[open] {
+  position:fixed;
+  inset:50% auto auto clamp(calc(min(440px,100vw - 32px) / 2 + 16px),var(--reset-center,50vw),calc(100vw - min(440px,100vw - 32px) / 2 - 16px));
+  max-height:calc(100dvh - 32px);
+  margin:0;
+  overflow:auto;
+  transform:translate(-50%,-50%);
+}
+.focus-reset-dialog::backdrop { background:rgb(0 0 0 / .56); }
+.focus-reset-symbol {
+  display:grid;
+  place-items:center;
+  width:56px;
+  height:56px;
+  margin:0 auto 12px;
+  border-radius:50%;
+  background:var(--subtle);
+  color:var(--brand);
+  font-size:34px;
+}
+.workspace .focus-reset-dialog h4 { display:block; margin:0; font-size:22px; }
+.focus-reset-dialog p { margin:12px 0 18px; color:var(--muted); }
+.focus-reset-actions { display:grid; gap:12px; }
+.focus-reset-actions button { min-height:42px; }
+.focus-reset-actions button:last-child { background:var(--subtle); color:var(--foreground); border-color:var(--border); }
+
+.focus-end-result {
+  display:grid;
+  justify-items:center;
+  gap:12px;
+  text-align:center;
+}
+.focus-end-result p { color:var(--muted); }
+.focus-end-result button { margin-top:4px; }
+.focus-ending-loader {
+  min-height: 180px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.focus-ending-loader i {
+  content: "";
+  width: 22px;
+  height: 22px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+.focus-ending-loader i { animation: focus-ending-spin .8s linear infinite; }
+}
+@keyframes focus-ending-spin { to { transform: rotate(360deg); } }

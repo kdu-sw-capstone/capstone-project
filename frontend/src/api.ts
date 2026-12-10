@@ -17,12 +17,22 @@ export async function refreshCsrf(): Promise<string> {
 export function socialAuthorizationPath(provider: string, mode: "login" | "link") {
   return serializeSession(() => socialAuthorizationPathDirect(provider, mode));
 }
-export function request<T>(path: string, method = "GET", body?: unknown, options: {key?: string; version?: number; challenge?: boolean; signal?: AbortSignal} = {}): Promise<T> {
+type WebFocusMode = "WEB_ONCE" | "WEB_COORDINATED";
+export function request<T>(path: string, method = "GET", body?: unknown, options: {key?: string; version?: number; create?: boolean; challenge?: boolean; signal?: AbortSignal; logoutExecutor?: string; webFocusMode?: WebFocusMode; deferRateLimit?: boolean} = {}): Promise<T> {
   const work = () => requestDirect<T>(path, method, body, options);
   return method !== "GET" && path.startsWith("/auth/") ? serializeSession(work) : work();
 }
 
 export class UiError extends Error {}
+
+let authenticationExpiredPending = false;
+export function notifyAuthenticationExpired() {
+  if (authenticationExpiredPending) return;
+  authenticationExpiredPending = true;
+  // Parallel requests can observe the same expired session in one turn.
+  window.setTimeout(() => { authenticationExpiredPending = false; }, 0);
+  window.dispatchEvent(new Event("focurve:authentication-expired"));
+}
 
 export class ApiError extends Error {
   constructor(
@@ -34,9 +44,18 @@ export class ApiError extends Error {
     super(code);
   }
 }
+export function diagnosticCode(error: unknown) {
+  if (error instanceof ApiError) {
+    const code = /^[A-Z0-9_]{1,72}$/.test(error.code) ? error.code : "SERVER_ERROR";
+    return `HTTP ${error.status} · ${code}`;
+  }
+  if (error instanceof SyntaxError || error instanceof UiError) return "INVALID_RESPONSE";
+  return error instanceof TypeError ? "NETWORK_ERROR" : "CLIENT_ERROR";
+}
 let csrf: string | null = null;
 let csrfPending: Promise<string> | null = null;
 let csrfGeneration = 0;
+export const webAuthGeneration = () => csrfGeneration;
 export function clearCsrf() {
   csrfScheduled = null;
   csrf = null;
@@ -87,8 +106,12 @@ async function requestDirect<T>(
   options: {
     key?: string;
     version?: number;
+    create?: boolean;
     challenge?: boolean;
     signal?: AbortSignal;
+    logoutExecutor?: string;
+    webFocusMode?: WebFocusMode;
+    deferRateLimit?: boolean;
   } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {
@@ -99,6 +122,9 @@ async function requestDirect<T>(
     headers["X-CSRF-Token"] = await refreshCsrfDirect();
   }
   if (options.key) headers["Idempotency-Key"] = options.key;
+  if (options.webFocusMode && method==="POST" && path==="/sessions") headers["X-Focurve-Focus-Mode"]=options.webFocusMode;
+  if (options.logoutExecutor && method === "POST" && path === "/auth/logout") headers["X-Logout-Executor"] = options.logoutExecutor;
+  if (options.create) headers["If-None-Match"] = "*";
   if (options.version !== undefined)
     headers["If-Match"] = `"${options.version}"`;
   const payload = body === undefined ? undefined : JSON.stringify(body);
@@ -111,7 +137,7 @@ async function requestDirect<T>(
       signal: options.signal,
     });
     if (!response.ok) {
-      let code = "SERVER_ERROR",
+      let code = response.status === 429 ? "RATE_LIMITED" : "SERVER_ERROR",
         retryable = false;
       try {
         const result = await response.json();
@@ -120,7 +146,10 @@ async function requestDirect<T>(
       } catch {
         /* Preserve non-JSON errors. */
       }
-      const after = Number(response.headers.get("Retry-After") ?? 0);
+      const retryAfter = response.headers.get("Retry-After") ?? "";
+      const after = /^\d+$/.test(retryAfter)
+        ? Number(retryAfter)
+        : Math.ceil((Date.parse(retryAfter) - Date.now()) / 1000);
       throw new ApiError(
         code,
         response.status,
@@ -159,6 +188,7 @@ async function requestDirect<T>(
         options.signal?.aborted ||
         !(method === "GET" || options.key) ||
         options.challenge ||
+        (options.deferRateLimit && error instanceof ApiError && error.status === 429) ||
         !transient ||
         attempt >= delays.length
       )
@@ -199,6 +229,7 @@ export function message(error: unknown) {
     GUEST_SESSION_ACTIVE:"확장 프로그램의 비회원 집중을 종료하고 실제 해제를 확인한 뒤 다시 연결하세요.",
     EXECUTION_EVIDENCE_REQUIRED:"확장 프로그램의 최신 실행 상태 확인이 필요합니다. 확장 프로그램에서 연결을 다시 요청하세요.",
     LINK_EXPIRED:"연결 요청이 만료되었거나 사용되었습니다. 확장 프로그램에서 다시 요청하세요.",
+    FOCUS_INSTALLATION_APPROVAL_REQUIRED: "현재 Chrome 설치의 집중 제어 승인을 확인하지 못했습니다. 확장 연결 상태를 확인해 주세요.",
     VALIDATION_FAILED: "입력 값을 확인하세요.",
     INVALID_DATE_RANGE:
       "조회 기간을 확인하세요. 시작 날짜는 종료 날짜보다 늦을 수 없고 최대 366일입니다.",

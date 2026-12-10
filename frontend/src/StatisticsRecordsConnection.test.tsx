@@ -1,0 +1,43 @@
+import {act,cleanup,fireEvent,render,screen,waitFor,within} from "@testing-library/react";
+import {afterEach,beforeEach,expect,it,vi} from "vitest";
+import StatisticsPage from "./StatisticsPage";
+import RecordSessions from "./RecordSessions";
+import {ApiError,request} from "./api";
+vi.mock("./api",async()=>({...await vi.importActual<typeof import("./api")>("./api"),request:vi.fn()}));
+const range={from:"2026-11-10",to:"2026-11-16"};
+const m={total_access:0,blocked_access:0,repeat_access:0,repeat_ratio:null,active_duration_ms:420000,quality:"COMPLETE",as_of:"2026-11-16T00:00:00Z"};
+const event={event_id:"e1",session_id:"s1",occurred_at:"2026-11-16T00:00:00Z",target_host:"audit.invalid",target_key:"SITE:audit.invalid",event_type:"BLOCKED_SITE_ACCESS",target_access_index:2,is_repeat:true,quality:"CONFIRMED",snapshot:{sites:[{canonical_host:"audit.invalid",purpose:"DISTRACTION",access_policy:"BLOCK"}]}};
+const props={owner:"A",initialRange:range,settings:()=>{},quotaSettings:()=>{},records:()=>{}};
+async function respond(path:string):Promise<unknown>{if(path.startsWith('/access-events?'))return {items:[event],next_cursor:null};if(path.startsWith('/sessions?')||path.startsWith('/sites?'))return {items:[],next_cursor:null};if(path.startsWith('/statistics/summary?'))return m;if(path.startsWith('/statistics/hourly?'))return Array.from({length:24},()=>m);if(path.startsWith('/statistics/targets?'))return {items:[],next_cursor:null,has_more:false};if(path.startsWith('/daily-focus-goal/today'))return {version:1,goal_minutes:null,timezone:null,confirmed_ms:null,date:null,time_status:"UNKNOWN",goal_effective_date:null,updated_at:null,last_confirmed_at:null};if(path.startsWith('/amvp/statistics/browser-usage?')){const q=new URLSearchParams(path.split('?')[1]);return {scope:'ACCOUNT_TOTAL',from_date:q.get('from_date'),to_date:q.get('to_date'),quota_debit:false,aggregation:'SUM_OF_DEVICE_USAGE',browser_ms:null,focus_ms:null,repeat_count:null,repeat_ratio:null,quality:'NO_DATA',as_of:m.as_of};}throw Error(path);}
+beforeEach(()=>{vi.mocked(request).mockReset().mockImplementation(respond);});afterEach(()=>cleanup());
+it('shares the date range while leaving the chart unfiltered and keeping list filters',async()=>{
+ render(<StatisticsPage {...props} recordEntry={{kind:'access',host:'audit.invalid',session:'s1'}}/>);
+ await screen.findByRole('row',{name:/audit.invalid/});
+ const accessQueries=()=>vi.mocked(request).mock.calls.filter(([path])=>path.startsWith('/access-events?'))
+  .map(([path])=>Object.fromEntries(new URLSearchParams(path.split('?')[1])));
+ expect(accessQueries()).toContainEqual({from_date:range.from,to_date:range.to,host:'audit.invalid',session_id:'s1'});
+ expect(accessQueries()).toContainEqual({from_date:range.from,to_date:range.to,limit:'100'});
+ expect(screen.queryByRole('navigation',{name:'기록 종류'})).toBeNull();
+ expect(screen.getAllByRole('button',{name:'통계 기간 선택'})).toHaveLength(1);
+ fireEvent.change(screen.getByLabelText('대상 도메인'),{target:{value:'new.invalid'}});
+ fireEvent.click(screen.getByRole('button',{name:'조회'}));
+ await waitFor(()=>expect(accessQueries()).toContainEqual({from_date:range.from,to_date:range.to,host:'new.invalid',session_id:'s1'}));
+});
+it('top period changes retire access reads and scope both record kinds without an unbounded sessions request',async()=>{render(<StatisticsPage {...props}/>);await screen.findByText('반복 · 2번째');fireEvent.click(screen.getByRole('button',{name:'통계 이전 기간'}));await waitFor(()=>expect(vi.mocked(request).mock.calls.some(c=>c[0].startsWith('/access-events?')&&c[0].includes('from_date=2026-11-03'))).toBe(true));fireEvent.click(screen.getByRole('tab',{name:'집중 통계'}));await screen.findByRole('table',{name:'집중 세션 기록'});await waitFor(()=>expect(document.querySelector('.statistics-focus-kpis')).toHaveTextContent('완료 세션 수'));expect(vi.mocked(request).mock.calls.filter(c=>c[0].startsWith('/sessions')).every(c=>c[0].includes('from_date=')&&c[0].includes('to_date='))).toBe(true);expect(screen.queryByRole('table',{name:'접근 목록'})).toBeNull();});
+it('shows the embedded access table with five columns and no per-row detail action',async()=>{
+ render(<StatisticsPage {...props}/>);
+ const table=within(screen.getByRole('table',{name:'접근 목록'}));
+ expect(table.getAllByRole('columnheader').map(heading=>heading.textContent)).toEqual([
+  '사이트 · 대상','접근 결과','접근 시각','집중 세션','반복 접근',
+ ]);
+ const row=within(await table.findByRole('row',{name:/audit.invalid/}));
+ expect(row.getAllByRole('cell')).toHaveLength(5);
+ expect(row.queryByRole('button')).toBeNull();
+ expect(row.getByText('반복 · 2번째')).toBeInTheDocument();
+});
+it('owner transition retires a late access401 and never replaces the new owner list',async()=>{let reject!:(e:unknown)=>void,first=true;vi.mocked(request).mockImplementation(async p=>{if(first&&p.startsWith('/access-events?')){first=false;return new Promise((_r,j)=>reject=j);}return respond(p);});const expired=vi.fn();window.addEventListener('focurve:authentication-expired',expired);try{const r=render(<StatisticsPage {...props}/>);await waitFor(()=>expect(first).toBe(false));r.rerender(<StatisticsPage {...props} owner="B"/>);await screen.findByText('반복 · 2번째');await act(async()=>reject(new ApiError('OLD',401)));expect(expired).not.toHaveBeenCalled();expect(screen.getByText('반복 · 2번째')).toBeInTheDocument();}finally{window.removeEventListener('focurve:authentication-expired',expired);}});
+it('current access401 retires embedded protected records without waiting for pending auxiliary queries',async()=>{vi.mocked(request).mockImplementation(async p=>p.startsWith('/access-events?')?Promise.reject(new ApiError('CURRENT',401)):p.startsWith('/sessions?')?new Promise(()=>{}):respond(p));const expired=vi.fn();window.addEventListener('focurve:authentication-expired',expired);try{render(<StatisticsPage {...props}/>);await waitFor(()=>expect(expired).toHaveBeenCalledTimes(1));expect(screen.queryByRole('table',{name:'접근 목록'})).toBeNull();}finally{window.removeEventListener('focurve:authentication-expired',expired);}});
+it('session owner/range transition retires stale success/401 and note scope',async()=>{let reject!:(e:unknown)=>void;vi.mocked(request).mockImplementation(p=>new Promise((_r,j)=>reject=j));const expired=vi.fn();window.addEventListener('focurve:authentication-expired',expired);try{const r=render(<RecordSessions owner="A" range={range} embedded/>);await waitFor(()=>expect(reject).toBeTypeOf('function'));const old=reject;vi.mocked(request).mockResolvedValue({items:[],next_cursor:null});r.rerender(<RecordSessions owner="B" range={{from:'2026-11-11',to:'2026-11-12'}} embedded/>);await screen.findByText('조회된 종료 세션이 없습니다.');await act(async()=>old(new ApiError('OLD',401)));expect(expired).not.toHaveBeenCalled();expect(vi.mocked(request).mock.calls.at(-1)?.[0]).toBe('/sessions?from_date=2026-11-11&to_date=2026-11-12');}finally{window.removeEventListener('focurve:authentication-expired',expired);}});
+
+it('single day removes only duplicate usage trend, keeps hourly/site/access and hides duplicate daily average',async()=>{const day={from:range.to,to:range.to};render(<StatisticsPage {...props} initialRange={day}/>);await screen.findByText('반복 · 2번째');expect(document.querySelector('.statistics-usage-trend')).toBeNull();expect(screen.getByRole('heading',{name:'시간대별 이용 추이'})).toBeInTheDocument();expect(screen.getByText('사이트별 이용시간')).toBeInTheDocument();expect(screen.getByRole('table',{name:'접근 목록'})).toBeInTheDocument();fireEvent.click(screen.getByRole('tab',{name:'집중 통계'}));await screen.findByText('완료 세션 수');expect(document.querySelectorAll('.statistics-focus-kpis>article')).toHaveLength(2);expect(document.querySelector('.statistics-focus-summary')).toBeNull();expect(screen.getByRole('heading',{name:'완료 세션'})).toBeInTheDocument();expect(screen.getByRole('heading',{name:'목표별 집중 시간'})).toBeInTheDocument();});
+it('late success from a retired session scope does not replace the new empty period',async()=>{let resolve!:(v:unknown)=>void;vi.mocked(request).mockImplementation(()=>new Promise(done=>resolve=done));const r=render(<RecordSessions owner="A" range={range}/>);await waitFor(()=>expect(resolve).toBeTypeOf('function'));const old=resolve;vi.mocked(request).mockResolvedValue({items:[],next_cursor:null});r.rerender(<RecordSessions owner="B" range={{from:'2026-11-11',to:'2026-11-12'}}/>);await screen.findByText('조회된 종료 세션이 없습니다.');await act(async()=>old({items:[{session_id:'old',execution_status:'ENDED',record_status:'COMPLETE',active_duration_ms:600000,started_at:'2026-11-10T00:00:00Z'}],next_cursor:null}));expect(screen.queryByRole('button',{name:'메모 확인'})).toBeNull();expect(screen.getByText('조회된 종료 세션이 없습니다.')).toBeInTheDocument();});

@@ -36,7 +36,7 @@ export function reserveP1(b,rows,md){
 }
 // Diagnostic metadata only: no wire/store/authentication predicate changes.
 const denied=(code,stage,checks)=>{throw new Error(code,{cause:{stage,checks}});};
-const checked=(r,kind)=>{if(!r||r.record_kind!==kind||!validP1(r))denied('UNAUTHORIZED_SENDER','P1_RECORD_GUARD',{record_present:!!r,record_kind_matches:r?.record_kind===kind,record_schema_valid:!!r&&validP1(r)});return r;};
+const checked=(r,kind)=>{if(!r||r.record_kind!==kind||!validP1(r))throw new Error('UNAUTHORIZED_SENDER',{cause:{stage:'P1_RECORD_GUARD',expected_record_kind:kind,checks:{record_present:!!r,record_kind_matches:r?.record_kind===kind,record_schema_valid:!!r&&validP1(r)}}});return r;};
 export class P1Native {
  constructor(core){this.core=core;this.pending=new Map();this.live=new Map();this.handoffs=new Map();this.transitionCount=0;}
  routeEligible(a,b,p,nativeHash,fenceEpoch){
@@ -128,18 +128,77 @@ export class P1Native {
    if(!validP1(lease))fail('INVALID_SCHEMA');tx.objectStore('metadata').put(lease);return lease;
   });return l;
  }
+
+ retainedIdentity(rows,b,p,nativeHash,fenceEpoch){
+  if(this.core.env.retainedEffectContinuity!==true)return null;const r=b.retained_effect;
+  return r?.record_kind==='NR_RETAINED_EFFECT_1'&&r.id===b.retained_effect_ref&&r.binding_id===b.scope.binding_id&&r.scope_sha256===p.scope_sha256&&r.proof_version===p.record_version&&r.boot===this.core.boot&&r.profile===this.core.profile&&r.fence_epoch===fenceEpoch&&r.native_hash===nativeHash&&[r.scope_sha256,r.native_hash,r.sender_hash].every(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x))?r:null;
+ }
+ retainedPolicyCurrent(a,r){
+  if(!r||a.intent==='END'||a.nr_first_failure||a.time.remaining_ms<=0)return false;const trusted=Date.parse(a.time.last_trusted_at),end=a.time.planned_end_at===null?r.policy_deadline_at:Date.parse(a.time.planned_end_at),now=this.core.now();return Number.isFinite(trusted)&&now>=trusted&&now-trusted<=30000&&Number.isFinite(end)&&now<end;
+ }
+ retainedAttestationIdentity(rows,a,b,p,nativeHash,fenceEpoch){
+  if(this.core.env.retainedEffectContinuity!==true||!a||a.intent==='END'||a.nr_first_failure||b.resolution!=='NONE'||b.apply_closed)return null;
+  const r=b.retained_effect,boot=rows.find(x=>x.key===key('NATIVE_BOOT_REVALIDATION',b));
+  if(!this.retainedIdentity(rows,b,p,nativeHash,fenceEpoch)||!validP1(boot)||boot.record_kind!=='NATIVE_BOOT_REVALIDATION'||boot.proof_id!==p.proof_id||r.revalidation_version!==boot?.record_version||boot.owner_context!==p.owner_context||boot.executor_id!==p.executor_id||boot.session_id!==p.session_id||boot.fence_epoch!==fenceEpoch||boot.proof_version!==p.record_version||boot.scope_sha256!==p.scope_sha256||boot.native_url_sha256!==nativeHash||boot.boot!==this.core.boot||boot.profile!==this.core.profile||a.native_transition?.transition_id!==r.transition_id||!['ISSUED','CONFIRMED'].includes(r.phase))return null;
+  return r;
+ }
+ retainedAttestation(rows,a,b,p,nativeHash,fenceEpoch){
+  if(b.ordinary_authority!=='ACTIVE')return null;
+  return this.retainedAttestationIdentity(rows,a,b,p,nativeHash,fenceEpoch);
+ }
+ retainedDomQueryIdentity(rows,a,b,p,nativeHash,fenceEpoch){
+  // Identity for a negative-only, never-begun QUERY handoff. This does not
+  // restore ordinary authority or authorize BEGIN/effect/cleanup writes.
+  if(!a||b.ordinary_authority!=='INACTIVE'||this.core.nrPending(a)||a.native_transition?.phase!=='CONFIRMED'||!this.core.dom?.pending(a))return null;
+  const r=this.retainedAttestationIdentity(rows,a,b,p,nativeHash,fenceEpoch);
+  if(!r||r.phase!=='CONFIRMED'||!this.retainedPolicyCurrent(a,r))return null;
+  this.core.dom.check(a);return r;
+ }
+ retainedProof(rows,a,b,p,nativeHash,fenceEpoch){
+  const r=this.retainedAttestation(rows,a,b,p,nativeHash,fenceEpoch),boot=rows.find(x=>x.key===key('NATIVE_BOOT_REVALIDATION',b));if(!r)return null;
+  if(this.core.nrPending(a)){this.core.nrCheck(a);if(r.generation!==a.generation||boot.generation!==r.generation||a.native_transition.transition_id!==r.transition_id)return null;}
+  else{const domReady=a.session_status==='EFFECT_VERIFYING'&&a.effect_transition?.phase==='READY'&&this.core.dom?.active(a);if(domReady)this.core.dom.check(a);if(a.native_transition?.phase!=='CONFIRMED'||a.session_status!=='RUNNING'&&!domReady||r.phase!=='CONFIRMED'||b.evidence_generation!==a.generation||!this.retainedPolicyCurrent(a,r))return null;}
+  return r;
+ }
+ retainedForeignQueryIdentity(rows,a,b,p,ctx){
+  const c=this.core,n=a?.effect_transition,fence=rows.find(x=>x.key==='a1:owner-fence');
+  if(c.env.retainedEffectContinuity!==true||!valid(a,'aggregate')||!valid(b,'binding')||!validP1(p)||!ctx||a.intent==='END'||a.nr_first_failure||c.nrPending(a)||a.native_transition?.phase!=='CONFIRMED'||a.session_status!=='EFFECT_VERIFYING'||!c.dom?.active(a)||!n||n.anchor_generation!==a.generation||!n.grants.some(g=>g.binding_id!==b.scope.binding_id)||c.dom.grant(a,b)||n.pending_query_bindings?.includes(b.scope.binding_id)||!a.r0.includes(b.scope.binding_id)||b.ordinary_authority!=='ACTIVE'||b.resolution!=='NONE'||b.apply_closed||b.readiness!=='READY'||b.retained_effect_pending!==false||!Number.isSafeInteger(b.evidence_generation)||b.evidence_generation+1!==a.generation)return null;
+  if(!fence||fence.transitioning!==false||fence.owner_context!==a.owner_context||fence.epoch!==ctx.fence_epoch||ctx.binding!==b.key||ctx.aggregate_version!==a.record_version||ctx.generation!==a.generation||ctx.proof_version!==p.record_version||ctx.scope_hash!==p.scope_sha256||ctx.credential_hash!==p.credential_sha256||ctx.boot!==c.boot||!Number.isSafeInteger(ctx.at)||Date.now()<ctx.at||Date.now()-ctx.at>2000||b.scope.owner_context!==a.owner_context||b.scope.executor_id!==a.executor_id||b.scope.session_id!==a.session_id||!same(b.scope.snapshot_ref,a.snapshot_ref)||p.phase!=='ATTESTED'||p.creation_boot!==c.boot||p.profile!==c.profile||p.owner_context!==a.owner_context||p.executor_id!==a.executor_id||p.session_id!==a.session_id||p.tab_id!==b.scope.tab_id||p.frame_id!==0||p.document_id!==b.scope.document_id||p.registration_epoch!==b.registration_epoch||p.content_instance!==b.scope.content_instance_id||p.fence_epoch!==fence.epoch)return null;
+  const r=this.retainedAttestation(rows,a,b,p,ctx.native_hash,fence.epoch);if(!r||r.phase!=='CONFIRMED'||!r.apply_operation_id||!this.retainedPolicyCurrent(a,r))return null;
+  const ap=rows.find(x=>x.key==='a1:operation:'+b.scope.binding_id+':'+r.apply_operation_id);
+  if(!valid(ap,'operation')||ap.phase!=='COMPLETED'||ap.cleanup_slot||ap.binding_id!==b.scope.binding_id||ap.command.owner_context!==a.owner_context||ap.command.payload.operation!=='APPLY'||ap.command.payload.retained_effect_ref!==r.id||!same(ap.command.payload.scope,b.scope)||!valid(ap.first_response,'control_ok')||ap.first_response.status!=='OK'||ap.first_response.data.operation!=='APPLY'||ap.first_response.data.operation_id!==ap.operation_id||!same(ap.first_response.data.scope,b.scope)||!['APPLIED','COVERED','NOT_APPLICABLE'].includes(ap.first_response.data.result_state))return null;
+  c.dom.check(a);return r;
+ }
+ retainedForeignQuery(rows,a,b,p,ctx,m){
+  const r=this.retainedForeignQueryIdentity(rows,a,b,p,ctx);if(!r)return false;const q=m.payload;
+  if(q.action==='READ')return q.selector==='SUMMARY';
+  if(q.action!=='COMMIT'||!['BEGIN_OPERATION','COMPLETE_OPERATION'].includes(q.change.kind))return false;
+  const op=rows.find(x=>x.key==='a1:operation:'+b.scope.binding_id+':'+q.change.operation_id);
+  if(!valid(op,'operation')||op.cleanup_slot||op.binding_id!==b.scope.binding_id||op.scope_epoch!==b.scope.scope_epoch||op.command.owner_context!==a.owner_context||op.command.payload.operation!=='QUERY'||op.command.payload.command_revision!==a.desired_revision||!same(op.command.payload.scope,b.scope)||op.first_response!==null||ctx.query_witness?.operation!==op.operation_id||ctx.query_witness.fingerprint!==op.fingerprint||ctx.query_witness.phase!==op.phase||ctx.query_witness.request!==op.command.request_id)return false;
+  return op.phase===(q.change.kind==='BEGIN_OPERATION'?'ISSUED':'IN_FLIGHT');
+ }
+ retainedQueryPending(rows,a,b,p,ctx,m){
+  const r=this.retainedAttestation(rows,a,b,p,ctx.native_hash,ctx.fence_epoch),n=a.effect_transition,q=m.payload;
+  if(!r||r.phase!=='CONFIRMED'||this.core.nrPending(a)||a.session_status!=='EFFECT_VERIFYING'||!this.core.dom?.pending(a)||!n.pending_query_bindings?.includes(b.scope.binding_id)||this.core.dom.grant(a,b)||n.anchor_generation!==a.generation||!Number.isSafeInteger(b.evidence_generation)||b.evidence_generation+1!==a.generation||!this.retainedPolicyCurrent(a,r))return null;
+  this.core.dom.check(a);const op=rows.find(x=>x.record_kind==='A1_OPERATION'&&x.binding_id===b.scope.binding_id&&x.operation_id===r.apply_operation_id);
+  if(!op||!valid(op,'operation')||op.phase!=='COMPLETED'||op.cleanup_slot||op.command.payload.operation!=='APPLY'||op.command.payload.retained_effect_ref!==r.id||!same(op.command.payload.scope,b.scope)||!valid(op.first_response,'control_ok')||op.first_response.status!=='OK'||op.first_response.data.operation_id!==op.operation_id||op.first_response.data.operation!=='APPLY'||!same(op.first_response.data.scope,b.scope))return null;
+  if(q.action==='READ')return ['SUMMARY','LEDGER'].includes(q.selector)?r:null;
+  return q.action==='COMMIT'&&q.change.kind==='LEDGER_PLAN'&&q.change.operation_id===r.apply_operation_id&&q.dom_cap==null?r:null;
+ }
  async admission(m,s){
   await this.transitionPending;
   const rows=await this.core.registry.requestRows(m),b=rows.find(r=>r.record_kind==='A1_BINDING'&&r.registration_id===m.payload.registration_id),p=b&&rows.find(r=>r.key===key('NATIVE_BINDING_PROOF',b));if(!p)return null;
-  checked(p,'NATIVE_BINDING_PROOF');if(p.phase!=='ATTESTED')denied('UNAUTHORIZED_SENDER','P1_ADMISSION_PROOF',{proof_attested:p.phase==='ATTESTED'});const f=await this.frame(b);
+  checked(p,'NATIVE_BINDING_PROOF');if(p.phase!=='ATTESTED')denied('UNAUTHORIZED_SENDER','P1_ADMISSION_PROOF',{proof_attested:p.phase==='ATTESTED'});
+  let queryWitness=null;if(m.payload.action==='COMMIT'&&['BEGIN_OPERATION','COMPLETE_OPERATION'].includes(m.payload.change?.kind)){const op=await this.core.store.read('a1:operation:'+b.scope.binding_id+':'+m.payload.change.operation_id);if(valid(op,'operation')&&op.command.payload.operation==='QUERY'){const command=structuredClone(op.command);delete command.request_id;queryWitness={operation:op.operation_id,fingerprint:await digest(command),phase:op.phase,request:op.command.request_id};}}
+  const f=await this.frame(b);
   // Keep the original short-circuit order; diagnostics never trigger an extra
   // native/hash/fetch operation after a failed identity check.
   let senderHash,receiverHash;
   const aggregate=rows.find(r=>r.key==='a1:aggregate:'+b.scope.session_id),ownerFence=rows.find(r=>r.key==='a1:owner-fence'),handoff=this.handoffs.get(b.key);
-  const route=this.handoffMatches(handoff,aggregate,b,p,f.url_sha256,ownerFence?.epoch);
-  if(s?.id!==this.core.chrome.runtime.id||s.tab?.id!==p.tab_id||s.frameId!==0||s.documentId!==p.document_id||s.documentLifecycle!=='active'||s.origin!==p.origin||f.origin!==p.origin||(senderHash=await rawHash(s.url??''))!==(route?handoff.sender_hash:p.sender_url_sha256)||(receiverHash=await this.core.receiverDigest())!==p.receiver_sha256)denied('UNAUTHORIZED_SENDER','P1_ADMISSION_SENDER',{extension_id:s?.id===this.core.chrome.runtime.id,tab_id:s?.tab?.id===p.tab_id,top_frame:s?.frameId===0,document_id:s?.documentId===p.document_id,lifecycle_active:s?.documentLifecycle==='active',sender_origin:s?.origin===p.origin,native_origin:f.origin===p.origin,sender_url_comparison_performed:senderHash!==undefined,...(senderHash===undefined?{}:{sender_url_equals_registered:senderHash===p.sender_url_sha256}),receiver_bundle_comparison_performed:receiverHash!==undefined,...(receiverHash===undefined?{}:{receiver_bundle_matches:receiverHash===p.receiver_sha256})});
+  const route=this.handoffMatches(handoff,aggregate,b,p,f.url_sha256,ownerFence?.epoch),retained=this.retainedIdentity(rows,b,p,f.url_sha256,ownerFence?.epoch);
+  if(s?.id!==this.core.chrome.runtime.id||s.tab?.id!==p.tab_id||s.frameId!==0||s.documentId!==p.document_id||s.documentLifecycle!=='active'||s.origin!==p.origin||f.origin!==p.origin||(senderHash=await rawHash(s.url??''))!==(route?handoff.sender_hash:retained?retained.sender_hash:p.sender_url_sha256)||(receiverHash=await this.core.receiverDigest())!==p.receiver_sha256)denied('UNAUTHORIZED_SENDER','P1_ADMISSION_SENDER',{extension_id:s?.id===this.core.chrome.runtime.id,tab_id:s?.tab?.id===p.tab_id,top_frame:s?.frameId===0,document_id:s?.documentId===p.document_id,lifecycle_active:s?.documentLifecycle==='active',sender_origin:s?.origin===p.origin,native_origin:f.origin===p.origin,sender_url_comparison_performed:senderHash!==undefined,...(senderHash===undefined?{}:{sender_url_equals_registered:senderHash===p.sender_url_sha256}),receiver_bundle_comparison_performed:receiverHash!==undefined,...(receiverHash===undefined?{}:{receiver_bundle_matches:receiverHash===p.receiver_sha256})});
   const a=rows.find(r=>r.key==='a1:aggregate:'+b.scope.session_id),fence=rows.find(r=>r.key==='a1:owner-fence');
-  return {f,route_handoff:route?handoff.id:null,binding:b.key,proof_version:p.record_version,scope_hash:await digest(m.payload.scope),credential_hash:await rawHash(m.payload.channel_credential),native_hash:f.url_sha256,at:Date.now(),boot:this.core.boot,aggregate_version:a?.record_version,generation:a?.generation,fence_epoch:fence?.epoch,boot_record_version:rows.find(r=>r.key===key('NATIVE_BOOT_REVALIDATION',b))?.record_version??null,lease_version:rows.find(r=>r.key===key('CLEANUP_LEASE',b))?.record_version??null};
+  return {f,route_handoff:route?handoff.id:null,binding:b.key,proof_version:p.record_version,scope_hash:await digest(m.payload.scope),credential_hash:await rawHash(m.payload.channel_credential),native_hash:f.url_sha256,at:Date.now(),boot:this.core.boot,aggregate_version:a?.record_version,generation:a?.generation,fence_epoch:fence?.epoch,boot_record_version:rows.find(r=>r.key===key('NATIVE_BOOT_REVALIDATION',b))?.record_version??null,lease_version:rows.find(r=>r.key===key('CLEANUP_LEASE',b))?.record_version??null,query_witness:queryWitness};
  }
  interruptedApply(ctx,m,rows,b,a){
   // Negative-only completion by the original live actor. No effect, retry,
@@ -147,7 +206,7 @@ export class P1Native {
   if(!ctx||a.intent==='END'||!this.core.nrPending(a)||a.nr_first_failure||a.native_transition.boot!==this.core.boot||this.core.now()>=a.native_transition.deadline_at)return false;
   const p=rows.find(r=>r.key===key('NATIVE_BINDING_PROOF',b));
   if(!p||p.creation_boot!==this.core.boot||p.profile!==this.core.profile||b.resolution!=='NONE'||ctx.native_hash===p.native_url_sha256&&b.ordinary_authority==='ACTIVE')return false;
-  const q=m.payload,ops=rows.filter(o=>o.record_kind==='A1_OPERATION'&&o.binding_id===b.scope.binding_id&&o.phase==='IN_FLIGHT'&&!o.first_response&&o.command.payload.operation==='APPLY');
+  if(this.retainedProof(rows,a,b,p,ctx.native_hash,ctx.fence_epoch))return false;const q=m.payload,ops=rows.filter(o=>o.record_kind==='A1_OPERATION'&&o.binding_id===b.scope.binding_id&&o.phase==='IN_FLIGHT'&&!o.first_response&&o.command.payload.operation==='APPLY');
   if(ops.length!==1)return false;const op=ops[0],live=this.live.get('apply:'+op.operation_id);
   if(!live||live.boot!==this.core.boot||live.binding!==b.scope.binding_id||!rows.some(r=>r.record_kind==='A1_WRITE_RECEIPT'&&r.binding_id===b.scope.binding_id&&r.write_id===live.begin&&r.phase==='COMPLETED'&&r.first_response))return false;
   if(q.action==='READ')return q.selector==='SUMMARY';
@@ -162,10 +221,17 @@ export class P1Native {
   // Exact pair ordinary authority never survives a URL transition, END or boot.
   const requestedOp=q.change?.operation_id&&rows.find(r=>r.record_kind==='A1_OPERATION'&&r.binding_id===b.scope.binding_id&&r.operation_id===q.change.operation_id);
   if(this.core.dom?.guard(ctx,m,rows,b,a,fp))return;
-  if(this.interruptedApply(ctx,m,rows,b,a))return;
+  if(this.interruptedApply(ctx,m,rows,b,a))return;if(this.retainedQueryPending(rows,a,b,p,ctx,m))return;if(this.retainedForeignQuery(rows,a,b,p,ctx,m))return;const retained=this.retainedProof(rows,a,b,p,ctx.native_hash,fence.epoch);if(retained&&requestedOp?.command.payload.operation!=='RELEASE'){if(q.action==='READ')return;if(['LEDGER_PLAN','DOM_CONFIRM','CHECKPOINT'].includes(q.change.kind)&&q.change.operation_id!==retained.apply_operation_id)fail('UNAUTHORIZED_SENDER');if(q.change.kind==='BEGIN_OPERATION'&&requestedOp?.command.payload.operation==='APPLY'&&requestedOp.command.payload.retained_effect_ref!==retained.id)fail('UNAUTHORIZED_SENDER');return;}if(this.core.env.retainedEffectContinuity===true&&b.retained_effect_ref&&b.ordinary_authority==='ACTIVE'&&!b.apply_closed&&a.intent!=='END'&&requestedOp?.command.payload.operation!=='RELEASE')fail('REVALIDATION_REQUIRED');
   // Authenticated status observation only: never grants ledger/effect writes.
   if(q.action==='READ'&&q.selector==='SUMMARY'&&this.core.nrPending(a)&&!a.nr_first_failure&&a.intent!=='END'&&p.creation_boot===this.core.boot&&a.native_transition.boot===this.core.boot&&this.core.now()<a.native_transition.deadline_at&&b.ordinary_authority==='INACTIVE'&&b.apply_closed&&b.resolution==='NONE')return;
   if(requestedOp?.command.payload.operation!=='RELEASE'&&ctx.native_hash===p.native_url_sha256&&b.ordinary_authority==='ACTIVE'&&!b.apply_closed&&a.intent!=='END'&&p.creation_boot===this.core.boot)return;
+  if(q.action==='COMMIT'&&q.change?.kind==='BEGIN_OPERATION'&&requestedOp?.command.payload.operation==='QUERY'&&requestedOp.phase==='ISSUED'&&!requestedOp.first_response&&ctx.native_hash!==p.native_url_sha256&&b.ordinary_authority==='ACTIVE'&&!b.apply_closed&&a.intent!=='END'&&p.creation_boot===this.core.boot)fail('REVALIDATION_REQUIRED');
+  // A current confirmed DOM grant may close ordinary authority before an
+  // already-issued QUERY reaches BEGIN. This denies BEGIN; it grants no write.
+  if(q.action==='COMMIT'&&q.change?.kind==='BEGIN_OPERATION'&&requestedOp?.command.payload.operation==='QUERY'&&requestedOp.phase==='ISSUED'&&!requestedOp.first_response&&this.core.dom?.pending(a)&&b.ordinary_authority==='INACTIVE'&&!b.apply_closed&&b.resolution==='NONE'&&p.creation_boot===this.core.boot&&(ctx.native_hash===p.native_url_sha256||this.retainedDomQueryIdentity(rows,a,b,p,ctx.native_hash,ctx.fence_epoch))){
+   this.core.dom.check(a);const g=this.core.dom.grant(a,b),ap=g&&rows.find(x=>x.record_kind==='A1_OPERATION'&&x.binding_id===b.scope.binding_id&&x.operation_id===g.operation_id),receipt=g&&rows.find(x=>x.key==='a1:receipt:'+b.scope.binding_id+':'+g.plan_write_id);
+   if(['OPEN','CONFIRMED'].includes(g?.phase)&&g.proof_version===p.record_version&&g.native_hash===ctx.native_hash&&g.scope_hash===ctx.scope_hash&&g.credential_hash===ctx.credential_hash&&g.fence===ctx.fence_epoch&&g.generation===a.generation&&ap?.phase==='COMPLETED'&&ap.command.payload.operation==='APPLY'&&ap.fingerprint===g.operation_fingerprint&&receipt?.first_response)fail('REVALIDATION_REQUIRED');
+  }
   checked(l,'CLEANUP_LEASE');const op=rows.find(r=>r.record_kind==='A1_OPERATION'&&r.binding_id===b.scope.binding_id&&r.operation_id===l.operation_id);
   if(l.record_version!==ctx.lease_version||l.proof_id!==p.proof_id||l.proof_version!==p.record_version||l.scope_sha256!==p.scope_sha256||l.owner_context!==p.owner_context||l.executor_id!==p.executor_id||l.session_id!==p.session_id||l.boot!==ctx.boot||l.profile!==p.profile||l.generation!==a.generation||l.fence_epoch!==fence.epoch||l.native_url_sha256!==ctx.native_hash||l.cleanup_authorization_id!==b.cleanup_authorization_id||!op||!valid(op,'operation')||op.fingerprint!==l.command_sha256||op.command.payload.operation!=='RELEASE'||op.command.payload.release_mode!=='CLEANUP_ONLY'||!same(op.command.payload.scope,b.scope)||op.command.payload.cleanup_authorization_id!==b.cleanup_authorization_id||op.command.owner_context!==a.owner_context)denied('UNAUTHORIZED_SENDER','P1_ATOMIC_GUARD',{guard_3:false});
   if(p.creation_boot!==this.core.boot){const r=checked(rows.find(r=>r.key===key('NATIVE_BOOT_REVALIDATION',b)),'NATIVE_BOOT_REVALIDATION');if(r.record_version!==ctx.boot_record_version||r.proof_id!==p.proof_id||r.proof_version!==p.record_version||r.scope_sha256!==p.scope_sha256||r.owner_context!==p.owner_context||r.executor_id!==p.executor_id||r.session_id!==p.session_id||r.boot!==ctx.boot||r.profile!==p.profile||r.generation!==a.generation||r.fence_epoch!==fence.epoch||r.native_url_sha256!==ctx.native_hash)denied('UNAUTHORIZED_SENDER','P1_ATOMIC_GUARD',{guard_4:false});}
@@ -203,7 +269,7 @@ export class P1Native {
  async transitions(bundle){
   for(const b of bundle.bindings.filter(x=>x.resolution==='NONE'&&x.ordinary_authority==='ACTIVE')){
    const p=await this.core.store.read(key('NATIVE_BINDING_PROOF',b));if(!p)continue;checked(p,'NATIVE_BINDING_PROOF');
-   const f=await this.frame(b);if(p.phase!=='ATTESTED'||f.url_sha256!==p.native_url_sha256){if(p.phase==='ATTESTED'&&await this.core.nrNativeTransition(b,f))return this.core.bundle();await this.core.invalidate('BFCACHE',b.scope.tab_id);return this.core.bundle();}
+   const f=await this.frame(b);if(p.phase==='ATTESTED'&&this.retainedProof(await this.core.registry.rows(),bundle.a,b,p,f.url_sha256,bundle.ownerFenceEpoch))continue;if(p.phase!=='ATTESTED'||f.url_sha256!==p.native_url_sha256){if(p.phase==='ATTESTED'&&await this.core.nrNativeTransition(b,f))return this.core.bundle();await this.core.invalidate('BFCACHE',b.scope.tab_id);return this.core.bundle();}
   }return bundle;
  }
  async refreshExecuting(tabId=null){

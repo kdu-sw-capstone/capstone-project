@@ -43,23 +43,22 @@ export class DocumentLifecycle {
     // navigation receipt changes it; it cannot grant APPLY or extend NR time.
     const generation = !tab ? 1 : kind === 'COMMITTED' ?
       (tab.generation ?? 0) + (!tab.pending && tab.documentId !== event.documentId ? 1 : 0) :
-      (tab.generation ?? 0) + (kind === 'HISTORY' && prior?.url !== event.url ? 1 : 0);
+      (tab.generation ?? 0) + (kind === 'HISTORY' ? 1 : 0);
+    const transitionEpoch = ['HISTORY','COMMITTED'].includes(kind) ? (prior?.transitionEpoch ?? 0) + 1 : (prior?.transitionEpoch ?? 0);
+    if (!Number.isSafeInteger(transitionEpoch)) throw Error('STORE_CAPACITY');
     const phase = kind === 'READY' ? 'READY_ROOT_OBSERVED' :
       kind === 'HISTORY' ? 'POLICY_REEVALUATION_REQUIRED' :
-      // Only a duplicate commit of the current document retains readiness.
-      // A previously replaced document can become current again (e.g. a
-      // history activation with no observed BEFORE); its old phase/READY is
-      // neither current readiness nor a reason to suppress the Root recheck.
-      prior && tab?.documentId === event.documentId && !tab.pending && prior.url === event.url ? prior.phase : 'COMMITTED_NOT_READY';
+      prior && !tab?.pending && prior.url === event.url ? prior.phase : 'COMMITTED_NOT_READY';
     this.documents.set(key, { ...prior, tabId: event.tabId, frameId: 0,
-      documentId: event.documentId, url: event.url, phase, at: event.timeStamp, generation });
+      documentId: event.documentId, url: event.url, phase, at: event.timeStamp, generation, transitionEpoch });
     this.tabs.set(event.tabId, { documentId: event.documentId, at: event.timeStamp, pending: false, generation });
-    return { accepted: true, phase, generation };
+    return { accepted: true, phase, generation, transitionEpoch };
   }
   current(event, observation) {
     const tab = this.tabs.get(event.tabId), doc = this.documents.get(`${event.tabId}:${event.documentId}`);
     return !!tab && !tab.pending && tab.documentId === event.documentId &&
       tab.generation === observation.generation && doc?.url === event.url &&
+      doc.transitionEpoch === observation.transitionEpoch &&
       !['REPLACED_ROOT_OBSERVED', 'TAB_REMOVED_ROOT_OBSERVED'].includes(doc.phase);
   }
   removed(tabId) {

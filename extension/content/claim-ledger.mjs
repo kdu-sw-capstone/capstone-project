@@ -6,6 +6,12 @@ export class ClaimLedger {
   #entries = new Map();
   #open = true;
   #busy = false;
+  #hidePlans = new WeakMap();
+  #appliedHidePlans = new WeakMap();
+  #filterPlans = new WeakMap();
+  #appliedFilterPlans = new WeakMap();
+  #concealPlans = new WeakMap();
+  #appliedConcealPlans = new WeakMap();
 
   constructor(document) { this.#document = document; }
 
@@ -16,6 +22,127 @@ export class ClaimLedger {
   hide(claim, element, canApply = () => true) { return this.#acquire(claim, element, ['display', 'inert'], canApply); }
   conceal(claim, element, canApply = () => true) { return this.#acquire(claim, element, ['opacity', 'inert'], canApply); }
   grayscale(claim, element, canApply = () => true) { return this.#acquire(claim, element, ['filter'], canApply); }
+
+  #hideState(element) {
+    return ['display','inert'].map(property=>{
+      const current=this.#read(element,property),entry=this.#entries.get(element)?.get(property);
+      const restore=entry&&(!entry.written||entry.pending||this.#equal(current,entry.written))?entry.original:current;
+      return {property,current,restore,target:this.#restricted(property,restore),
+        entry:entry?{original:entry.original,written:entry.written,pending:entry.pending??null,claims:[...entry.claims].sort()}:null};
+    });
+  }
+  // Read-only local plan, not a durable reservation or authority proof. Do not
+  // expose Element references to a persistence callback.
+  planHide(claim,element) {
+    if(typeof claim!=='string'||!claim||claim.length>256)throw Error('INVALID_CLAIM_ID');
+    if(!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected)throw Error('HIDE_PLAN_UNAVAILABLE');
+    const state=this.#hideState(element);
+    if(state.some(p=>p.entry?.pending))throw Error('HIDE_PLAN_UNAVAILABLE');
+    const plan={plan_id:crypto.randomUUID(),claim,properties:state.map(({property,current,restore,target})=>({property,current:{...current},restore:{...restore},target:{...target}}))};
+    plan.properties.forEach(p=>{Object.freeze(p.current);Object.freeze(p.restore);Object.freeze(p.target);Object.freeze(p);});
+    Object.freeze(plan.properties);Object.freeze(plan);
+    this.#hidePlans.set(plan,{element,claim,state:JSON.stringify(state)});return plan;
+  }
+  applyHidePlan(plan,element,canApply) {
+    const saved=this.#hidePlans.get(plan);this.#hidePlans.delete(plan);
+    if(!saved||saved.element!==element||!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected
+      ||JSON.stringify(this.#hideState(element))!==saved.state)return null;
+    // Consuming a plan never supplies authority. A caller callback can reenter
+    // or edit the target: reject that change rather than adopt it under an old
+    // reserved preimage. Apply/release primitives and their busy lock stay intact.
+    if(typeof canApply!=='function')return false;
+    const current=()=>{
+      const before=JSON.stringify(this.#hideState(element));
+      let verdict;try{verdict=canApply();}catch{return false;}
+      if(verdict!==true){
+        // Async input is never permission. Observe only its rejection; do not
+        // await, retry the callback, or apply on a late true/duplicate settle.
+        try{if(verdict&&typeof verdict.then==='function')Promise.resolve(verdict).then(()=>{},()=>{});}catch{}
+        return false;
+      }
+      return before===JSON.stringify(this.#hideState(element));
+    };
+    if(!current()||JSON.stringify(this.#hideState(element))!==saved.state)return false;
+    const verified=this.hide(saved.claim,element,current);
+    if(verified)this.#appliedHidePlans.set(plan,{element,state:JSON.stringify(this.#hideState(element))});
+    return verified;
+  }
+  isHiddenBy(claim,element,plan) {
+    if(element?.ownerDocument!==this.#document)return false;
+    if(plan){const applied=this.#appliedHidePlans.get(plan);
+      if(!applied||applied.element!==element||applied.state!==JSON.stringify(this.#hideState(element)))return false;}
+    return ['display','inert'].every(property=>{const entry=this.#entries.get(element)?.get(property);
+      return entry?.claims.has(claim)&&!entry.pending&&entry.written&&this.#equal(this.#read(element,property),entry.written);})
+      &&this.#document.defaultView.getComputedStyle(element).display==='none'&&element.inert===true;
+  }
+
+  // Filter plans have their own local identity and registry; never reuse a
+  // hide plan or an issued Core plan_id. No Element/foreign-owner IDs leave here.
+  #filterState(element) {
+    const current=this.#read(element,'filter'),entry=this.#entries.get(element)?.get('filter');
+    const changed=entry?.written&&!entry.pending&&!this.#equal(current,entry.written);
+    const restore=entry&&!changed?entry.original:current;
+    const computed=this.#document.defaultView.getComputedStyle(element).filter;
+    const base=entry&&!changed&&entry.filterBase!==undefined?entry.filterBase:computed;
+    if(typeof computed!=='string'||!computed||typeof base!=='string')throw Error('FILTER_STATE_UNAVAILABLE');
+    return {current,restore,target:this.#restricted('filter',restore,base),computed,
+      entry:entry?{original:entry.original,written:entry.written,pending:entry.pending??null,claims:[...entry.claims].sort()}:null};
+  }
+  planGrayscale(claim,element) {
+    if(typeof claim!=='string'||!claim||claim.length>256)throw Error('INVALID_CLAIM_ID');
+    if(!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected)throw Error('FILTER_PLAN_UNAVAILABLE');
+    const state=this.#filterState(element);if(state.entry?.pending)throw Error('FILTER_PLAN_UNAVAILABLE');
+    const plan={local_plan_id:crypto.randomUUID(),claim,properties:[{property:'filter',current:{...state.current},restore:{...state.restore},target:{...state.target},computed:state.computed}]};
+    for(const p of plan.properties){Object.freeze(p.current);Object.freeze(p.restore);Object.freeze(p.target);Object.freeze(p);}Object.freeze(plan.properties);Object.freeze(plan);
+    this.#filterPlans.set(plan,{element,claim,state:JSON.stringify(state)});return plan;
+  }
+  applyGrayscalePlan(plan,element,canApply) {
+    const saved=this.#filterPlans.get(plan);this.#filterPlans.delete(plan);
+    if(!saved||saved.element!==element||!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected
+      ||JSON.stringify(this.#filterState(element))!==saved.state)return null;
+    const current=()=>{
+      const before=JSON.stringify(this.#filterState(element));let verdict;
+      try{verdict=canApply?.();if(verdict&&typeof verdict.then==='function')Promise.resolve(verdict).catch(()=>{});}catch{return false;}
+      return verdict===true&&before===JSON.stringify(this.#filterState(element));
+    };
+    if(!current()||JSON.stringify(this.#filterState(element))!==saved.state)return false;
+    const verified=this.grayscale(saved.claim,element,current);
+    if(verified)this.#appliedFilterPlans.set(plan,{element,state:JSON.stringify(this.#filterState(element))});return verified;
+  }
+  isGrayscaledBy(claim,element,plan) {
+    if(element?.ownerDocument!==this.#document)return false;
+    if(plan){const applied=this.#appliedFilterPlans.get(plan);if(!applied||applied.element!==element||applied.state!==JSON.stringify(this.#filterState(element)))return false;}
+    const e=this.#entries.get(element)?.get('filter');return !!e?.claims.has(claim)&&!e.pending&&!!e.written&&this.#equal(this.#read(element,'filter'),e.written)
+      &&/(?:^|\s)grayscale\(1\)$/.test(this.#document.defaultView.getComputedStyle(element).filter);
+  }
+
+  // IG03 opacity/inert plans are independently branded, never hide/filter
+  // plans or public issued IDs. The existing acquire/release algorithm is reused.
+  #concealState(element){
+    return ['opacity','inert'].map(property=>{const current=this.#read(element,property),entry=this.#entries.get(element)?.get(property);
+      const restore=entry&&(!entry.written||entry.pending||this.#equal(current,entry.written))?entry.original:current;
+      return {property,current,restore,target:this.#restricted(property,restore),entry:entry?{original:entry.original,written:entry.written,pending:entry.pending??null,claims:[...entry.claims].sort()}:null};});
+  }
+  planConceal(claim,element){
+    if(typeof claim!=='string'||!claim||claim.length>256)throw Error('INVALID_CLAIM_ID');
+    if(!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected)throw Error('CONCEAL_PLAN_UNAVAILABLE');
+    const state=this.#concealState(element);if(state.some(p=>p.entry?.pending))throw Error('CONCEAL_PLAN_UNAVAILABLE');
+    const plan={local_plan_id:crypto.randomUUID(),claim,properties:state.map(({property,current,restore,target})=>({property,current:{...current},restore:{...restore},target:{...target}}))};
+    for(const p of plan.properties){Object.freeze(p.current);Object.freeze(p.restore);Object.freeze(p.target);Object.freeze(p);}Object.freeze(plan.properties);Object.freeze(plan);
+    this.#concealPlans.set(plan,{element,claim,state:JSON.stringify(state)});return plan;
+  }
+  applyConcealPlan(plan,element,canApply){
+    const saved=this.#concealPlans.get(plan);this.#concealPlans.delete(plan);
+    if(!saved||saved.element!==element||!this.#open||this.#busy||element?.ownerDocument!==this.#document||!element.isConnected||JSON.stringify(this.#concealState(element))!==saved.state)return null;
+    const current=()=>{const before=JSON.stringify(this.#concealState(element));let verdict;try{verdict=canApply?.();if(verdict&&typeof verdict.then==='function')Promise.resolve(verdict).catch(()=>{});}catch{return false;}return verdict===true&&before===JSON.stringify(this.#concealState(element));};
+    if(!current()||JSON.stringify(this.#concealState(element))!==saved.state)return false;
+    const applied=this.conceal(saved.claim,element,current);if(applied)this.#appliedConcealPlans.set(plan,{element,state:JSON.stringify(this.#concealState(element))});return applied;
+  }
+  isConcealedBy(claim,element,plan){
+    if(element?.ownerDocument!==this.#document)return false;
+    if(plan){const applied=this.#appliedConcealPlans.get(plan);if(!applied||applied.element!==element||applied.state!==JSON.stringify(this.#concealState(element)))return false;}
+    return ['opacity','inert'].every(property=>{const e=this.#entries.get(element)?.get(property);return !!e?.claims.has(claim)&&!e.pending&&!!e.written&&this.#equal(this.#read(element,property),e.written);})&&this.#document.defaultView.getComputedStyle(element).opacity==='0'&&element.inert===true;
+  }
 
   #read(element, property) {
     if (property === 'inert') return { value: element.inert };
@@ -106,7 +233,9 @@ export class ClaimLedger {
     } catch { return false; } finally { this.#busy = false; }
   }
 
-  release(claim) {
+  release(claim,canCleanup = () => true) {
+    const authorized=()=>{try{const value=canCleanup();if(value&&typeof value.then==='function')Promise.resolve(value).catch(()=>{});return value===true;}catch{return false;}};
+    if(!authorized())return {restored:false,remaining_targets:this.inspect(claim).remaining_targets,error_count:1,cleanup_pending:true};
     if (this.#busy) return {restored:false,remaining_targets:this.inspect(claim).remaining_targets,error_count:0,cleanup_pending:true};
     this.#busy = true;
     try {
@@ -120,7 +249,7 @@ export class ClaimLedger {
         try {
           if (entry.claims.size > 1) {
             // Reconcile a page edit while the other owner still needs protection.
-            if (!this.#apply(element, property, entry)) { errors++; continue; }
+            if (!this.#apply(element, property, entry, authorized)||!authorized()) { errors++; continue; }
             entry.claims.delete(claim);
           } else {
             const current = this.#read(element, property);
@@ -131,8 +260,9 @@ export class ClaimLedger {
             const expected = entry.pending?.kind === 'RESTORE' ? entry.pending.target
               : entry.pending?.kind === 'APPLY' || entry.written && this.#equal(current, entry.written) ? entry.original : current;
             entry.pending = {kind:'RESTORE',target:expected};
+            if (!authorized()) { errors++; continue; }
             if (!this.#equal(current, expected)) this.#write(element, property, expected);
-            if (!this.#equal(this.#read(element, property), expected)) { errors++; continue; }
+            if (!this.#equal(this.#read(element, property), expected)||!authorized()) { errors++; continue; }
             entries.delete(property);
           }
         } catch { errors++; }
@@ -155,5 +285,19 @@ export class ClaimLedger {
     }
     // No DOM references, text, URL, or native/whole-session success assertion.
     return { remaining_targets: remaining, remaining_properties: properties };
+  }
+  // The Session supplies its private claim set. Never enumerate another
+  // owner's IDs, DOM text/attributes, original styles or Element references.
+  snapshotClaims(claims) {
+    const selected=new Set(claims),rows=[],targets=new Set();
+    for(const [element,entries]of this.#entries)for(const claim of selected){
+      const properties=[];
+      for(const [property,entry]of entries)if(entry.claims.has(claim)){
+        let matches=null;try{if(element.ownerDocument===this.#document)matches=!!entry.written&&this.#equal(this.#read(element,property),entry.written);}catch{}
+        properties.push({property,pending:entry.pending?.kind??null,matches_owned:matches});
+      }
+      if(properties.length){targets.add(element);rows.push({claim,foreign_document:element.ownerDocument!==this.#document,connected:element.isConnected===true,properties});}
+    }
+    return structuredClone({remaining_targets:targets.size,claims:rows});
   }
 }

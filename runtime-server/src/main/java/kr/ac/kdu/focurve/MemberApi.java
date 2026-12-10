@@ -17,9 +17,38 @@ import static kr.ac.kdu.focurve.MemberIntervals.*;
 @Profile("member-runtime | local-integration")
 @RestController
 class MemberApi {
+ @org.springframework.beans.factory.annotation.Value("${focurve.browser-focus.basic-transition-commands.enabled:false}") boolean basicTransitionCommands;
+ @org.springframework.beans.factory.annotation.Autowired(required=false)
+ BrowserFocusTicketIssuer browserFocus;
+ @org.springframework.beans.factory.annotation.Autowired(required=false) SessionlessVisits sessionlessVisits;
+ @org.springframework.beans.factory.annotation.Autowired(required=false) BrowserSiteCatalogue browserSiteCatalogue;
+ @org.springframework.beans.factory.annotation.Autowired(required=false) BrowserScheduleAuthorizationApi browserSchedule;
  final MemberAuth a;final MemberExecution e;final TransactionTemplate tx;final TransactionTemplate itemTx;MemberApi(MemberAuth a,MemberExecution e,PlatformTransactionManager tm){this.a=a;this.e=e;tx=new TransactionTemplate(tm);itemTx=new TransactionTemplate(tm);itemTx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_NESTED);}
- @RequestMapping("/api/v1/**") ResponseEntity<?> handle(HttpServletRequest req,HttpServletResponse res,@RequestBody(required=false)String raw){try{String body=raw==null||raw.isBlank()?"{}":raw;check(body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=1048576,413,"TOO_LARGE");JsonNode b=a.json.readTree(body);check(b!=null&&b.isObject(),422,"VALIDATION_FAILED");String p=req.getRequestURI().substring(7),method=req.getMethod();ObjectNode result=tx.execute(t->route(req,res,p,method,b,body));if(result!=null&&result.has("_error"))return ResponseEntity.status(401).body(a.obj("error",Map.of("code",text(result,"_error"))));int status=p.equals("/extension-installations")&&method.equals("POST")||p.equals("/extension-link-requests")?201:method.equals("POST")&&(p.equals("/sessions")||p.matches("/sessions/[^/]+/end"))?202:200;return ResponseEntity.status(status).body(result);}catch(Failure f){MemberHttpAudit.rejected(req,"MEMBER_API",f.code);return ResponseEntity.status(f.status).body(a.obj("error",Map.of("code",f.code,"retryable",false),"request_id",id()));}catch(IllegalArgumentException f){MemberHttpAudit.rejected(req,"MEMBER_API","VALIDATION_REJECTED");return ResponseEntity.unprocessableEntity().body(a.obj("error",Map.of("code",f.getMessage()==null?"VALIDATION_FAILED":f.getMessage(),"retryable",false),"request_id",id()));}catch(Exception f){MemberHttpAudit.rejected(req,"MEMBER_API","TRANSACTION_REJECTED");System.err.println("MEMBER_TRANSACTION_REJECTED "+f.getClass().getSimpleName());return ResponseEntity.status(409).body(a.obj("error",Map.of("code","TRANSACTION_REJECTED","retryable",false),"request_id",id()));}}
+ @RequestMapping("/api/v1/**") ResponseEntity<?> handle(HttpServletRequest req,HttpServletResponse res,@RequestBody(required=false)String raw){try{String body=raw==null||raw.isBlank()?"{}":raw;check(body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=1048576,413,"TOO_LARGE");JsonNode b=a.json.readTree(body);check(b!=null&&b.isObject(),422,"VALIDATION_FAILED");String p=req.getRequestURI().substring(7),method=req.getMethod();ObjectNode result=tx.execute(t->route(req,res,p,method,b,body));if(result!=null&&result.has("_error"))return ResponseEntity.status(401).body(a.obj("error",Map.of("code",text(result,"_error"))));int status=p.equals("/extension-installations")&&method.equals("POST")||p.equals("/extension-link-requests")?201:method.equals("POST")&&(p.equals("/sessions")||p.matches("/sessions/[^/]+/(end|pause|resume)"))?202:200;return ResponseEntity.status(status).body(result);}catch(Failure f){MemberHttpAudit.rejected(req,"MEMBER_API",f.code);return ResponseEntity.status(f.status).body(a.obj("error",Map.of("code",f.code,"retryable",false),"request_id",id()));}catch(IllegalArgumentException f){MemberHttpAudit.rejected(req,"MEMBER_API","VALIDATION_REJECTED");return ResponseEntity.unprocessableEntity().body(a.obj("error",Map.of("code",f.getMessage()==null?"VALIDATION_FAILED":f.getMessage(),"retryable",false),"request_id",id()));}catch(Exception f){MemberHttpAudit.rejected(req,"MEMBER_API","TRANSACTION_REJECTED");System.err.println("MEMBER_TRANSACTION_REJECTED "+f.getClass().getSimpleName());return ResponseEntity.status(409).body(a.obj("error",Map.of("code","TRANSACTION_REJECTED","retryable",false),"request_id",id()));}}
+ private ObjectNode focusSessionView(ObjectNode session){return basicTransitionCommands?e.basicTransitionView(session):session;}
+ private void verifyScheduledDelivery(HttpServletRequest req, Identity principal, String sessionId, JsonNode report, boolean timerEnded) {
+  if(browserSchedule==null)return;
+  var row=a.one("""
+    SELECT s.source,o.scheduled_start_at,o.scheduled_end_at FROM focus_sessions s
+    LEFT JOIN schedule_occurrences o ON o.session_id=s.id
+    WHERE s.source_session_id=? AND s.user_id=? AND s.executor_id=?
+    """,sessionId,principal.user(),principal.executor());
+  if(row==null||!"SCHEDULE".equals(row.get("source")))return;
+  browserSchedule.verifyInstallation(req,principal);
+  check(row.get("scheduled_start_at")!=null&&row.get("scheduled_end_at")!=null,409,"RESPONSE_UNCONFIRMED");
+  if("APPLIED".equals(report.path("result").asText())){
+   var observed=Instant.ofEpochMilli(time(report,"observed_at"));
+   check(!observed.isBefore(Instant.parse(instant(row.get("scheduled_start_at"))))
+     &&observed.isBefore(Instant.parse(instant(row.get("scheduled_end_at")))),409,"RESPONSE_UNCONFIRMED");
+  }
+  if(timerEnded)check(!Instant.now().isBefore(Instant.parse(instant(row.get("scheduled_end_at")))),409,"RESPONSE_UNCONFIRMED");
+ }
  ObjectNode route(HttpServletRequest req,HttpServletResponse res,String p,String method,JsonNode b,String raw){
+  if(p.equals("/amvp/configs")||p.matches("/amvp/configs/[^/]+")){
+   a.identity(req,!method.equals("GET"));
+   AdditionalConfigApi.normalChannel(a);
+   throw new Failure(503,"UNSUPPORTED_CONTRACT");
+  }
   check(req.getQueryString()==null||req.getQueryString().isBlank(),422,"QUERY_NOT_IMPLEMENTED");
   if(a.preservedEndGrant!=null&&!a.preservedEndGrant.isBlank())return PreservedEndScope.route(a,e,req,p,method,b,raw);
   if(a.recoveryGrant!=null&&!a.recoveryGrant.isBlank()&&AuthRecoveryScope.route(method,req.getRequestURI())&&!p.equals("/auth/login"))SameOwnerRecovery.admit(a,p,b);
@@ -31,16 +60,73 @@ class MemberApi {
   if(p.matches("/extension-link-requests/[^/]+/(evidence|claim|approval)")&&method.equals("POST")){String[]parts=p.split("/");return a.linkAction(req,parts[2],parts[3],b);}
   if(p.equals("/extension-tokens")&&method.equals("POST"))return a.token(req,b);
   if(p.equals("/extension-tokens/refresh")&&method.equals("POST"))return a.refresh(b);
-  Identity i=a.identity(req,!method.equals("GET"));
+  boolean cleanupRead=method.equals("GET")&&(p.matches("/executors/[^/]+/commands")||p.matches("/sessions/[0-9a-fA-F-]{36}"));
+  boolean cleanupWrite=method.equals("POST")&&p.matches("/executors/[^/]+/(reports|reconcile)");
+  Identity i=cleanupRead||cleanupWrite?a.cleanupIdentity(req,cleanupWrite):a.identity(req,!method.equals("GET"));
   if(p.equals("/auth/me")&&method.equals("GET")){var user=a.one("SELECT display_name,email,email_verified FROM users WHERE id=?",i.user());return a.obj("user_id",Long.toString(i.user()),"display_name",user.get("display_name"),"email",user.get("email"),"email_verified",user.get("email_verified"),"providers",List.of("EMAIL"));}
-  if(p.equals("/capabilities")&&method.equals("GET"))return a.obj("items",List.of(Map.of("feature_code","MEMBER_A1_CONFIRMED_1","status","SUPPORTED","limits",Map.of("pause_resume",false,"documents",5))));
-  if(p.equals("/sessions")&&method.equals("POST"))return e.start(i,b,Objects.toString(req.getHeader("Idempotency-Key"),""));
-  if(p.equals("/sessions/current")&&method.equals("GET")){var row=i.executor()==null?a.one("SELECT source_session_id FROM focus_sessions WHERE user_id=? AND execution_status NOT IN ('ENDED','START_FAILED') ORDER BY id DESC LIMIT 1",i.user()):a.one("SELECT source_session_id FROM focus_sessions WHERE user_id=? AND executor_id=? AND execution_status NOT IN ('ENDED','START_FAILED') ORDER BY id DESC LIMIT 1",i.user(),i.executor());return row==null?null:e.session(row.get("source_session_id").toString(),i);}
+  if(p.equals("/capabilities")&&method.equals("GET"))return a.obj("items",List.of(
+   Map.of("feature_code","MEMBER_A1_CONFIRMED_1","status","SUPPORTED","limits",Map.of("pause_resume",false,"documents",5)),
+   Map.of("feature_code","BROWSER_FOCUS_POPUP_ONCE","status",browserFocus==null?"DISABLED":"SUPPORTED","limits",Map.of("mixed_site_policies",browserFocus!=null&&browserFocus.mixedSites)),
+   Map.of("feature_code","BROWSER_SESSIONLESS_VISITS","status",sessionlessVisits==null?"DISABLED":"SUPPORTED","limits",Map.of("running_always",sessionlessVisits!=null&&sessionlessVisits.mixed!=null)),
+   Map.of("feature_code","BROWSER_SITE_POLICY_CATALOGUE","status",browserSiteCatalogue==null?"DISABLED":"SUPPORTED","limits",Map.of())));
+  if(method.equals("POST") && p.matches("/executors/[^/]+/site-policy/catalogue")){
+   check(browserSiteCatalogue!=null,409,"SITE_CATALOGUE_UNAVAILABLE");
+   return browserSiteCatalogue.current(req,i,p.split("/")[2],b);
+  }
+  if(method.equals("POST") && p.matches("/executors/[^/]+/sessionless-visits(?:/scope)?")){
+   check(sessionlessVisits!=null,409,"SESSIONLESS_VISITS_UNAVAILABLE");
+   String executor=p.split("/")[2];
+   return p.endsWith("/scope")?sessionlessVisits.scope(req,i,executor,b):sessionlessVisits.ingest(req,i,executor,b);
+  }
+  if(p.equals("/sessions")&&method.equals("POST")){
+   String key=Objects.toString(req.getHeader("Idempotency-Key"),"");
+   String browserMode=req.getHeader("X-Focurve-Focus-Mode");
+   if(browserMode==null)return e.start(i,b,key);
+   check(browserFocus!=null,409,"BROWSER_FOCUS_UNAVAILABLE");
+   return browserFocus.start(req,i,b,key,browserMode);
+  }
+  if(method.equals("POST") && p.matches("/executors/[^/]+/commands/[^/]+/browser-focus-ticket/(claim|consume|readback)")){
+   check(browserFocus!=null,409,"BROWSER_FOCUS_UNAVAILABLE");
+   String[] parts=p.split("/");
+   return browserFocus.ticket(req,i,parts[2],parts[4],parts[6],b);
+  }
+  if(p.equals("/sessions/current")&&method.equals("GET")){if(browserFocus!=null)browserFocus.expireUnusedStart(i);var row=i.executor()==null?a.one("SELECT source_session_id FROM focus_sessions WHERE user_id=? AND execution_status NOT IN ('ENDED','START_FAILED','RELEASE_UNVERIFIED') ORDER BY id DESC LIMIT 1",i.user()):a.one("SELECT source_session_id FROM focus_sessions WHERE user_id=? AND executor_id=? AND execution_status NOT IN ('ENDED','START_FAILED','RELEASE_UNVERIFIED') ORDER BY id DESC LIMIT 1",i.user(),i.executor());return row==null?null:focusSessionView(e.session(row.get("source_session_id").toString(),i));}
   if(p.matches("/sessions/[^/]+/end")&&method.equals("POST"))return e.end(i,p.split("/")[2],b,Objects.toString(req.getHeader("Idempotency-Key"),""));
-  if(p.matches("/sessions/[^/]+/(pause|resume)"))throw new Failure(422,"FEATURE_NOT_IMPLEMENTED");
+  if(p.matches("/sessions/[^/]+/(pause|resume)")){
+   check(basicTransitionCommands,422,"FEATURE_NOT_IMPLEMENTED");
+   check(method.equals("POST"),405,"VALIDATION_FAILED");
+   String[] parts=p.split("/");
+   return e.issueBasicFocusTransition(i,parts[2],parts[3].toUpperCase(Locale.ROOT),b,Objects.toString(req.getHeader("Idempotency-Key"),""));
+  }
+  if(method.equals("POST")&&p.matches("/executors/[^/]+/basic-focus-transition-reports")){
+   check(basicTransitionCommands,422,"FEATURE_NOT_IMPLEMENTED");
+   return e.confirmBasicFocusTransition(i,p.split("/")[2],b,raw);
+  }
+  if(method.equals("GET")&&p.matches("/executors/[^/]+/basic-focus-transitions")){
+   check(basicTransitionCommands,422,"FEATURE_NOT_IMPLEMENTED");
+   return e.basicFocusTransitions(i,p.split("/")[2]);
+  }
   if(p.matches("/sessions/[^/]+/policy")&&method.equals("GET")){var s=e.session(p.split("/")[2],i);return e.parse(a.one("SELECT payload FROM policy_snapshots WHERE id=? AND user_id=?",text(s,"policy_snapshot_id"),i.user()).get("payload"));}
-  if(p.matches("/sessions/[^/]+")&&method.equals("GET"))return e.session(p.split("/")[2],i);
-  if(p.matches("/executors/[^/]+/(commands|reports|reconcile)")){check(i.executor()!=null,401,"EXTENSION_AUTH_REQUIRED");String[]parts=p.split("/");if(parts[3].equals("commands")&&method.equals("GET"))return e.commands(i,parts[2]);if(parts[3].equals("reports")&&method.equals("POST"))return e.report(i,parts[2],b,raw);if(parts[3].equals("reconcile")&&method.equals("POST"))return e.reconcile(i,parts[2],b);}
+  if(p.matches("/sessions/[^/]+")&&method.equals("GET")){
+   String sessionId=p.split("/")[2];
+   e.assertRetiredSessionRead(i,sessionId);
+   return focusSessionView(e.session(sessionId,i));
+  }
+  if(p.matches("/executors/[^/]+/(commands|reports|reconcile)")){
+   check(i.executor()!=null,401,"EXTENSION_AUTH_REQUIRED");
+   String[] parts=p.split("/");
+   if(parts[3].equals("commands")&&method.equals("GET"))return e.commands(i,parts[2]);
+   if(method.equals("POST")&&parts[3].equals("reports")){
+    verifyScheduledDelivery(req,i,b.path("session_id").asText(),b,false);
+    return e.report(i,parts[2],b,raw);
+   }
+   if(method.equals("POST")&&parts[3].equals("reconcile")){
+    var action=b.path("local_actions").path(0);
+    verifyScheduledDelivery(req,i,b.path("journal_summary").path("session_id").asText(),action.path("report"),
+      "EXPIRED".equals(action.path("reason").asText()));
+    return e.reconcile(i,parts[2],b);
+   }
+  }
   if(p.equals("/events/batch")&&method.equals("POST"))return events(i,b);
   if(p.equals("/events/status")&&method.equals("POST")){check(b.path("event_ids").isArray()&&b.path("event_ids").size()<=100,422,"VALIDATION_FAILED");ArrayNode items=a.json.createArrayNode();for(var id:b.path("event_ids")){var row=a.one("SELECT status FROM event_receipts WHERE event_id=? AND owner_user_id=? AND executor_id=?",id.asText(),i.user(),i.executor());items.add(a.obj("event_id",id.asText(),"status",row==null?"NOT_RECEIVED":row.get("status")));}return a.obj("items",items);}
   if(p.equals("/sessions")&&method.equals("GET")){ArrayNode rows=a.json.createArrayNode();for(var row:a.db.queryForList("SELECT body FROM focus_sessions WHERE user_id=? ORDER BY id DESC LIMIT 100",i.user())){JsonNode s=e.parse(row.get("body"));if(i.executor()==null||text(s,"executor_id").equals(i.executor()))rows.add(s);}return a.obj("items",rows,"next_cursor",null,"has_more",false);}

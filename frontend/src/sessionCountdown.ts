@@ -1,6 +1,6 @@
 // Display estimate only. Never persists time or changes execution status.
 export type CountdownSession={session_id:string;execution_status:string;duration_minutes:number;active_duration_ms:number;planned_end_at?:string|null;remaining_ms?:number;version?:number|string};
-export type CountdownAnchor={id:string;status:string;remaining:number;mono:number;received:number;version?:number|string};
+export type CountdownAnchor={id:string;status:string;remaining:number;mono:number;wall:number;received:number;version?:number|string};
 export const MAX_ESTIMATE_MS=15000;
 export function remainingAt(a:CountdownAnchor,mono:number){return Math.max(0,a.remaining-(a.status==='RUNNING'?Math.min(MAX_ESTIMATE_MS,Math.max(0,mono-a.mono)):0));}
 export function receiveCountdown(previous:CountdownAnchor|null,s:CountdownSession,mono:number,wall:number):CountdownAnchor{
@@ -13,5 +13,5 @@ export function receiveCountdown(previous:CountdownAnchor|null,s:CountdownSessio
   // not rewind it when the same session resumes. This grants no run authority.
   remaining=Math.min(remaining,remainingAt(previous,mono));
  }
- return {id:s.session_id,status:s.execution_status,remaining,mono,received:mono,version:s.version};
+ return {id:s.session_id,status:s.execution_status,remaining,mono,wall,received:mono,version:s.version};
 }

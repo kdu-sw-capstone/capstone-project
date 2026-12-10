@@ -795,6 +795,11 @@
                     "NORMAL",
                     "RECOVERY_DIAGNOSTIC"
                   ]
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -854,6 +859,17 @@
                   "minLength": 1,
                   "maxLength": 36,
                   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "retained_effect_ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -922,6 +938,11 @@
                   "minLength": 1,
                   "maxLength": 36,
                   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -975,6 +996,7 @@
         "result_state": {
           "enum": [
             "ADAPTER_READY",
+            "SCAN_PENDING",
             "COVERED",
             "NOT_APPLICABLE",
             "OBSERVING",
@@ -1182,6 +1204,31 @@
           "minLength": 1,
           "maxLength": 36,
           "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "ledger_discovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": "R18_LEDGER_DISCOVERY_1"
+            },
+            "capacity_ref": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "contract",
+            "capacity_ref"
+          ]
+        },
+        "retained_effect_contract": {
+          "const": "NR_RETAINED_EFFECT_1"
+        },
+        "replay_contract": {
+          "const": "SEQ_FENCED_REPLAY_1"
         }
       },
       "required": [
@@ -1406,6 +1453,34 @@
                           "items": {
                             "$ref": "#/$defs/ledger_entry"
                           }
+                        },
+                        "segmented_contract": {
+                          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+                        },
+                        "previous_head": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$",
+                              "minLength": 64,
+                              "maxLength": 64
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "next_head": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "minLength": 64,
+                          "maxLength": 64
+                        },
+                        "selection_hash": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "minLength": 64,
+                          "maxLength": 64
                         }
                       },
                       "required": [
@@ -1657,6 +1732,11 @@
                     "plan_version",
                     "deadline_at"
                   ]
+                },
+                "write_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -1714,6 +1794,7 @@
           "enum": [
             "UNCONFIRMED",
             "ADAPTER_READY",
+            "SCAN_PENDING",
             "COVERED",
             "NOT_APPLICABLE",
             "OBSERVING",
@@ -1771,6 +1852,18 @@
               "type": "null"
             }
           ]
+        },
+        "segmented_ledger": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "retained_effect_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "replay_window": {
+          "$ref": "#/$defs/replay_window"
         }
       },
       "required": [
@@ -2596,6 +2689,24 @@
                   "type": "null"
                 }
               ]
+            },
+            "interval_index": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "contract": {
+                  "const": "BOUNDED_INTERVAL_INDEX_1"
+                },
+                "total_count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "contract",
+                "total_count"
+              ]
             }
           },
           "required": [
@@ -2937,6 +3048,15 @@
                   "phase"
                 ]
               }
+            },
+            "pending_query_bindings": {
+              "type": "array",
+              "maxItems": 5,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              }
             }
           },
           "required": [
@@ -3161,6 +3281,141 @@
         },
         "native_resolution_proof": {
           "$ref": "#/$defs/native_resolution_proof"
+        },
+        "segmented_ledger": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "retained_effect_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "retained_effect_pending": {
+          "type": "boolean"
+        },
+        "retained_effect": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "record_kind": {
+              "const": "NR_RETAINED_EFFECT_1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "binding_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "scope_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "proof_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "revalidation_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "boot": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "profile": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "fence_epoch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "native_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "sender_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "transition_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "phase": {
+              "enum": [
+                "ISSUED",
+                "CONFIRMED",
+                "FAILED"
+              ]
+            },
+            "apply_operation_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "policy_deadline_at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "key",
+            "record_kind",
+            "id",
+            "binding_id",
+            "scope_sha256",
+            "proof_version",
+            "revalidation_version",
+            "boot",
+            "profile",
+            "generation",
+            "fence_epoch",
+            "native_hash",
+            "sender_hash",
+            "transition_id",
+            "phase",
+            "apply_operation_id"
+          ]
+        },
+        "replay_window": {
+          "$ref": "#/$defs/replay_window"
         }
       },
       "required": [
@@ -3267,6 +3522,14 @@
               "type": "null"
             }
           ]
+        },
+        "operation_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "reply_pending": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -3355,6 +3618,48 @@
               "type": "null"
             }
           ]
+        },
+        "segmented_plan_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+            },
+            "record_key": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1023
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "selection_hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "contract",
+            "record_key",
+            "seq",
+            "head",
+            "selection_hash"
+          ]
+        },
+        "write_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
         }
       },
       "required": [
@@ -3656,6 +3961,9 @@
                 },
                 {
                   "$ref": "#/$defs/receipt_view"
+                },
+                {
+                  "$ref": "#/$defs/segmented_ledger_view"
                 }
               ]
             }
@@ -3893,6 +4201,296 @@
             }
           }
         }
+      ]
+    },
+    "segmented_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "transactions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "entries",
+        "transactions",
+        "bytes"
+      ]
+    },
+    "segmented_header": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "budget": {
+          "$ref": "#/$defs/segmented_budget"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "head": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selection_hash": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "contract",
+        "budget",
+        "seq",
+        "entries",
+        "bytes",
+        "head",
+        "selection_hash"
+      ]
+    },
+    "segmented_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "record_kind": {
+          "const": "R11_SEGMENTED_PLAN_RECORD"
+        },
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ledger_entry"
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "delta": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ledger_entry"
+          }
+        },
+        "ack_write_id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        },
+        "ack_fingerprint": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "ack_record_version": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        }
+      },
+      "required": [
+        "key",
+        "record_kind",
+        "contract",
+        "scope",
+        "operation_id",
+        "seq",
+        "previous",
+        "current",
+        "digest",
+        "delta",
+        "ack_write_id",
+        "ack_fingerprint",
+        "ack_record_version"
+      ]
+    },
+    "segmented_ledger_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "const": "SEGMENTED_LEDGER"
+        },
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "header": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "segments": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "seq": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1023
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "minLength": 64,
+                "maxLength": 64
+              },
+              "entries": {
+                "type": "array",
+                "maxItems": 512,
+                "items": {
+                  "$ref": "#/$defs/ledger_entry"
+                }
+              }
+            },
+            "required": [
+              "seq",
+              "digest",
+              "entries"
+            ]
+          }
+        },
+        "binding_resolution": {
+          "enum": [
+            "NONE",
+            "RELEASE_VERIFIED",
+            "GONE_NATIVE"
+          ]
+        },
+        "authority_granted": {
+          "const": false
+        },
+        "release_confirmed": {
+          "const": false
+        }
+      },
+      "required": [
+        "view",
+        "contract",
+        "header",
+        "segments",
+        "binding_resolution",
+        "authority_granted",
+        "release_confirmed"
+      ]
+    },
+    "replay_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "SEQ_FENCED_REPLAY_1"
+        },
+        "next_operation_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "operation_floor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "next_write_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "write_floor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "contract",
+        "next_operation_sequence",
+        "operation_floor",
+        "next_write_sequence",
+        "write_floor"
       ]
     }
   }

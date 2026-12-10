@@ -1,4 +1,19 @@
 const GuestSession = (() => {
+ const sessionWriter=globalThis.FocurveBrowserDnrCoverage?.bind('guest-session');
+ async function writeRules(state,request) {
+  if(!sessionWriter)return chrome.declarativeNetRequest.updateSessionRules(request);
+  return sessionWriter(request,async send=>{
+   const actual=await chrome.declarativeNetRequest.getSessionRules();
+   if((request.addRules??[]).some(r=>actual.some(x=>x.id===r.id)))throw Error('RULE_OWNERSHIP_CONFLICT');
+   for(const rule of state.journal.rules)if((request.removeRuleIds??[]).includes(rule.id)&&actual.some(x=>x.id===rule.id&&stable(x)!==stable(rule)))throw Error('RULE_OWNERSHIP_CONFLICT');
+   if(request.addRules?.length){
+    const owner=await LocalStore.guestContext(),live=await SessionDB.load();
+    if(owner.owner_key!==state.session.owner_key||owner.installation_id!==state.session.executor_id||live?.session.session_id!==state.session.session_id||stable(live.journal)!==stable(state.journal)||live.journal.desired!=='APPLIED')throw Error('STALE_APPLY');
+    checkApplyDeadline(live);
+   }
+   return send();
+  });
+ }
  const terminal=new Set(['ENDED','INTERRUPTED','START_FAILED']);
  const alarmName='focurve-guest-session';
  let queue=Promise.resolve();let workerRecovered=false;
@@ -26,7 +41,7 @@ const GuestSession = (() => {
   // ID 충돌 시 다른 기능의 규칙을 임의로 지우지 않습니다.
   for(const rule of state.journal.rules){const found=actual.find(r=>r.id===rule.id);if(found&&stable(found)!==stable(rule))throw new Error('RULE_OWNERSHIP_CONFLICT');}
   const ids=state.journal.rules.map(r=>r.id);
-  if(ids.length)await chrome.declarativeNetRequest.updateSessionRules({removeRuleIds:ids});
+  if(ids.length)await writeRules(state,{removeRuleIds:ids});
   const after=await chrome.declarativeNetRequest.getSessionRules();if(after.some(r=>ids.includes(r.id)))throw new Error('RELEASE_UNCONFIRMED');
  }
  function event(state,type){return {owner_key:state.session.owner_key,event_id:crypto.randomUUID(),session_id:state.session.session_id,ack:false,payload:{schema_version:'1.1',event_id:null,executor_id:state.session.executor_id,session_id:state.session.session_id,policy_snapshot_id:state.session.snapshot.policy_snapshot_id,event_type:type,occurred_at:now(),local_seq:(state.session.last_local_seq??(state.session.started_at?1:0))+1,payload:{}}};}
@@ -136,7 +151,7 @@ const GuestSession = (() => {
    await chrome.alarms.create(alarmName,{when:Date.now()+30000});
    for(const rule of rules){const check=await chrome.declarativeNetRequest.isRegexSupported({regex:rule.condition.regexFilter,isCaseSensitive:false});if(!check.isSupported)throw new Error('RULE_UNSUPPORTED');}
    checkApplyDeadline(state);
-   if(rules.length)await chrome.declarativeNetRequest.updateSessionRules({addRules:rules});
+   if(rules.length)await writeRules(state,{addRules:rules});
    return await completeStart(state);
   }catch(error){state.session.last_error_code=error.message;try{await finish(state,'START_FAILED','APPLY_FAILED');}catch{throw new Error('RELEASE_UNCONFIRMED');}throw error;}
  }

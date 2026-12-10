@@ -797,6 +797,11 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                     "NORMAL",
                     "RECOVERY_DIAGNOSTIC"
                   ]
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -856,6 +861,17 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                   "minLength": 1,
                   "maxLength": 36,
                   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "retained_effect_ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -924,6 +940,11 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                   "minLength": 1,
                   "maxLength": 36,
                   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -977,6 +998,7 @@ modules["a1/contract.mjs"]=(()=>{const schema={
         "result_state": {
           "enum": [
             "ADAPTER_READY",
+            "SCAN_PENDING",
             "COVERED",
             "NOT_APPLICABLE",
             "OBSERVING",
@@ -1184,6 +1206,31 @@ modules["a1/contract.mjs"]=(()=>{const schema={
           "minLength": 1,
           "maxLength": 36,
           "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "ledger_discovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": "R18_LEDGER_DISCOVERY_1"
+            },
+            "capacity_ref": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "contract",
+            "capacity_ref"
+          ]
+        },
+        "retained_effect_contract": {
+          "const": "NR_RETAINED_EFFECT_1"
+        },
+        "replay_contract": {
+          "const": "SEQ_FENCED_REPLAY_1"
         }
       },
       "required": [
@@ -1408,6 +1455,34 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                           "items": {
                             "$ref": "#/$defs/ledger_entry"
                           }
+                        },
+                        "segmented_contract": {
+                          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+                        },
+                        "previous_head": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$",
+                              "minLength": 64,
+                              "maxLength": 64
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "next_head": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "minLength": 64,
+                          "maxLength": 64
+                        },
+                        "selection_hash": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "minLength": 64,
+                          "maxLength": 64
                         }
                       },
                       "required": [
@@ -1659,6 +1734,11 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                     "plan_version",
                     "deadline_at"
                   ]
+                },
+                "write_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -1716,6 +1796,7 @@ modules["a1/contract.mjs"]=(()=>{const schema={
           "enum": [
             "UNCONFIRMED",
             "ADAPTER_READY",
+            "SCAN_PENDING",
             "COVERED",
             "NOT_APPLICABLE",
             "OBSERVING",
@@ -1773,6 +1854,18 @@ modules["a1/contract.mjs"]=(()=>{const schema={
               "type": "null"
             }
           ]
+        },
+        "segmented_ledger": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "retained_effect_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "replay_window": {
+          "$ref": "#/$defs/replay_window"
         }
       },
       "required": [
@@ -2598,6 +2691,24 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                   "type": "null"
                 }
               ]
+            },
+            "interval_index": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "contract": {
+                  "const": "BOUNDED_INTERVAL_INDEX_1"
+                },
+                "total_count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "contract",
+                "total_count"
+              ]
             }
           },
           "required": [
@@ -2939,6 +3050,15 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                   "phase"
                 ]
               }
+            },
+            "pending_query_bindings": {
+              "type": "array",
+              "maxItems": 5,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              }
             }
           },
           "required": [
@@ -3163,6 +3283,141 @@ modules["a1/contract.mjs"]=(()=>{const schema={
         },
         "native_resolution_proof": {
           "$ref": "#/$defs/native_resolution_proof"
+        },
+        "segmented_ledger": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "retained_effect_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "retained_effect_pending": {
+          "type": "boolean"
+        },
+        "retained_effect": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "record_kind": {
+              "const": "NR_RETAINED_EFFECT_1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "binding_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "scope_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "proof_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "revalidation_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "boot": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "profile": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "fence_epoch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "native_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "sender_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "transition_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "phase": {
+              "enum": [
+                "ISSUED",
+                "CONFIRMED",
+                "FAILED"
+              ]
+            },
+            "apply_operation_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "policy_deadline_at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "key",
+            "record_kind",
+            "id",
+            "binding_id",
+            "scope_sha256",
+            "proof_version",
+            "revalidation_version",
+            "boot",
+            "profile",
+            "generation",
+            "fence_epoch",
+            "native_hash",
+            "sender_hash",
+            "transition_id",
+            "phase",
+            "apply_operation_id"
+          ]
+        },
+        "replay_window": {
+          "$ref": "#/$defs/replay_window"
         }
       },
       "required": [
@@ -3269,6 +3524,14 @@ modules["a1/contract.mjs"]=(()=>{const schema={
               "type": "null"
             }
           ]
+        },
+        "operation_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "reply_pending": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -3357,6 +3620,48 @@ modules["a1/contract.mjs"]=(()=>{const schema={
               "type": "null"
             }
           ]
+        },
+        "segmented_plan_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+            },
+            "record_key": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1023
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "selection_hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "contract",
+            "record_key",
+            "seq",
+            "head",
+            "selection_hash"
+          ]
+        },
+        "write_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
         }
       },
       "required": [
@@ -3658,6 +3963,9 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                 },
                 {
                   "$ref": "#/$defs/receipt_view"
+                },
+                {
+                  "$ref": "#/$defs/segmented_ledger_view"
                 }
               ]
             }
@@ -3896,6 +4204,296 @@ modules["a1/contract.mjs"]=(()=>{const schema={
           }
         }
       ]
+    },
+    "segmented_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "transactions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "entries",
+        "transactions",
+        "bytes"
+      ]
+    },
+    "segmented_header": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "budget": {
+          "$ref": "#/$defs/segmented_budget"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "head": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selection_hash": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "contract",
+        "budget",
+        "seq",
+        "entries",
+        "bytes",
+        "head",
+        "selection_hash"
+      ]
+    },
+    "segmented_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "record_kind": {
+          "const": "R11_SEGMENTED_PLAN_RECORD"
+        },
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ledger_entry"
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "delta": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ledger_entry"
+          }
+        },
+        "ack_write_id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        },
+        "ack_fingerprint": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "ack_record_version": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        }
+      },
+      "required": [
+        "key",
+        "record_kind",
+        "contract",
+        "scope",
+        "operation_id",
+        "seq",
+        "previous",
+        "current",
+        "digest",
+        "delta",
+        "ack_write_id",
+        "ack_fingerprint",
+        "ack_record_version"
+      ]
+    },
+    "segmented_ledger_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "const": "SEGMENTED_LEDGER"
+        },
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "header": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "segments": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "seq": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1023
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "minLength": 64,
+                "maxLength": 64
+              },
+              "entries": {
+                "type": "array",
+                "maxItems": 512,
+                "items": {
+                  "$ref": "#/$defs/ledger_entry"
+                }
+              }
+            },
+            "required": [
+              "seq",
+              "digest",
+              "entries"
+            ]
+          }
+        },
+        "binding_resolution": {
+          "enum": [
+            "NONE",
+            "RELEASE_VERIFIED",
+            "GONE_NATIVE"
+          ]
+        },
+        "authority_granted": {
+          "const": false
+        },
+        "release_confirmed": {
+          "const": false
+        }
+      },
+      "required": [
+        "view",
+        "contract",
+        "header",
+        "segments",
+        "binding_resolution",
+        "authority_granted",
+        "release_confirmed"
+      ]
+    },
+    "replay_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "SEQ_FENCED_REPLAY_1"
+        },
+        "next_operation_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "operation_floor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "next_write_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "write_floor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "contract",
+        "next_operation_sequence",
+        "operation_floor",
+        "next_write_sequence",
+        "write_floor"
+      ]
     }
   }
 }
@@ -3903,7 +4501,8 @@ modules["a1/contract.mjs"]=(()=>{const schema={
 const VERSION='d06-guest-a1-candidate-2';
 const canonical=v=>JSON.stringify(Array.isArray(v)?v.map(x=>JSON.parse(canonical(x))):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,JSON.parse(canonical(v[k]))])):v);
 const utc=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(Date.parse(v)).toISOString().slice(0,19)===v.slice(0,19);
-function valid(value,definition){
+function valid(value,definition){return validate(value,definition);}
+function validate(value,definition,selectedSchema){
  if(definition==='aggregate'){if(value?.document_transition_contract==='ND01_1'&&value.native_transition_contract!=='NR01_1')return false;if(value?.native_transition?.transition_kind&&(value.document_transition_contract!=='ND01_1'||!value.native_transition.document_set))return false;if(value?.native_transition?.document_set&&!value.native_transition.transition_kind)return false;const d=value?.effect_transition;if(value?.dom_transition_contract==='DP01_1'&&value.native_transition_contract!=='NR01_1')return false;if(value?.session_status==='EFFECT_VERIFYING'&&(value.dom_transition_contract!=='DP01_1'||!d||!['VERIFYING','READY'].includes(d.phase)))return false;if(d&&(value.dom_transition_contract!=='DP01_1'||d.deadline_at<=d.started_at||d.deadline_at-d.started_at>3000||new TextEncoder().encode(JSON.stringify(d)).length>8192))return false;const n=value?.native_transition;if(value?.session_status==='NATIVE_VERIFYING'&&(!n||value.native_transition_contract!=='NR01_1'||['CONFIRMED','FAILED'].includes(n.phase)))return false;if(n&&(value.native_transition_contract!=='NR01_1'||new TextEncoder().encode(JSON.stringify(n)).length>8192||n.deadline_at<=n.started_at||n.deadline_at-n.started_at>5000))return false;}
 
  const match=(v,s)=>{
@@ -3934,7 +4533,7 @@ function valid(value,definition){
   }
   return true;
  };
- return !!(!definition||schema.$defs[definition])&&match(value,definition?schema.$defs[definition]:schema);
+ return !!(!definition||schema.$defs[definition])&&match(value,selectedSchema??(definition?schema.$defs[definition]:schema));
 }
 const same=(a,b)=>canonical(a)===canonical(b);
 async function digest(v){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(v))))).map(x=>x.toString(16).padStart(2,'0')).join('');}
@@ -3973,7 +4572,77 @@ function trialReservations(bindings,profile=null){
 function effectConfirmed(e){return valid(e,'effect')&&e.route_kind==='SHORTS'&&e.viewer_count>0&&e.media_count>0&&e.hidden_viewer_count===e.viewer_count&&e.inert_viewer_count===e.viewer_count&&e.paused_media_count===e.media_count&&e.observer_ready&&e.scan_completed_without_error&&e.error_count===0;}
 function releaseConfirmed(e){return valid(e,'release_evidence')&&e.observer_stopped&&e.timers_cleared&&e.listeners_removed&&e.notice_removed&&e.owned_changes_restored&&e.remaining_owned_changes===0&&e.error_count===0;}
 function workerSender(s,runtime){return !!s&&s.id===runtime.id&&s.url===runtime.getURL('background/service-worker.js')&&s.origin===runtime.getURL('').replace(/\/$/,'')&&!Object.hasOwn(s,'tab');}
-;return {VERSION,canonical,valid,same,digest,fail,preflight,makeGuestSnapshot,makeTrialSnapshot,ref,B5_PROFILE,trialReservations,effectConfirmed,releaseConfirmed,workerSender};})();
+
+function bootstrapRejectedFields(value){const spec=schema.$defs.bootstrap;if(value===null||typeof value!=="object"||Array.isArray(value))return ["$object"];const fields=Object.keys(spec.properties).filter(k=>spec.required.includes(k)&&!Object.hasOwn(value,k)||Object.hasOwn(value,k)&&!validate(value[k],null,spec.properties[k]));if(Object.keys(value).some(k=>!Object.hasOwn(spec.properties,k)))fields.push("$extra");return fields.slice(0,12);}
+const bootstrapSchemaIdentity=()=>digest(schema);
+;return {VERSION,canonical,valid,same,digest,fail,preflight,makeGuestSnapshot,makeTrialSnapshot,ref,B5_PROFILE,trialReservations,effectConfirmed,releaseConfirmed,workerSender,bootstrapRejectedFields,bootstrapSchemaIdentity};})();
+modules["a1/replay-history.mjs"]=(()=>{const {digest,fail,valid,same}=modules["a1/contract.mjs"];
+const REPLAY='SEQ_FENCED_REPLAY_1';
+const text36=v=>typeof v==='string'&&v.length>0&&v.length<=36,positive=v=>Number.isSafeInteger(v)&&v>0;
+function proofShape(p){
+ const g=p.grant;if(!g||!['OPEN','CONFIRMED'].includes(g.phase))return false;
+ const ids=['binding_id','grant_id','token','operation_id','plan_write_id','fence','proof_version'],hashes=['plan_hash','operation_fingerprint','scope_hash','credential_hash','native_hash'],counts=['generation','plan_version'];
+ if(Object.keys(g).length!==ids.length+hashes.length+counts.length+1||!ids.every(k=>text36(g[k]))||!hashes.every(k=>typeof g[k]==='string'&&/^[a-f0-9]{64}$/.test(g[k]))||!counts.every(k=>positive(g[k])))return false;
+ if(!text36(p.transition_id))return false;
+ if(p.phase==='OPEN')return positive(p.anchor_generation)&&positive(p.started_at)&&positive(p.deadline_at)&&p.deadline_at>p.started_at&&p.deadline_at-p.started_at<=3000&&text36(p.boot)&&text36(p.profile)&&(p.base_ledger===null||Array.isArray(p.base_ledger)&&p.base_ledger.every(x=>valid(x,'ledger_entry')))&&Array.isArray(p.delta)&&p.delta.every(x=>valid(x,'ledger_entry'));
+ const effect=valid(p.effect,'effect'),coverage=valid(p.coverage,'coverage');
+ return p.phase==='CONFIRMED'&&positive(p.confirmed_at)&&(effect||p.effect===null)&&(coverage||p.coverage===null)&&(effect||coverage);
+}
+function initializeReplay(binding,enabled){if(enabled)binding.replay_window={contract:REPLAY,next_operation_sequence:1,operation_floor:0,next_write_sequence:1,write_floor:0};return binding;}
+async function sequenceId(scope,kind,sequence){
+ if(!Number.isSafeInteger(sequence)||sequence<1||!['OPERATION','WRITE'].includes(kind))fail('INVALID_SCHEMA');
+ const chars=(await digest({contract:REPLAY,scope,kind,sequence})).slice(0,32).split('');chars[12]='8';chars[16]='a';const h=chars.join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+function admitOperationSequence(binding,message,expectedId){
+ const r=binding.replay_window,p=message.payload;if(!r){if(p.operation_sequence!==undefined)fail('INVALID_SCHEMA');return;}
+ if(p.operation==='RELEASE')return;
+ if(p.operation_id!==expectedId||!Number.isSafeInteger(p.operation_sequence))fail('OPERATION_CONFLICT');
+ if(p.operation_sequence<=r.operation_floor)fail('OPERATION_RESULT_EVICTED');
+ if(p.operation_sequence!==r.next_operation_sequence)fail('OPERATION_CONFLICT');
+ if(r.next_operation_sequence===Number.MAX_SAFE_INTEGER)fail('STORE_CAPACITY');r.next_operation_sequence++;
+}
+function admitWriteSequence(binding,payload,cleanup,expectedId){
+ const r=binding.replay_window;if(!r){if(payload.write_sequence!==undefined)fail('INVALID_SCHEMA');return;}
+ if(cleanup)return;
+ if(payload.write_id!==expectedId||!Number.isSafeInteger(payload.write_sequence))fail('STORE_WRITE_CONFLICT');
+ if(payload.write_sequence<=r.write_floor)fail('STORE_RESULT_EVICTED');
+ if(payload.write_sequence!==r.next_write_sequence)fail('STORE_WRITE_CONFLICT');
+ if(r.next_write_sequence===Number.MAX_SAFE_INTEGER)fail('STORE_CAPACITY');r.next_write_sequence++;
+}
+// Reclaim only completed sequence-fenced normal history. Retired IDs are
+// rejected by their monotonic floor, before any new operation/write admission.
+// Restoration baselines, their ACK records, current actors and cleanup remain.
+function compactReplay(rows,binding,aggregate,tx,{liveWrites=[],extraOperation=null}={}){
+ const r=binding.replay_window;if(!r)return;
+ const b=binding.scope.binding_id,md=tx.objectStore('metadata'),all=extraOperation?[...rows,extraOperation]:rows;
+ const ops=all.filter(x=>x.record_kind==='A1_OPERATION'&&x.binding_id===b),receipts=rows.filter(x=>x.record_kind==='A1_WRITE_RECEIPT'&&x.binding_id===b);
+ // Validate the complete retirement snapshot before issuing any delete or
+ // advancing floors. Damaged evidence is an obligation, never GC material.
+ if(!valid(r,'replay_window'))fail('INVALID_A1_RECORD');
+ for(const op of ops){const p=op.command?.payload;if(!valid(op,'operation')||op.key!=='a1:operation:'+b+':'+op.operation_id||!same(p.scope,binding.scope)||op.scope_epoch!==binding.scope.scope_epoch||p.operation_id!==op.operation_id||p.command_revision!==op.command_revision||op.cleanup_slot!==(p.operation==='RELEASE')||(!op.cleanup_slot&&(!positive(op.operation_sequence)||op.operation_sequence!==p.operation_sequence||op.operation_sequence>=r.next_operation_sequence)))fail('INVALID_A1_RECORD');}
+ for(const receipt of receipts)if(!valid(receipt,'receipt')||receipt.key!=='a1:receipt:'+b+':'+receipt.write_id||receipt.scope_epoch!==binding.scope.scope_epoch||(!receipt.cleanup_slot&&(!positive(receipt.write_sequence)||receipt.write_sequence>=r.next_write_sequence)))fail('INVALID_A1_RECORD');
+ const proofs=rows.filter(x=>x.record_kind==='DOM_EFFECT_PROOF'&&x.binding_id===b);
+ for(const proof of proofs){const g=proof.grant;if(!proofShape(proof)||g.binding_id!==b||proof.session_id!==binding.scope.session_id||proof.key!=='a1:dom:'+g.grant_id+':'+(proof.phase==='OPEN'?'plan':'confirmed'))fail('INVALID_A1_RECORD');}
+ const protectedOps=new Set(),protectedWrites=new Set(liveWrites),protectedGrants=new Set();
+ if(binding.retained_effect?.apply_operation_id)protectedOps.add(binding.retained_effect.apply_operation_id);else for(const op of ops)if(op.command.payload.operation==='APPLY'&&op.command.payload.round_id===binding.evidence_round_id)protectedOps.add(op.operation_id);
+ for(const op of ops)if(op.cleanup_slot||op.reply_pending||!['COMPLETED','RESULT_EVICTED'].includes(op.phase))protectedOps.add(op.operation_id);
+ for(const row of rows){
+  if(row.record_kind==='R11_SEGMENTED_PLAN_RECORD'&&row.scope?.binding_id===b){protectedOps.add(row.operation_id);protectedWrites.add(row.ack_write_id);}
+  if(row.record_kind==='CLEANUP_LEASE'&&row.binding_id===b){protectedOps.add(row.operation_id);for(const id of row.receipt_ids??[])protectedWrites.add(id);}
+ }
+ for(const grant of aggregate.effect_transition?.grants??[])if(grant.binding_id===b){protectedOps.add(grant.operation_id);protectedWrites.add(grant.plan_write_id);protectedGrants.add(grant.grant_id);}
+ const operationFloor=Math.max(r.operation_floor,r.next_operation_sequence-1-64),writeFloor=Math.max(r.write_floor,r.next_write_sequence-1-128);
+ const retainedReceipts=receipts.filter(x=>x.cleanup_slot||protectedWrites.has(x.write_id)||!Number.isSafeInteger(x.write_sequence)||x.write_sequence>writeFloor);
+ for(const receipt of retainedReceipts){const cap=receipt.first_response?.data?.view?.dom_cap;if(cap)protectedGrants.add(cap.grant_id);}
+ for(const op of ops)if(!op.cleanup_slot&&!protectedOps.has(op.operation_id)&&Number.isSafeInteger(op.operation_sequence)&&op.operation_sequence<=operationFloor)md.delete(op.key);
+ for(const receipt of receipts)if(!receipt.cleanup_slot&&!protectedWrites.has(receipt.write_id)&&Number.isSafeInteger(receipt.write_sequence)&&receipt.write_sequence<=writeFloor)md.delete(receipt.key);
+ for(const proof of proofs)if(!protectedGrants.has(proof.grant.grant_id))md.delete(proof.key);
+ r.operation_floor=operationFloor;r.write_floor=writeFloor;md.put(binding);
+}
+
+// Bound the active interval index; preserve every actual interval in its store.
+function linkReplayInterval(aggregate,intervalId,enabled){const links=aggregate.local_links;links.interval_ids.push(intervalId);if(!enabled)return;const prior=links.interval_index?.total_count??links.interval_ids.length-1;if(prior>=Number.MAX_SAFE_INTEGER)fail('STORE_CAPACITY');links.interval_index={contract:'BOUNDED_INTERVAL_INDEX_1',total_count:prior+1};if(links.interval_ids.length>512)links.interval_ids.splice(0,links.interval_ids.length-512);}
+;return {REPLAY,initializeReplay,sequenceId,admitOperationSequence,admitWriteSequence,compactReplay,linkReplayInterval};})();
 modules["a1/domain.mjs"]=(()=>{const {VERSION,valid,same,fail,effectConfirmed,releaseConfirmed}=modules["a1/contract.mjs"];
 const id=()=>crypto.randomUUID();
 const instant=()=>new Date().toISOString();
@@ -4002,8 +4671,213 @@ function aggregate(session,snapshotRef,{boot,profile}){
  const a={record_kind:'A1_AGGREGATE',schema_version:VERSION,key:'a1:aggregate:'+session.session_id,owner_context:session.owner_key,session_id:session.session_id,executor_id:session.executor_id,snapshot_ref:snapshotRef,record_version:id(),session_revision:1,generation:1,boot_epoch:boot,profile_epoch:profile,intent:'APPLY',phase:'PREPARING',session_status:'STARTING',cause:'NONE',r0:[],binding_ids:[],no_target:true,owned_dnr_rule_ids:[],cleanup_pending:false,time:{duration_minutes:session.duration_minutes,target_ms:session.duration_minutes*60000,confirmed_run_ms:0,active_duration_ms:0,overrun_ms:0,remaining_ms:session.duration_minutes*60000,open_interval_id:null,last_trusted_at:null,planned_end_at:null,clock_quality:'VERIFIED'},commit_fence:null,feature_event_collection:'NOT_COLLECTED',cleanup_budget:{operation_capacity:128,write_capacity:256},local_links:{journal_revision:1,journal_action_seq:1,first_started_event_id:null,interval_ids:[],record_status:'PENDING',expires_at:null},end_origin:null,diagnostic_codes:[],desired_revision:1};if(!valid(a,'aggregate'))fail('INVALID_TRANSITION_STATE');return a;
 }
 function binding(a,frame,site){const scope={owner_context:a.owner_context,session_id:a.session_id,executor_id:a.executor_id,snapshot_ref:structuredClone(a.snapshot_ref),session_revision_at_binding:a.session_revision,binding_id:id(),scope_epoch:id(),execution_navigation_id:id(),content_instance_id:id(),tab_id:frame.tabId,frame_id:0,document_id:frame.documentId,target_host:new URL(frame.url).hostname,matched_policy_host:site.canonical_host};const b={record_kind:'A1_BINDING',schema_version:VERSION,key:'a1:binding:'+scope.binding_id,record_version:id(),registration_id:id(),registration_epoch:id(),scope,projection:{snapshot_ref:structuredClone(a.snapshot_ref),site_id:site.site_id,site_version:site.version,access_policy:site.access_policy,feature_code:'YOUTUBE_SHORTS',enabled:true},channel_credential:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join(''),ordinary_authority:'ACTIVE',readiness:'PROVISIONAL',native_lifecycle:'ACTIVE',control_seq:0,apply_closed:false,cleanup_pending:false,cleanup_authorization_id:id(),ledger:[],current_effect:null,current_coverage:null,release_evidence:null,resolution:'NONE',native_resolution_event:null,cleanup_reservation:{allocation_epoch:id(),reserved_operations:32,reserved_writes:64,remaining_operations:32,remaining_writes:64},evidence_generation:null,evidence_round_id:null};if(!valid(b,'binding'))fail('INVALID_SCHEMA');return b;}
-function control(b,a,operation,cleanup=false){const p={protocol_version:VERSION,operation_id:id(),scope:structuredClone(b.scope),command_revision:a.desired_revision,operation};if(operation==='QUERY')p.query_mode=b.ordinary_authority==='ACTIVE'?'NORMAL':'RECOVERY_DIAGNOSTIC';if(operation==='APPLY')Object.assign(p,{control_seq:b.control_seq+1,round_id:id(),projection:structuredClone(b.projection),rule_id:'feature:'+a.snapshot_ref.policy_snapshot_id+':'+b.projection.site_id+':YOUTUBE_SHORTS',cleanup_authorization_id:b.cleanup_authorization_id});if(operation==='RELEASE')Object.assign(p,{release_mode:cleanup?'CLEANUP_ONLY':'NORMAL',control_seq:cleanup?null:b.control_seq+1,applied_binding_id:b.scope.binding_id,cleanup_authorization_id:b.cleanup_authorization_id});const m={request_id:id(),type:'D06_A1_CONTROL',owner_context:a.owner_context,payload:p};if(!valid(m,'control_request'))fail('INVALID_SCHEMA');return m;}
+function control(b,a,operation,cleanup=false){const p={protocol_version:VERSION,operation_id:id(),scope:structuredClone(b.scope),command_revision:a.desired_revision,operation};if(operation==='QUERY')p.query_mode=b.ordinary_authority==='ACTIVE'?'NORMAL':'RECOVERY_DIAGNOSTIC';if(operation==='APPLY')Object.assign(p,{control_seq:b.control_seq+1,round_id:id(),projection:structuredClone(b.projection),rule_id:'feature:'+a.snapshot_ref.policy_snapshot_id+':'+b.projection.site_id+':YOUTUBE_SHORTS',cleanup_authorization_id:b.cleanup_authorization_id});if(operation==='RELEASE')Object.assign(p,{release_mode:cleanup?'CLEANUP_ONLY':'NORMAL',control_seq:cleanup?null:b.control_seq+1,applied_binding_id:b.scope.binding_id,cleanup_authorization_id:b.cleanup_authorization_id});if(operation==='APPLY'&&b.retained_effect_pending&&b.retained_effect_ref)p.retained_effect_ref=b.retained_effect_ref;const m={request_id:id(),type:'D06_A1_CONTROL',owner_context:a.owner_context,payload:p};if(!valid(m,'control_request'))fail('INVALID_SCHEMA');return m;}
 ;return {id,instant,errors,error,coverageConfirmed,proof,closeInterval,saveSession,invalidateAggregate,aggregate,binding,control};})();
+modules["a1/operating-quota.candidate.mjs"]=(()=>{// NOT_ADOPTED, default OFF. No clock, authority issuer or operating limits here.
+const {same,fail,valid}=modules["a1/contract.mjs"];
+const QUOTA='R11_OPERATING_QUOTA_DRAFT_1';
+const dims=['entries','transactions','bytes'],prefix='r11:quota:';
+const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&same(Object.keys(x).sort(),[...keys].sort());
+const vector=x=>exact(x,dims)&&dims.every(k=>Number.isSafeInteger(x[k])&&x[k]>=0);
+const add=(a,b)=>Object.fromEntries(dims.map(k=>{const n=a[k]+b[k];if(!Number.isSafeInteger(n))fail('STORE_CAPACITY');return[k,n];}));
+const zero=()=>({entries:0,transactions:0,bytes:0});
+const charge=r=>{const use=r.settled?r.used:r.budget;const overhead=new TextEncoder().encode(JSON.stringify({...r,used:r.budget,settled:false})).length;return add(use,{entries:0,transactions:1,bytes:overhead});};
+const within=(a,b)=>dims.every(k=>a[k]<=b[k]);
+const quotaKey=b=>prefix+b.scope.binding_id;
+function validSourceReceipt(r,claim){return exact(r,['contract','claim','request_sha256','original_sha256','identity_sha256','policy_sha256','not_before','not_after','revocation_epoch'])&&r.contract==='R11_QUOTA_ADMISSION_DRAFT_1'&&r.claim===claim&&['claim','request_sha256','original_sha256','identity_sha256','policy_sha256'].every(k=>typeof r[k]==='string'&&/^[a-f0-9]{64}$/.test(r[k]))&&Number.isSafeInteger(r.not_before)&&Number.isSafeInteger(r.not_after)&&r.not_after>r.not_before&&typeof r.revocation_epoch==='string'&&/^[a-f0-9]{64}$/.test(r.revocation_epoch);}
+function inspect(rows){
+ const reservations=rows.filter(r=>typeof r?.key==='string'&&r.key.startsWith(prefix));
+ const ids=new Set(),claims=new Set();
+ for(const r of reservations){
+  if(!exact(r,['key','record_kind','contract','scope','claim','policy','budget','used','settled',...(Object.hasOwn(r,'source_receipt')?['source_receipt']:[])])||r.record_kind!=='R11_QUOTA_RESERVATION'||r.contract!==QUOTA||typeof r.claim!=='string'||!r.claim||!valid(r.budget,'segmented_budget')||!vector(r.used)||!within(r.used,r.budget)||typeof r.settled!=='boolean'||!exact(r.policy,['id','global','owner'])||typeof r.policy.id!=='string'||!r.policy.id||!vector(r.policy.global)||!vector(r.policy.owner)||!within(r.budget,r.policy.owner)||!within(r.policy.owner,r.policy.global)||ids.has(r.key)||claims.has(r.claim))fail('STORE_UNCONFIRMED');
+  if(Object.hasOwn(r,'source_receipt')&&!validSourceReceipt(r.source_receipt,r.claim))fail('STORE_UNCONFIRMED');
+  const b=rows.find(x=>x.key==='a1:binding:'+r.scope?.binding_id);
+  if(!b||!same(b.scope,r.scope)||r.key!==quotaKey(b)||!b.segmented_ledger||!same(b.segmented_ledger.budget,r.budget)||!same(r.used,{entries:b.segmented_ledger.entries,transactions:b.segmented_ledger.seq,bytes:b.segmented_ledger.bytes})||r.settled&&(b.resolution==='NONE'||b.cleanup_pending))fail('STORE_UNCONFIRMED');
+  if(r.settled){const a=rows.find(x=>x.key==='a1:aggregate:'+b.scope.session_id);if(!a||!['ENDED','START_FAILED'].includes(a.session_status)||a.cleanup_pending||a.time.open_interval_id||rows.some(x=>x.record_kind==='A1_BINDING'&&x.scope.session_id===b.scope.session_id&&(x.resolution==='NONE'||x.cleanup_pending)))fail('STORE_UNCONFIRMED');}
+  ids.add(r.key);claims.add(r.claim);
+ }
+ // A segmented binding without its allocation is not silently ignored on restart.
+ if(rows.some(b=>b.record_kind==='A1_BINDING'&&b.segmented_ledger&&!reservations.some(r=>r.key===quotaKey(b))))fail('STORE_UNCONFIRMED');
+ if(reservations.length){const policy=reservations[0].policy;let total=zero();const owners=new Map();for(const r of reservations){if(!same(r.policy,policy))fail('STORE_UNCONFIRMED');const charged=charge(r);total=add(total,charged);const own=add(owners.get(r.scope.owner_context)??zero(),charged);if(!within(own,policy.owner))fail('STORE_UNCONFIRMED');owners.set(r.scope.owner_context,own);}if(!within(total,policy.global))fail('STORE_UNCONFIRMED');}
+ return reservations;
+}
+function reserveQuota(rows,b,a,tx,supplier,fenceEpoch,sourceReceipt=null){
+ if(!supplier){if(b.segmented_ledger)fail('UNSUPPORTED_POLICY');return false;}
+ if(!exact(supplier,['request','verify'])||typeof supplier.verify!=='function')fail('UNSUPPORTED_POLICY');
+ const q=structuredClone(supplier.request);
+ if(!exact(q,['contract','claim','scope','policy','budget'])||q.contract!==QUOTA||typeof q.claim!=='string'||!q.claim||!same(q.scope,b.scope)||!valid(q.budget,'segmented_budget')||!exact(q.policy,['id','global','owner'])||typeof q.policy.id!=='string'||!q.policy.id||!vector(q.policy.global)||!vector(q.policy.owner)||!within(q.budget,q.policy.owner)||!within(q.policy.owner,q.policy.global))fail('UNSUPPORTED_POLICY');
+ // Trusted internal admission verifier must authenticate qualification, approval,
+ // deadline, installation and owner from its own original sources. Strict boolean;
+ // Promise, exception, missing provider and a user-supplied truthy value reject.
+ let admitted=false;try{admitted=supplier.verify(structuredClone({request:q,aggregate:a,binding:b,ownerFenceEpoch:fenceEpoch,rows}))===true;}catch{}
+ if(!admitted)fail('UNAUTHORIZED_SENDER');
+ const existing=inspect(rows);if(existing.some(r=>r.claim===q.claim||r.key===quotaKey(b)))fail('IDEMPOTENCY_CONFLICT');
+ // One fixed allocation policy across retained debts. A new policy requires a
+ // separately adopted migration, not opportunistic mixing of larger ceilings.
+ if(existing.some(r=>!same(r.policy,q.policy)))fail('UNSUPPORTED_POLICY');
+ if(sourceReceipt&&!validSourceReceipt(sourceReceipt,q.claim))fail('UNAUTHORIZED_SENDER');
+ const record={key:quotaKey(b),record_kind:'R11_QUOTA_RESERVATION',contract:QUOTA,scope:structuredClone(b.scope),claim:q.claim,policy:structuredClone(q.policy),budget:structuredClone(q.budget),used:zero(),settled:false,...(sourceReceipt?{source_receipt:structuredClone(sourceReceipt)}:{})};
+ let global=zero(),owner=zero();for(const r of existing){const charged=charge(r);global=add(global,charged);if(r.scope.owner_context===b.scope.owner_context)owner=add(owner,charged);}
+ if(!within(add(global,charge(record)),q.policy.global)||!within(add(owner,charge(record)),q.policy.owner))fail('STORE_CAPACITY');
+ if(b.segmented_ledger||b.readiness!=='PROVISIONAL'||b.resolution!=='NONE'||b.cleanup_pending||b.ledger.length)fail('CLEANUP_REQUIRED');
+ b.segmented_ledger={contract:'R11_SEGMENTED_PLAN_CANDIDATE_2',budget:structuredClone(q.budget),seq:0,entries:0,bytes:0,head:null,selection_hash:null};
+ tx.objectStore('metadata').add(record);return true;
+}
+function consumeQuota(rows,b,next,tx,{reuseSelection=false}={}){
+ const reservations=inspect(rows),r=reservations.find(x=>x.key===quotaKey(b));
+ if(!r||r.settled)fail('STORE_UNCONFIRMED');
+ const used={entries:next.entries,transactions:next.seq,bytes:next.bytes};
+ if(reuseSelection){if(!same(used,r.used)||!same(next,b.segmented_ledger))fail('STORE_UNCONFIRMED');return;}
+ if(!vector(used)||!within(used,r.budget)||dims.some(k=>used[k]<r.used[k])||used.transactions!==r.used.transactions+1)fail('STORE_CAPACITY');
+ tx.objectStore('metadata').put({...r,used});
+}
+function settleQuota(rows,a,tx){
+ const reservations=inspect(rows);
+ if(!['ENDED','START_FAILED'].includes(a.session_status)||a.cleanup_pending||a.time.open_interval_id||rows.some(b=>b.record_kind==='A1_BINDING'&&b.scope.session_id===a.session_id&&(b.resolution==='NONE'||b.cleanup_pending)))fail('CLEANUP_REQUIRED');
+ for(const r of reservations.filter(r=>r.scope.session_id===a.session_id&&!r.settled))tx.objectStore('metadata').put({...r,settled:true});
+ // Consumed rows remain charged while original segment/receipt evidence remains.
+}
+;return {QUOTA,quotaKey,validSourceReceipt,reserveQuota,consumeQuota,settleQuota};})();
+modules["a1/admission-producer.candidate.mjs"]=(()=>{const {validSourceReceipt,QUOTA}=modules["a1/operating-quota.candidate.mjs"];
+// DRAFT_NOT_ADOPTED. No production trust key, quota policy or Native issuer.
+// Existing USER_UI_SERVICES_AND_SAFE_STOP grant is never accepted as quota.
+const {canonical,same,digest,fail,valid}=modules["a1/contract.mjs"];
+const slots=new WeakMap(),enc=new TextEncoder(),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const ADMISSION='R11_QUOTA_ADMISSION_DRAFT_1';
+const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&same(Object.keys(x).sort(),[...keys].sort());
+const identities=['installation','launch','profile','executable','extension','native_binding','approval'];
+function identity(x){return exact(x,identities)&&identities.every(k=>hex(x[k]));}
+function live(p,clock,monotonic){const wall=clock(),mono=monotonic();if(!Number.isSafeInteger(wall)||!Number.isFinite(mono)||wall<p.started||mono<p.mono||Math.abs((wall-p.started)-(mono-p.mono))>2000||wall>=p.deadline)fail('REVALIDATION_REQUIRED');return wall;}
+// Only explicit internal attachment enables this source boundary. Public runtime
+// messages, raw IDs and boolean verification callbacks cannot create a ticket.
+const descriptorRecord=(value,keys)=>{if(!value||![Object.prototype,null].includes(Object.getPrototypeOf(value)))fail('UNAUTHORIZED_SENDER');const d=Object.getOwnPropertyDescriptors(value);if(Reflect.ownKeys(d).some(k=>typeof k!=='string')||!same(Object.keys(d).sort(),[...keys].sort())||Object.values(d).some(x=>!Object.hasOwn(x,'value')||!x.enumerable))fail('UNAUTHORIZED_SENDER');return Object.fromEntries(keys.map(k=>[k,d[k].value]));};
+function snapshotJSON(value,depth=0){
+ if(depth>12)fail('UNAUTHORIZED_SENDER');if(value===null||typeof value==='boolean'||typeof value==='string')return value;if(typeof value==='number'&&Number.isFinite(value))return value;
+ if(!value||typeof value!=='object')fail('UNAUTHORIZED_SENDER');
+ if(Array.isArray(value)){const d=Object.getOwnPropertyDescriptors(value);if(Reflect.ownKeys(d).some(k=>typeof k!=='string')||!d.length||!Object.hasOwn(d.length,'value')||Object.keys(d).length!==d.length.value+1)fail('UNAUTHORIZED_SENDER');return Array.from({length:d.length.value},(_,i)=>{if(!d[i]||!Object.hasOwn(d[i],'value')||!d[i].enumerable)fail('UNAUTHORIZED_SENDER');return snapshotJSON(d[i].value,depth+1);});}
+ const d=Object.getOwnPropertyDescriptors(value);if(![Object.prototype,null].includes(Object.getPrototypeOf(value))||Reflect.ownKeys(d).some(k=>typeof k!=='string')||Object.values(d).some(x=>!Object.hasOwn(x,'value')||!x.enumerable))fail('UNAUTHORIZED_SENDER');return Object.fromEntries(Object.entries(d).map(([k,v])=>[k,snapshotJSON(v.value,depth+1)]));
+}
+function bytes(value){
+ if(!value||typeof value!=='object')fail('UNAUTHORIZED_SENDER');
+ if(Object.getPrototypeOf(value)===ArrayBuffer.prototype)return ArrayBuffer.prototype.slice.call(value,0);
+ if(Object.getPrototypeOf(value)===Uint8Array.prototype){const proto=Object.getPrototypeOf(Uint8Array.prototype),buffer=Object.getOwnPropertyDescriptor(proto,'buffer').get.call(value),offset=Object.getOwnPropertyDescriptor(proto,'byteOffset').get.call(value),length=Object.getOwnPropertyDescriptor(proto,'byteLength').get.call(value);return ArrayBuffer.prototype.slice.call(buffer,offset,offset+length);}
+ fail('UNAUTHORIZED_SENDER');
+}
+async function attachAdmissionProducer(store,options={}){
+ if(slots.has(store))fail('UNSUPPORTED_POLICY');
+ const o=descriptorRecord(options,['trustSPKI','expectedIdentity','policy','revocationEpoch','obtain','clock','monotonic']);
+ const spki=bytes(o.trustSPKI),expected=snapshotJSON(o.expectedIdentity),policy=snapshotJSON(o.policy),epoch=o.revocationEpoch;
+ const vector=x=>exact(x,['entries','transactions','bytes'])&&Object.values(x).every(n=>Number.isSafeInteger(n)&&n>0);
+ if(!identity(expected)||!exact(policy,['id','global','owner'])||typeof policy.id!=='string'||!policy.id||!vector(policy.global)||!vector(policy.owner)||Object.keys(policy.owner).some(k=>policy.owner[k]>policy.global[k])||!hex(epoch)||typeof o.obtain!=='function'||typeof o.clock!=='function'||typeof o.monotonic!=='function')fail('UNSUPPORTED_POLICY');
+ const preparing={preparing:true};slots.set(store,preparing);
+ try{const key=await crypto.subtle.importKey('spki',spki,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);if(slots.get(store)!==preparing)fail('UNAUTHORIZED_SENDER');slots.set(store,{key,identity:expected,policy,revocationEpoch:epoch,obtain:o.obtain,clock:o.clock,monotonic:o.monotonic,pending:new Set()});}
+ catch{if(slots.get(store)===preparing)slots.delete(store);fail('UNAUTHORIZED_SENDER');}
+}
+function detachAdmissionProducer(store){slots.delete(store);}
+async function produceQuotaSupplier(store,binding,expectedVersion,fenceEpoch){
+ const source=slots.get(store);if(!source)return null;binding=structuredClone(binding);if(source.preparing)fail('UNAUTHORIZED_SENDER');
+ const a=await store.read('a1:aggregate:'+binding.scope.session_id);
+ if(!a||a.record_version!==expectedVersion||a.intent==='END'||a.owner_context!==binding.scope.owner_context||a.executor_id!==binding.scope.executor_id||!same(a.snapshot_ref,binding.scope.snapshot_ref))fail('STALE_AGGREGATE');
+ const started=source.clock(),mono=source.monotonic();if(!Number.isSafeInteger(started)||!Number.isFinite(mono))fail('REVALIDATION_REQUIRED');
+ const deadline=Math.min(started+5000,a.native_transition&&['VERIFYING','READY'].includes(a.native_transition.phase)?a.native_transition.deadline_at:Infinity);
+ const p={started,mono,deadline},challenge=crypto.randomUUID();live(p,source.clock,source.monotonic);
+ const request={contract:ADMISSION,challenge,identity:source.identity,scope:structuredClone(binding.scope),aggregate_version:expectedVersion,owner_fence_epoch:fenceEpoch,policy_sha256:await digest(source.policy),not_after:deadline};
+ live(p,source.clock,source.monotonic);if(slots.get(store)!==source)fail('UNAUTHORIZED_SENDER');source.pending.add(challenge);
+ let timer,reply;
+ try{
+  try{reply=await Promise.race([Promise.resolve().then(()=>source.obtain(structuredClone(request))),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('REVALIDATION_REQUIRED')),Math.max(0,deadline-source.clock()));})]);}catch{fail('REVALIDATION_REQUIRED');}
+  live(p,source.clock,source.monotonic);if(slots.get(store)!==source||!source.pending.has(challenge))fail('UNAUTHORIZED_SENDER');
+  const fixed=descriptorRecord(reply,['payload','signature']),raw=snapshotJSON(fixed.payload),signature=bytes(fixed.signature);if(enc.encode(canonical(raw)).length>32768)fail('UNAUTHORIZED_SENDER');
+  if(!exact(raw,['contract','request','claim','budget','not_before','not_after','revocation_epoch'])||raw.contract!==ADMISSION||!same(raw.request,request)||!hex(raw.claim)||!Number.isSafeInteger(raw.not_before)||!Number.isSafeInteger(raw.not_after)||raw.not_before>source.clock()||raw.not_after>deadline||raw.not_after<=source.clock()||raw.revocation_epoch!==source.revocationEpoch)fail('UNAUTHORIZED_SENDER');
+  let verified=false;try{verified=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},source.key,signature,enc.encode(canonical(raw)));}catch{}
+  live(p,source.clock,source.monotonic);if(!verified||slots.get(store)!==source)fail('UNAUTHORIZED_SENDER');
+  // No successful receipt persistence outside reserve. Abort/ACK loss/restart
+  // reuse the quota row's immutable claim, not a RAM 'consumed' boolean.
+  const quotaRequest={contract:'R11_OPERATING_QUOTA_DRAFT_1',claim:raw.claim,scope:structuredClone(request.scope),policy:structuredClone(source.policy),budget:structuredClone(raw.budget)};
+  const receipt={contract:ADMISSION,claim:raw.claim,request_sha256:await digest(request),original_sha256:await digest(raw),identity_sha256:await digest(source.identity),policy_sha256:request.policy_sha256,not_before:raw.not_before,not_after:raw.not_after,revocation_epoch:raw.revocation_epoch};
+  live(p,source.clock,source.monotonic);
+  return {supplier:{request:quotaRequest,verify:context=>{
+   try{const now=live(p,source.clock,source.monotonic);return slots.get(store)===source&&now>=raw.not_before&&now<raw.not_after&&same(context.request,quotaRequest)&&same(context.binding.scope,request.scope)&&context.aggregate.record_version===expectedVersion&&context.aggregate.intent!=='END'&&context.ownerFenceEpoch===fenceEpoch&&context.aggregate.owner_context===binding.scope.owner_context&&context.aggregate.executor_id===binding.scope.executor_id&&same(context.aggregate.snapshot_ref,binding.scope.snapshot_ref);}catch{return false;}
+  }},receipt};
+ }finally{clearTimeout(timer);source.pending.delete(challenge);}
+}
+
+async function readAdmissionReceipt(store,bindingId,{ownerContext,fenceEpoch}={}){
+ if(typeof ownerContext!=='string'||!ownerContext||typeof fenceEpoch!=='string'||!fenceEpoch)fail('OWNER_MISMATCH');
+ return store.db.transaction('readonly',(tx,done)=>{const md=tx.objectStore('metadata'),records={},keys=['r11:quota:'+bindingId,'a1:binding:'+bindingId,'a1:owner-fence'];let pending=keys.length;
+  for(const key of keys){const q=md.get(key);q.onsuccess=()=>{records[key]=q.result;if(--pending)return;const row=records[keys[0]],b=records[keys[1]],fence=records[keys[2]];
+   if(!row||row.record_kind!=='R11_QUOTA_RESERVATION'||row.contract!==QUOTA||!b||!valid(b,'binding')||!same(b.scope,row.scope)||row.scope.binding_id!==bindingId||row.scope.owner_context!==ownerContext||!fence||fence.transitioning!==false||fence.owner_context!==ownerContext||fence.epoch!==fenceEpoch||!validSourceReceipt(row.source_receipt,row.claim)){done({error:'STORE_UNCONFIRMED'});return;}
+   done({receipt:structuredClone(row.source_receipt),authority_granted:false});
+  };}
+ }).then(result=>{if(result?.error)fail(result.error);return result;});
+}
+;return {ADMISSION,attachAdmissionProducer,detachAdmissionProducer,produceQuotaSupplier,readAdmissionReceipt};})();
+modules["a1/segmented-plan.candidate.mjs"]=(()=>{const {consumeQuota}=modules["a1/operating-quota.candidate.mjs"];
+// Inactive private protocol candidate. No production import or default activation.
+const {valid,same,digest,fail}=modules["a1/contract.mjs"];
+const {id}=modules["a1/domain.mjs"];
+const SEG='R11_SEGMENTED_PLAN_CANDIDATE_2';
+const segmentKey=b=>'r11:segment:'+b.scope.binding_id+':';
+function admitSegmented(binding,input){
+ if(!input)return;
+ if(!input.budget||!valid(input.budget,'segmented_budget')||input.budget.entries>512&&input.allowExpandedFixture!==true)fail('UNSUPPORTED_POLICY');
+ if(binding.readiness!=='PROVISIONAL'||binding.cleanup_pending||binding.ledger.length||binding.resolution!=='NONE')fail('CLEANUP_REQUIRED');
+ binding.segmented_ledger={contract:SEG,budget:structuredClone(input.budget),seq:0,entries:0,bytes:0,head:null,selection_hash:null};
+}
+const segmentBody=(scope,operation,seq,previous,current)=>({contract:SEG,scope,operation_id:operation,seq,previous,current});
+async function inspectSegmented(rows,b){
+ const mode=b.segmented_ledger;
+ if(!mode||!valid(mode,'segmented_header')||b.ledger.length!==0)fail('INVALID_TRANSITION');
+ if(mode.seq>mode.budget.transactions||mode.entries>mode.budget.entries||mode.bytes>mode.budget.bytes)fail('INVALID_SCHEMA');
+ const prefix=segmentKey(b),stored=rows.filter(r=>r.key.startsWith(prefix)).sort((a,b)=>a.seq-b.seq),known=new Map(),ackWrites=new Set(),ackVersions=new Set();let prior=null;
+ if(stored.length!==mode.seq)fail('STORE_UNCONFIRMED');
+ if(mode.seq===0&&(mode.head!==null||mode.selection_hash!==null||mode.entries!==0||mode.bytes!==0))fail('INVALID_SCHEMA');
+ for(let i=0;i<stored.length;i++){
+  const r=stored[i];if(!valid(r,'segmented_record')||r.key!==prefix+i||r.seq!==i||r.previous!==prior||!same(r.scope,b.scope)||await digest(segmentBody(r.scope,r.operation_id,r.seq,r.previous,r.current))!==r.digest)fail('INVALID_SCHEMA');
+  const delta=[];for(const e of r.current){const old=known.get(e.node_id);if(old&&!same(old,e))fail('OPERATION_CONFLICT');if(!old)delta.push(e);}
+  if(!same(delta,r.delta)||new Set(r.current.map(e=>e.node_id)).size!==r.current.length)fail('INVALID_SCHEMA');for(const e of delta)known.set(e.node_id,e);prior=r.digest;
+  const receipt=rows.find(x=>x.key==='a1:receipt:'+b.scope.binding_id+':'+r.ack_write_id),operation=rows.find(x=>x.key==='a1:operation:'+b.scope.binding_id+':'+r.operation_id);
+  if(!receipt||!valid(receipt,'receipt')||receipt.binding_id!==b.scope.binding_id||receipt.scope_epoch!==b.scope.scope_epoch||receipt.cleanup_slot||receipt.fingerprint!==r.ack_fingerprint||receipt.write_id!==r.ack_write_id||receipt.committed_record_version!==r.ack_record_version||!operation||!valid(operation,'operation')||operation.binding_id!==b.scope.binding_id||operation.command.payload.operation!=='APPLY'||!same(operation.command.payload.scope,b.scope))fail('STORE_UNCONFIRMED');
+  const origin=receipt.segmented_plan_ref;if(!origin||origin.contract!==SEG||origin.record_key!==r.key||origin.seq!==r.seq||origin.head!==r.digest||origin.selection_hash!==await digest(r.current)||ackWrites.has(r.ack_write_id)||ackVersions.has(r.ack_record_version))fail('INVALID_CURRENT_RESPONSE');ackWrites.add(r.ack_write_id);ackVersions.add(r.ack_record_version);
+  if(receipt.first_response){const d=receipt.first_response.data,h=d?.view?.segmented_ledger;if(!h||!same(h.budget,mode.budget)||h.contract!==SEG||h.seq!==i+1||h.entries!==known.size||h.head!==r.digest||h.selection_hash!==origin.selection_hash||d.record_version!==r.ack_record_version||d.write_id!==r.ack_write_id)fail('INVALID_CURRENT_RESPONSE');}
+ }
+ if(known.size!==mode.entries||prior!==mode.head)fail('STORE_UNCONFIRMED');
+ if(mode.seq>0&&mode.selection_hash!==await digest(stored.at(-1).current))fail('INVALID_SCHEMA');
+ const storedBytes=new TextEncoder().encode(JSON.stringify(stored)).length;if(mode.seq&&storedBytes!==mode.bytes)fail('STORE_UNCONFIRMED');
+ return {before:structuredClone(mode),observed:structuredClone(stored),known,receiptsObserved:rows.filter(x=>stored.some(r=>x.key==='a1:receipt:'+b.scope.binding_id+':'+r.ack_write_id||x.key==='a1:operation:'+b.scope.binding_id+':'+r.operation_id)).map(x=>structuredClone(x))};
+}
+async function prepareSegment(rows,b,c,{receiptReplay=false,writeId=null,writeFingerprint=null}={}){
+ const state=await inspectSegmented(rows,b),{before:mode,observed:stored,known}=state,prefix=segmentKey(b);
+ if(c.segmented_contract!==SEG||!receiptReplay&&c.previous_head!==mode.head)fail('INVALID_TRANSITION');
+ // Original immutable A1 write receipt still decides replay after unchanged guards.
+ // Validate retained history, but do not reinterpret an old previous_head as a new append.
+ if(receiptReplay)return {...state,receiptReplay:true};
+ const selection=await digest(c.entries);if(c.selection_hash!==selection)fail('INVALID_CURRENT_RESPONSE');
+ // A selection of already recorded exact originals creates no new restoration debt.
+ // Keep the immutable restoration head/header; this request still has its own ACK
+ // and DOM plan hash, with the same native/owner/DP authorization checks.
+ const delta=[];for(const e of c.entries){const old=known.get(e.node_id);if(old&&!same(old,e))fail('OPERATION_CONFLICT');if(!old)delta.push(e);}
+ if(new Set(c.entries.map(e=>e.node_id)).size!==c.entries.length)fail('STORE_CAPACITY');
+ if(mode.seq>0&&(selection===mode.selection_hash||delta.length===0&&c.next_head===mode.head)){if(c.next_head!==mode.head)fail('INVALID_CURRENT_RESPONSE');return {...state,newRecordVersion:id(),reuseSelection:true,next:structuredClone(mode),planHash:await digest({current:c.entries,head:mode.head})};}
+ if(mode.seq>=mode.budget.transactions)fail('STORE_CAPACITY');
+ if(known.size+delta.length>mode.budget.entries)fail('STORE_CAPACITY');
+ const head=await digest(segmentBody(b.scope,c.operation_id,mode.seq,mode.head,c.entries));
+ if(c.next_head!==head||c.selection_hash!==selection)fail('INVALID_CURRENT_RESPONSE');
+ const newRecordVersion=id();const record={ack_write_id:writeId,ack_fingerprint:writeFingerprint,ack_record_version:newRecordVersion,key:prefix+mode.seq,record_kind:'R11_SEGMENTED_PLAN_RECORD',...segmentBody(b.scope,c.operation_id,mode.seq,mode.head,c.entries),digest:head,delta};
+ if(!valid(record,'segmented_record'))fail('INVALID_SCHEMA');
+ const bytes=new TextEncoder().encode(JSON.stringify([...stored,record])).length;if(bytes>mode.budget.bytes)fail('STORE_CAPACITY');
+ return {...state,newRecordVersion,record,next:{...structuredClone(mode),seq:mode.seq+1,entries:known.size+delta.length,bytes,head,selection_hash:selection},planHash:await digest({current:c.entries,head})};
+}
+function guardSegmentSnapshot(prepared,rows,b){
+ if(!prepared||!same(b.segmented_ledger,prepared.before)||!same(rows.filter(r=>r.key.startsWith(segmentKey(b))).sort((a,b)=>a.seq-b.seq),prepared.observed))fail('STORE_CAS_CONFLICT');
+ if(prepared.receiptsObserved&&!same(rows.filter(x=>prepared.receiptsObserved.some(r=>r.key===x.key)).sort((a,b)=>a.key.localeCompare(b.key)),[...prepared.receiptsObserved].sort((a,b)=>a.key.localeCompare(b.key))))fail('STORE_CAS_CONFLICT');
+}
+function commitSegment(prepared,rows,b,tx){
+ guardSegmentSnapshot(prepared,rows,b);if(prepared.receiptReplay)fail('STORE_UNCONFIRMED');
+ consumeQuota(rows,b,prepared.next,tx,{reuseSelection:prepared.reuseSelection===true});if(prepared.reuseSelection)return;
+ tx.objectStore('metadata').add(structuredClone(prepared.record));b.segmented_ledger=structuredClone(prepared.next);
+}
+;return {SEG,segmentKey,admitSegmented,segmentBody,inspectSegmented,prepareSegment,guardSegmentSnapshot,commitSegment};})();
 modules["a1/p1.mjs"]=(()=>{const {same,fail,digest,valid,workerSender}=modules["a1/contract.mjs"];
 
 // Independent opt-in P1 implementation. No legacy proof synthesis.
@@ -4042,7 +4916,7 @@ function reserveP1(b,rows,md){
 }
 // Diagnostic metadata only: no wire/store/authentication predicate changes.
 const denied=(code,stage,checks)=>{throw new Error(code,{cause:{stage,checks}});};
-const checked=(r,kind)=>{if(!r||r.record_kind!==kind||!validP1(r))denied('UNAUTHORIZED_SENDER','P1_RECORD_GUARD',{record_present:!!r,record_kind_matches:r?.record_kind===kind,record_schema_valid:!!r&&validP1(r)});return r;};
+const checked=(r,kind)=>{if(!r||r.record_kind!==kind||!validP1(r))throw new Error('UNAUTHORIZED_SENDER',{cause:{stage:'P1_RECORD_GUARD',expected_record_kind:kind,checks:{record_present:!!r,record_kind_matches:r?.record_kind===kind,record_schema_valid:!!r&&validP1(r)}}});return r;};
 class P1Native {
  constructor(core){this.core=core;this.pending=new Map();this.live=new Map();this.handoffs=new Map();this.transitionCount=0;}
  routeEligible(a,b,p,nativeHash,fenceEpoch){
@@ -4134,18 +5008,77 @@ class P1Native {
    if(!validP1(lease))fail('INVALID_SCHEMA');tx.objectStore('metadata').put(lease);return lease;
   });return l;
  }
+
+ retainedIdentity(rows,b,p,nativeHash,fenceEpoch){
+  if(this.core.env.retainedEffectContinuity!==true)return null;const r=b.retained_effect;
+  return r?.record_kind==='NR_RETAINED_EFFECT_1'&&r.id===b.retained_effect_ref&&r.binding_id===b.scope.binding_id&&r.scope_sha256===p.scope_sha256&&r.proof_version===p.record_version&&r.boot===this.core.boot&&r.profile===this.core.profile&&r.fence_epoch===fenceEpoch&&r.native_hash===nativeHash&&[r.scope_sha256,r.native_hash,r.sender_hash].every(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x))?r:null;
+ }
+ retainedPolicyCurrent(a,r){
+  if(!r||a.intent==='END'||a.nr_first_failure||a.time.remaining_ms<=0)return false;const trusted=Date.parse(a.time.last_trusted_at),end=a.time.planned_end_at===null?r.policy_deadline_at:Date.parse(a.time.planned_end_at),now=this.core.now();return Number.isFinite(trusted)&&now>=trusted&&now-trusted<=30000&&Number.isFinite(end)&&now<end;
+ }
+ retainedAttestationIdentity(rows,a,b,p,nativeHash,fenceEpoch){
+  if(this.core.env.retainedEffectContinuity!==true||!a||a.intent==='END'||a.nr_first_failure||b.resolution!=='NONE'||b.apply_closed)return null;
+  const r=b.retained_effect,boot=rows.find(x=>x.key===key('NATIVE_BOOT_REVALIDATION',b));
+  if(!this.retainedIdentity(rows,b,p,nativeHash,fenceEpoch)||!validP1(boot)||boot.record_kind!=='NATIVE_BOOT_REVALIDATION'||boot.proof_id!==p.proof_id||r.revalidation_version!==boot?.record_version||boot.owner_context!==p.owner_context||boot.executor_id!==p.executor_id||boot.session_id!==p.session_id||boot.fence_epoch!==fenceEpoch||boot.proof_version!==p.record_version||boot.scope_sha256!==p.scope_sha256||boot.native_url_sha256!==nativeHash||boot.boot!==this.core.boot||boot.profile!==this.core.profile||a.native_transition?.transition_id!==r.transition_id||!['ISSUED','CONFIRMED'].includes(r.phase))return null;
+  return r;
+ }
+ retainedAttestation(rows,a,b,p,nativeHash,fenceEpoch){
+  if(b.ordinary_authority!=='ACTIVE')return null;
+  return this.retainedAttestationIdentity(rows,a,b,p,nativeHash,fenceEpoch);
+ }
+ retainedDomQueryIdentity(rows,a,b,p,nativeHash,fenceEpoch){
+  // Identity for a negative-only, never-begun QUERY handoff. This does not
+  // restore ordinary authority or authorize BEGIN/effect/cleanup writes.
+  if(!a||b.ordinary_authority!=='INACTIVE'||this.core.nrPending(a)||a.native_transition?.phase!=='CONFIRMED'||!this.core.dom?.pending(a))return null;
+  const r=this.retainedAttestationIdentity(rows,a,b,p,nativeHash,fenceEpoch);
+  if(!r||r.phase!=='CONFIRMED'||!this.retainedPolicyCurrent(a,r))return null;
+  this.core.dom.check(a);return r;
+ }
+ retainedProof(rows,a,b,p,nativeHash,fenceEpoch){
+  const r=this.retainedAttestation(rows,a,b,p,nativeHash,fenceEpoch),boot=rows.find(x=>x.key===key('NATIVE_BOOT_REVALIDATION',b));if(!r)return null;
+  if(this.core.nrPending(a)){this.core.nrCheck(a);if(r.generation!==a.generation||boot.generation!==r.generation||a.native_transition.transition_id!==r.transition_id)return null;}
+  else{const domReady=a.session_status==='EFFECT_VERIFYING'&&a.effect_transition?.phase==='READY'&&this.core.dom?.active(a);if(domReady)this.core.dom.check(a);if(a.native_transition?.phase!=='CONFIRMED'||a.session_status!=='RUNNING'&&!domReady||r.phase!=='CONFIRMED'||b.evidence_generation!==a.generation||!this.retainedPolicyCurrent(a,r))return null;}
+  return r;
+ }
+ retainedForeignQueryIdentity(rows,a,b,p,ctx){
+  const c=this.core,n=a?.effect_transition,fence=rows.find(x=>x.key==='a1:owner-fence');
+  if(c.env.retainedEffectContinuity!==true||!valid(a,'aggregate')||!valid(b,'binding')||!validP1(p)||!ctx||a.intent==='END'||a.nr_first_failure||c.nrPending(a)||a.native_transition?.phase!=='CONFIRMED'||a.session_status!=='EFFECT_VERIFYING'||!c.dom?.active(a)||!n||n.anchor_generation!==a.generation||!n.grants.some(g=>g.binding_id!==b.scope.binding_id)||c.dom.grant(a,b)||n.pending_query_bindings?.includes(b.scope.binding_id)||!a.r0.includes(b.scope.binding_id)||b.ordinary_authority!=='ACTIVE'||b.resolution!=='NONE'||b.apply_closed||b.readiness!=='READY'||b.retained_effect_pending!==false||!Number.isSafeInteger(b.evidence_generation)||b.evidence_generation+1!==a.generation)return null;
+  if(!fence||fence.transitioning!==false||fence.owner_context!==a.owner_context||fence.epoch!==ctx.fence_epoch||ctx.binding!==b.key||ctx.aggregate_version!==a.record_version||ctx.generation!==a.generation||ctx.proof_version!==p.record_version||ctx.scope_hash!==p.scope_sha256||ctx.credential_hash!==p.credential_sha256||ctx.boot!==c.boot||!Number.isSafeInteger(ctx.at)||Date.now()<ctx.at||Date.now()-ctx.at>2000||b.scope.owner_context!==a.owner_context||b.scope.executor_id!==a.executor_id||b.scope.session_id!==a.session_id||!same(b.scope.snapshot_ref,a.snapshot_ref)||p.phase!=='ATTESTED'||p.creation_boot!==c.boot||p.profile!==c.profile||p.owner_context!==a.owner_context||p.executor_id!==a.executor_id||p.session_id!==a.session_id||p.tab_id!==b.scope.tab_id||p.frame_id!==0||p.document_id!==b.scope.document_id||p.registration_epoch!==b.registration_epoch||p.content_instance!==b.scope.content_instance_id||p.fence_epoch!==fence.epoch)return null;
+  const r=this.retainedAttestation(rows,a,b,p,ctx.native_hash,fence.epoch);if(!r||r.phase!=='CONFIRMED'||!r.apply_operation_id||!this.retainedPolicyCurrent(a,r))return null;
+  const ap=rows.find(x=>x.key==='a1:operation:'+b.scope.binding_id+':'+r.apply_operation_id);
+  if(!valid(ap,'operation')||ap.phase!=='COMPLETED'||ap.cleanup_slot||ap.binding_id!==b.scope.binding_id||ap.command.owner_context!==a.owner_context||ap.command.payload.operation!=='APPLY'||ap.command.payload.retained_effect_ref!==r.id||!same(ap.command.payload.scope,b.scope)||!valid(ap.first_response,'control_ok')||ap.first_response.status!=='OK'||ap.first_response.data.operation!=='APPLY'||ap.first_response.data.operation_id!==ap.operation_id||!same(ap.first_response.data.scope,b.scope)||!['APPLIED','COVERED','NOT_APPLICABLE'].includes(ap.first_response.data.result_state))return null;
+  c.dom.check(a);return r;
+ }
+ retainedForeignQuery(rows,a,b,p,ctx,m){
+  const r=this.retainedForeignQueryIdentity(rows,a,b,p,ctx);if(!r)return false;const q=m.payload;
+  if(q.action==='READ')return q.selector==='SUMMARY';
+  if(q.action!=='COMMIT'||!['BEGIN_OPERATION','COMPLETE_OPERATION'].includes(q.change.kind))return false;
+  const op=rows.find(x=>x.key==='a1:operation:'+b.scope.binding_id+':'+q.change.operation_id);
+  if(!valid(op,'operation')||op.cleanup_slot||op.binding_id!==b.scope.binding_id||op.scope_epoch!==b.scope.scope_epoch||op.command.owner_context!==a.owner_context||op.command.payload.operation!=='QUERY'||op.command.payload.command_revision!==a.desired_revision||!same(op.command.payload.scope,b.scope)||op.first_response!==null||ctx.query_witness?.operation!==op.operation_id||ctx.query_witness.fingerprint!==op.fingerprint||ctx.query_witness.phase!==op.phase||ctx.query_witness.request!==op.command.request_id)return false;
+  return op.phase===(q.change.kind==='BEGIN_OPERATION'?'ISSUED':'IN_FLIGHT');
+ }
+ retainedQueryPending(rows,a,b,p,ctx,m){
+  const r=this.retainedAttestation(rows,a,b,p,ctx.native_hash,ctx.fence_epoch),n=a.effect_transition,q=m.payload;
+  if(!r||r.phase!=='CONFIRMED'||this.core.nrPending(a)||a.session_status!=='EFFECT_VERIFYING'||!this.core.dom?.pending(a)||!n.pending_query_bindings?.includes(b.scope.binding_id)||this.core.dom.grant(a,b)||n.anchor_generation!==a.generation||!Number.isSafeInteger(b.evidence_generation)||b.evidence_generation+1!==a.generation||!this.retainedPolicyCurrent(a,r))return null;
+  this.core.dom.check(a);const op=rows.find(x=>x.record_kind==='A1_OPERATION'&&x.binding_id===b.scope.binding_id&&x.operation_id===r.apply_operation_id);
+  if(!op||!valid(op,'operation')||op.phase!=='COMPLETED'||op.cleanup_slot||op.command.payload.operation!=='APPLY'||op.command.payload.retained_effect_ref!==r.id||!same(op.command.payload.scope,b.scope)||!valid(op.first_response,'control_ok')||op.first_response.status!=='OK'||op.first_response.data.operation_id!==op.operation_id||op.first_response.data.operation!=='APPLY'||!same(op.first_response.data.scope,b.scope))return null;
+  if(q.action==='READ')return ['SUMMARY','LEDGER'].includes(q.selector)?r:null;
+  return q.action==='COMMIT'&&q.change.kind==='LEDGER_PLAN'&&q.change.operation_id===r.apply_operation_id&&q.dom_cap==null?r:null;
+ }
  async admission(m,s){
   await this.transitionPending;
   const rows=await this.core.registry.requestRows(m),b=rows.find(r=>r.record_kind==='A1_BINDING'&&r.registration_id===m.payload.registration_id),p=b&&rows.find(r=>r.key===key('NATIVE_BINDING_PROOF',b));if(!p)return null;
-  checked(p,'NATIVE_BINDING_PROOF');if(p.phase!=='ATTESTED')denied('UNAUTHORIZED_SENDER','P1_ADMISSION_PROOF',{proof_attested:p.phase==='ATTESTED'});const f=await this.frame(b);
+  checked(p,'NATIVE_BINDING_PROOF');if(p.phase!=='ATTESTED')denied('UNAUTHORIZED_SENDER','P1_ADMISSION_PROOF',{proof_attested:p.phase==='ATTESTED'});
+  let queryWitness=null;if(m.payload.action==='COMMIT'&&['BEGIN_OPERATION','COMPLETE_OPERATION'].includes(m.payload.change?.kind)){const op=await this.core.store.read('a1:operation:'+b.scope.binding_id+':'+m.payload.change.operation_id);if(valid(op,'operation')&&op.command.payload.operation==='QUERY'){const command=structuredClone(op.command);delete command.request_id;queryWitness={operation:op.operation_id,fingerprint:await digest(command),phase:op.phase,request:op.command.request_id};}}
+  const f=await this.frame(b);
   // Keep the original short-circuit order; diagnostics never trigger an extra
   // native/hash/fetch operation after a failed identity check.
   let senderHash,receiverHash;
   const aggregate=rows.find(r=>r.key==='a1:aggregate:'+b.scope.session_id),ownerFence=rows.find(r=>r.key==='a1:owner-fence'),handoff=this.handoffs.get(b.key);
-  const route=this.handoffMatches(handoff,aggregate,b,p,f.url_sha256,ownerFence?.epoch);
-  if(s?.id!==this.core.chrome.runtime.id||s.tab?.id!==p.tab_id||s.frameId!==0||s.documentId!==p.document_id||s.documentLifecycle!=='active'||s.origin!==p.origin||f.origin!==p.origin||(senderHash=await rawHash(s.url??''))!==(route?handoff.sender_hash:p.sender_url_sha256)||(receiverHash=await this.core.receiverDigest())!==p.receiver_sha256)denied('UNAUTHORIZED_SENDER','P1_ADMISSION_SENDER',{extension_id:s?.id===this.core.chrome.runtime.id,tab_id:s?.tab?.id===p.tab_id,top_frame:s?.frameId===0,document_id:s?.documentId===p.document_id,lifecycle_active:s?.documentLifecycle==='active',sender_origin:s?.origin===p.origin,native_origin:f.origin===p.origin,sender_url_comparison_performed:senderHash!==undefined,...(senderHash===undefined?{}:{sender_url_equals_registered:senderHash===p.sender_url_sha256}),receiver_bundle_comparison_performed:receiverHash!==undefined,...(receiverHash===undefined?{}:{receiver_bundle_matches:receiverHash===p.receiver_sha256})});
+  const route=this.handoffMatches(handoff,aggregate,b,p,f.url_sha256,ownerFence?.epoch),retained=this.retainedIdentity(rows,b,p,f.url_sha256,ownerFence?.epoch);
+  if(s?.id!==this.core.chrome.runtime.id||s.tab?.id!==p.tab_id||s.frameId!==0||s.documentId!==p.document_id||s.documentLifecycle!=='active'||s.origin!==p.origin||f.origin!==p.origin||(senderHash=await rawHash(s.url??''))!==(route?handoff.sender_hash:retained?retained.sender_hash:p.sender_url_sha256)||(receiverHash=await this.core.receiverDigest())!==p.receiver_sha256)denied('UNAUTHORIZED_SENDER','P1_ADMISSION_SENDER',{extension_id:s?.id===this.core.chrome.runtime.id,tab_id:s?.tab?.id===p.tab_id,top_frame:s?.frameId===0,document_id:s?.documentId===p.document_id,lifecycle_active:s?.documentLifecycle==='active',sender_origin:s?.origin===p.origin,native_origin:f.origin===p.origin,sender_url_comparison_performed:senderHash!==undefined,...(senderHash===undefined?{}:{sender_url_equals_registered:senderHash===p.sender_url_sha256}),receiver_bundle_comparison_performed:receiverHash!==undefined,...(receiverHash===undefined?{}:{receiver_bundle_matches:receiverHash===p.receiver_sha256})});
   const a=rows.find(r=>r.key==='a1:aggregate:'+b.scope.session_id),fence=rows.find(r=>r.key==='a1:owner-fence');
-  return {f,route_handoff:route?handoff.id:null,binding:b.key,proof_version:p.record_version,scope_hash:await digest(m.payload.scope),credential_hash:await rawHash(m.payload.channel_credential),native_hash:f.url_sha256,at:Date.now(),boot:this.core.boot,aggregate_version:a?.record_version,generation:a?.generation,fence_epoch:fence?.epoch,boot_record_version:rows.find(r=>r.key===key('NATIVE_BOOT_REVALIDATION',b))?.record_version??null,lease_version:rows.find(r=>r.key===key('CLEANUP_LEASE',b))?.record_version??null};
+  return {f,route_handoff:route?handoff.id:null,binding:b.key,proof_version:p.record_version,scope_hash:await digest(m.payload.scope),credential_hash:await rawHash(m.payload.channel_credential),native_hash:f.url_sha256,at:Date.now(),boot:this.core.boot,aggregate_version:a?.record_version,generation:a?.generation,fence_epoch:fence?.epoch,boot_record_version:rows.find(r=>r.key===key('NATIVE_BOOT_REVALIDATION',b))?.record_version??null,lease_version:rows.find(r=>r.key===key('CLEANUP_LEASE',b))?.record_version??null,query_witness:queryWitness};
  }
  interruptedApply(ctx,m,rows,b,a){
   // Negative-only completion by the original live actor. No effect, retry,
@@ -4153,7 +5086,7 @@ class P1Native {
   if(!ctx||a.intent==='END'||!this.core.nrPending(a)||a.nr_first_failure||a.native_transition.boot!==this.core.boot||this.core.now()>=a.native_transition.deadline_at)return false;
   const p=rows.find(r=>r.key===key('NATIVE_BINDING_PROOF',b));
   if(!p||p.creation_boot!==this.core.boot||p.profile!==this.core.profile||b.resolution!=='NONE'||ctx.native_hash===p.native_url_sha256&&b.ordinary_authority==='ACTIVE')return false;
-  const q=m.payload,ops=rows.filter(o=>o.record_kind==='A1_OPERATION'&&o.binding_id===b.scope.binding_id&&o.phase==='IN_FLIGHT'&&!o.first_response&&o.command.payload.operation==='APPLY');
+  if(this.retainedProof(rows,a,b,p,ctx.native_hash,ctx.fence_epoch))return false;const q=m.payload,ops=rows.filter(o=>o.record_kind==='A1_OPERATION'&&o.binding_id===b.scope.binding_id&&o.phase==='IN_FLIGHT'&&!o.first_response&&o.command.payload.operation==='APPLY');
   if(ops.length!==1)return false;const op=ops[0],live=this.live.get('apply:'+op.operation_id);
   if(!live||live.boot!==this.core.boot||live.binding!==b.scope.binding_id||!rows.some(r=>r.record_kind==='A1_WRITE_RECEIPT'&&r.binding_id===b.scope.binding_id&&r.write_id===live.begin&&r.phase==='COMPLETED'&&r.first_response))return false;
   if(q.action==='READ')return q.selector==='SUMMARY';
@@ -4168,10 +5101,17 @@ class P1Native {
   // Exact pair ordinary authority never survives a URL transition, END or boot.
   const requestedOp=q.change?.operation_id&&rows.find(r=>r.record_kind==='A1_OPERATION'&&r.binding_id===b.scope.binding_id&&r.operation_id===q.change.operation_id);
   if(this.core.dom?.guard(ctx,m,rows,b,a,fp))return;
-  if(this.interruptedApply(ctx,m,rows,b,a))return;
+  if(this.interruptedApply(ctx,m,rows,b,a))return;if(this.retainedQueryPending(rows,a,b,p,ctx,m))return;if(this.retainedForeignQuery(rows,a,b,p,ctx,m))return;const retained=this.retainedProof(rows,a,b,p,ctx.native_hash,fence.epoch);if(retained&&requestedOp?.command.payload.operation!=='RELEASE'){if(q.action==='READ')return;if(['LEDGER_PLAN','DOM_CONFIRM','CHECKPOINT'].includes(q.change.kind)&&q.change.operation_id!==retained.apply_operation_id)fail('UNAUTHORIZED_SENDER');if(q.change.kind==='BEGIN_OPERATION'&&requestedOp?.command.payload.operation==='APPLY'&&requestedOp.command.payload.retained_effect_ref!==retained.id)fail('UNAUTHORIZED_SENDER');return;}if(this.core.env.retainedEffectContinuity===true&&b.retained_effect_ref&&b.ordinary_authority==='ACTIVE'&&!b.apply_closed&&a.intent!=='END'&&requestedOp?.command.payload.operation!=='RELEASE')fail('REVALIDATION_REQUIRED');
   // Authenticated status observation only: never grants ledger/effect writes.
   if(q.action==='READ'&&q.selector==='SUMMARY'&&this.core.nrPending(a)&&!a.nr_first_failure&&a.intent!=='END'&&p.creation_boot===this.core.boot&&a.native_transition.boot===this.core.boot&&this.core.now()<a.native_transition.deadline_at&&b.ordinary_authority==='INACTIVE'&&b.apply_closed&&b.resolution==='NONE')return;
   if(requestedOp?.command.payload.operation!=='RELEASE'&&ctx.native_hash===p.native_url_sha256&&b.ordinary_authority==='ACTIVE'&&!b.apply_closed&&a.intent!=='END'&&p.creation_boot===this.core.boot)return;
+  if(q.action==='COMMIT'&&q.change?.kind==='BEGIN_OPERATION'&&requestedOp?.command.payload.operation==='QUERY'&&requestedOp.phase==='ISSUED'&&!requestedOp.first_response&&ctx.native_hash!==p.native_url_sha256&&b.ordinary_authority==='ACTIVE'&&!b.apply_closed&&a.intent!=='END'&&p.creation_boot===this.core.boot)fail('REVALIDATION_REQUIRED');
+  // A current confirmed DOM grant may close ordinary authority before an
+  // already-issued QUERY reaches BEGIN. This denies BEGIN; it grants no write.
+  if(q.action==='COMMIT'&&q.change?.kind==='BEGIN_OPERATION'&&requestedOp?.command.payload.operation==='QUERY'&&requestedOp.phase==='ISSUED'&&!requestedOp.first_response&&this.core.dom?.pending(a)&&b.ordinary_authority==='INACTIVE'&&!b.apply_closed&&b.resolution==='NONE'&&p.creation_boot===this.core.boot&&(ctx.native_hash===p.native_url_sha256||this.retainedDomQueryIdentity(rows,a,b,p,ctx.native_hash,ctx.fence_epoch))){
+   this.core.dom.check(a);const g=this.core.dom.grant(a,b),ap=g&&rows.find(x=>x.record_kind==='A1_OPERATION'&&x.binding_id===b.scope.binding_id&&x.operation_id===g.operation_id),receipt=g&&rows.find(x=>x.key==='a1:receipt:'+b.scope.binding_id+':'+g.plan_write_id);
+   if(['OPEN','CONFIRMED'].includes(g?.phase)&&g.proof_version===p.record_version&&g.native_hash===ctx.native_hash&&g.scope_hash===ctx.scope_hash&&g.credential_hash===ctx.credential_hash&&g.fence===ctx.fence_epoch&&g.generation===a.generation&&ap?.phase==='COMPLETED'&&ap.command.payload.operation==='APPLY'&&ap.fingerprint===g.operation_fingerprint&&receipt?.first_response)fail('REVALIDATION_REQUIRED');
+  }
   checked(l,'CLEANUP_LEASE');const op=rows.find(r=>r.record_kind==='A1_OPERATION'&&r.binding_id===b.scope.binding_id&&r.operation_id===l.operation_id);
   if(l.record_version!==ctx.lease_version||l.proof_id!==p.proof_id||l.proof_version!==p.record_version||l.scope_sha256!==p.scope_sha256||l.owner_context!==p.owner_context||l.executor_id!==p.executor_id||l.session_id!==p.session_id||l.boot!==ctx.boot||l.profile!==p.profile||l.generation!==a.generation||l.fence_epoch!==fence.epoch||l.native_url_sha256!==ctx.native_hash||l.cleanup_authorization_id!==b.cleanup_authorization_id||!op||!valid(op,'operation')||op.fingerprint!==l.command_sha256||op.command.payload.operation!=='RELEASE'||op.command.payload.release_mode!=='CLEANUP_ONLY'||!same(op.command.payload.scope,b.scope)||op.command.payload.cleanup_authorization_id!==b.cleanup_authorization_id||op.command.owner_context!==a.owner_context)denied('UNAUTHORIZED_SENDER','P1_ATOMIC_GUARD',{guard_3:false});
   if(p.creation_boot!==this.core.boot){const r=checked(rows.find(r=>r.key===key('NATIVE_BOOT_REVALIDATION',b)),'NATIVE_BOOT_REVALIDATION');if(r.record_version!==ctx.boot_record_version||r.proof_id!==p.proof_id||r.proof_version!==p.record_version||r.scope_sha256!==p.scope_sha256||r.owner_context!==p.owner_context||r.executor_id!==p.executor_id||r.session_id!==p.session_id||r.boot!==ctx.boot||r.profile!==p.profile||r.generation!==a.generation||r.fence_epoch!==fence.epoch||r.native_url_sha256!==ctx.native_hash)denied('UNAUTHORIZED_SENDER','P1_ATOMIC_GUARD',{guard_4:false});}
@@ -4209,7 +5149,7 @@ class P1Native {
  async transitions(bundle){
   for(const b of bundle.bindings.filter(x=>x.resolution==='NONE'&&x.ordinary_authority==='ACTIVE')){
    const p=await this.core.store.read(key('NATIVE_BINDING_PROOF',b));if(!p)continue;checked(p,'NATIVE_BINDING_PROOF');
-   const f=await this.frame(b);if(p.phase!=='ATTESTED'||f.url_sha256!==p.native_url_sha256){if(p.phase==='ATTESTED'&&await this.core.nrNativeTransition(b,f))return this.core.bundle();await this.core.invalidate('BFCACHE',b.scope.tab_id);return this.core.bundle();}
+   const f=await this.frame(b);if(p.phase==='ATTESTED'&&this.retainedProof(await this.core.registry.rows(),bundle.a,b,p,f.url_sha256,bundle.ownerFenceEpoch))continue;if(p.phase!=='ATTESTED'||f.url_sha256!==p.native_url_sha256){if(p.phase==='ATTESTED'&&await this.core.nrNativeTransition(b,f))return this.core.bundle();await this.core.invalidate('BFCACHE',b.scope.tab_id);return this.core.bundle();}
   }return bundle;
  }
  async refreshExecuting(tabId=null){
@@ -4485,7 +5425,29 @@ class D1Lifecycle {
  constructor(core){return core.documentRetirement?new DocumentRetirementLifecycle(core):new LegacyD1Lifecycle(core);}
 }
 ;return {D1B5,capacityProfile,validNativeResolution,D1Lifecycle};})();
-modules["a1/store.mjs"]=(()=>{const {VERSION,valid,same,fail,trialReservations,preflight,ref,effectConfirmed}=modules["a1/contract.mjs"];
+modules["a1/storage-profile.mjs"]=(()=>{// Source-fixed storage allocation, NOT effect authority or a Native grant.
+// No web/runtime setter, operating key, issuer, clock or consent supplier.
+const {B5_PROFILE,same,fail}=modules["a1/contract.mjs"];
+const {capacityProfile}=modules["a1/d1.mjs"];
+const STORAGE_PROFILE_ID='R11_FINITE_STORAGE_PROFILE_1';
+const current=512,segments=B5_PROFILE.per_binding_writes/2,messageBytes=262144,metadataBytes=16384;
+const budget=Object.freeze({entries:current*segments,transactions:segments,bytes:segments*(2*messageBytes+metadataBytes)});
+const bound=Object.freeze({entries:budget.entries*B5_PROFILE.max_documents,transactions:(segments+1)*B5_PROFILE.max_documents,bytes:(budget.bytes+metadataBytes)*B5_PROFILE.max_documents});
+const STORAGE_PROFILE=Object.freeze({id:STORAGE_PROFILE_ID,global:bound,owner:bound});
+const STORAGE_BINDING_BUDGET=budget;
+function storageSupplier(rows,b,a,fenceEpoch){
+ const profile=capacityProfile(rows,a,true),fence=rows.find(r=>r.key==='a1:owner-fence');
+ if(!same(profile,B5_PROFILE)||!fence||fence.transitioning!==false||fence.epoch!==fenceEpoch||fence.owner_context!==a.owner_context||a.intent==='END'||a.owner_context!==b.scope.owner_context||a.executor_id!==b.scope.executor_id||!same(a.snapshot_ref,b.scope.snapshot_ref))fail('OWNER_FENCE_MISMATCH');
+ const request={contract:'R11_OPERATING_QUOTA_DRAFT_1',claim:STORAGE_PROFILE_ID+':'+b.scope.binding_id,scope:structuredClone(b.scope),policy:structuredClone(STORAGE_PROFILE),budget:structuredClone(budget)};
+ return {request,verify:context=>same(context.request,request)&&same(context.binding.scope,b.scope)&&context.ownerFenceEpoch===fenceEpoch&&context.aggregate.record_version===a.record_version&&context.aggregate.owner_context===a.owner_context&&context.aggregate.executor_id===a.executor_id&&context.aggregate.intent!=='END'&&same(context.aggregate.snapshot_ref,a.snapshot_ref)};
+ // This verifies allocation consistency only. Existing reserve guards and later
+ // P1/Native/DP/ACK/END checks remain the only authority for actual effects.
+}
+;return {STORAGE_PROFILE_ID,STORAGE_PROFILE,STORAGE_BINDING_BUDGET,storageSupplier};})();
+modules["a1/store.mjs"]=(()=>{const {storageSupplier,STORAGE_PROFILE_ID}=modules["a1/storage-profile.mjs"];
+const {produceQuotaSupplier}=modules["a1/admission-producer.candidate.mjs"];
+const {reserveQuota,settleQuota}=modules["a1/operating-quota.candidate.mjs"];
+const {VERSION,valid,same,fail,trialReservations,preflight,ref,effectConfirmed}=modules["a1/contract.mjs"];
 const {reserveP1,P1}=modules["a1/p1.mjs"];
 const {D1B5,capacityProfile}=modules["a1/d1.mjs"];
 const {B5_PROFILE}=modules["a1/contract.mjs"];
@@ -4493,8 +5455,17 @@ const {saveSession,invalidateAggregate}=modules["a1/domain.mjs"];
 const clone=structuredClone;
 // Uses the existing SessionDB transaction; no A0 DB or cross-DB atomic claim.
 class A1Store {
- constructor(sessionDB,{hostPolicy,isolatedTrial=false,limitedProduct11=false,verifyNative=null}={}){this.db=sessionDB;this.hostPolicy=hostPolicy;this.isolatedTrial=isolatedTrial;this.limitedProduct11=limitedProduct11;this.verifyNative=verifyNative;}
+ constructor(sessionDB,{hostPolicy,isolatedTrial=false,limitedProduct11=false,verifyNative=null,segmentedStorageProfile=false}={}){if(segmentedStorageProfile!==false&&segmentedStorageProfile!==STORAGE_PROFILE_ID)fail('UNSUPPORTED_POLICY');Object.defineProperty(this,'segmentedStorageProfile',{value:segmentedStorageProfile});this.db=sessionDB;this.hostPolicy=hostPolicy;this.isolatedTrial=isolatedTrial;this.limitedProduct11=limitedProduct11;this.verifyNative=verifyNative;}
  async read(key){return this.db.transaction('readonly',(tx,done)=>{const q=tx.objectStore('metadata').get(key);q.onsuccess=()=>done(q.result??null);});}
+ // One existing SessionDB read transaction owns the complete observation tuple.
+ // No writer, cache, cross-database atomicity or new permission is introduced.
+ async readSnapshot({includeBindings=true}={}){let reason;try{return await this.db.transaction('readonly',(tx,done)=>{
+  const md=tx.objectStore('metadata'),request=md.get('current'),reject=e=>{reason=e;tx.abort();};
+  request.onsuccess=()=>{try{const current=request.result;if(!current||current.execution_contract!==VERSION){done(null);return;}const key=[current.owner_key,current.session_id],aq=md.get('a1:aggregate:'+current.session_id),fq=md.get('a1:owner-fence'),sq=tx.objectStore('sessions').get(key),jq=tx.objectStore('journal').get(key),bq=includeBindings?md.getAll():null;let loaded=0;
+   const finish=()=>{if(++loaded!==(includeBindings?5:4))return;try{if(!sq.result||!jq.result)fail('INVALID_TRANSITION_STATE');done({state:{execution_contract:current.execution_contract,session:sq.result,journal:jq.result},a:aq.result??null,ownerFenceEpoch:fq.result?.epoch,bindings:bq?bq.result.filter(r=>r.record_kind==='A1_BINDING'&&r.scope.session_id===current.session_id):[]});}catch(e){reject(e);}};
+   for(const q of [aq,fq,sq,jq,...(bq?[bq]:[])])q.onsuccess=finish;
+  }catch(e){reject(e);}};
+ });}catch(e){throw reason??e;}}
  async atomic(work){let reason;try{return await this.db.transaction('readwrite',(tx,done)=>{const reject=e=>{reason=e;tx.abort();};const complete=value=>{try{this.beforeCommit?.(tx);done(value);}catch(e){reject(e);}};try{work(tx,complete,reject);}catch(e){reject(e);}});}catch(e){throw reason??e;}}
  async begin(state,aggregate,{ownerFenceEpoch}){
   if(!(this.isolatedTrial||this.limitedProduct11)||!this.hostPolicy)fail('A1_TRIAL_NOT_ENABLED');
@@ -4526,6 +5497,8 @@ class A1Store {
   });
  }
  async reserve(binding,aggregateExpected,ownerFenceEpoch){
+  const callerBinding=binding,originalInput=clone(binding);binding=clone(originalInput);
+  const admission=this.segmentedStorageProfile?null:await produceQuotaSupplier(this,binding,aggregateExpected,ownerFenceEpoch);
   if(!valid(binding,'binding')||binding.resolution!=='NONE'||binding.readiness!=='PROVISIONAL')fail('INVALID_A1_RECORD');
   return this.atomic((tx,done,reject)=>{
    const md=tx.objectStore('metadata'),q=md.get('a1:aggregate:'+binding.scope.session_id);
@@ -4543,11 +5516,12 @@ class A1Store {
       if(rows.some(r=>r.resolution==='NONE'&&(r.ordinary_authority!=='ACTIVE'||r.scope.tab_id===binding.scope.tab_id&&r.scope.document_id===binding.scope.document_id)))fail('CLEANUP_REQUIRED');
       const capacity=capacityProfile(all.result,a,this.d1b5===true);
       if(capacity&&rows.some(r=>r.resolution==='NONE'&&!all.result.some(m=>m.key.startsWith('start:')&&m.session_id===r.scope.session_id&&m.transition_contract===D1B5&&same(m.capacity_profile,capacity))))fail('CLEANUP_REQUIRED');
+      reserveQuota(all.result,binding,a,tx,this.segmentedStorageProfile?storageSupplier(all.result,binding,a,ownerFenceEpoch):admission?.supplier,ownerFenceEpoch,admission?.receipt);
       trialReservations([...rows,binding],capacity);const mode=all.result.find(r=>r.key.startsWith('start:')&&r.session_id===a.session_id);if(mode?.native_binding_mode){if(mode.native_binding_mode!==P1||mode.owner_key!==a.owner_context||mode.execution_contract!==VERSION)fail('SCOPE_MISMATCH');reserveP1(binding,all.result,md);}md.add(clone(binding));a.binding_ids.push(binding.scope.binding_id);a.generation++;a.record_version=crypto.randomUUID();if(!valid(a,'aggregate'))fail('INVALID_A1_RECORD');
      if(a.session_status==='RUNNING'){const s=tx.objectStore('sessions').get([a.owner_context,a.session_id]),j=tx.objectStore('journal').get([a.owner_context,a.session_id]);s.onsuccess=()=>{j.onsuccess=()=>{if(!s.result||!j.result){reject(Error('INVALID_TRANSITION_STATE'));return;}invalidateAggregate(a,s.result,j.result,tx);done(clone(a));};};}else{if(!valid(a,'aggregate'))fail('INVALID_A1_RECORD');md.put(a);done(clone(a));}
     }catch(e){reject(e);}};
    }catch(e){reject(e);}};
-  });
+  }).then(result=>{if(!same(callerBinding,originalInput))fail('SCOPE_MISMATCH');if(binding.segmented_ledger)callerBinding.segmented_ledger=clone(binding.segmented_ledger);return result;});
  }
  async commitBundle({aggregate,session,journal,interval=null,event=null,expectedRecordVersion,expectedRevision,expectedGeneration,ownerFenceEpoch}){
   if(!valid(aggregate,'aggregate')||aggregate.owner_context!==session.owner_key||aggregate.session_id!==session.session_id||journal.session_id!==session.session_id||journal.owner_key!==session.owner_key||session.status!==aggregate.session_status||journal.revision!==aggregate.desired_revision)fail('INVALID_A1_RECORD');
@@ -4555,7 +5529,7 @@ class A1Store {
   return this.atomic((tx,done,reject)=>{
    const md=tx.objectStore('metadata'),q=md.get(aggregate.key);
    q.onsuccess=()=>{try{
-    const old=q.result;if(!old||old.record_version!==expectedRecordVersion||old.session_revision!==expectedRevision||old.generation!==expectedGeneration)fail('STALE_AGGREGATE');
+    const old=q.result;if(old&&(aggregate.local_links.interval_index||old.local_links.interval_index)){const index=aggregate.local_links.interval_index,prior=old.local_links.interval_index?.total_count??old.local_links.interval_ids.length,expectedIds=[...old.local_links.interval_ids,...(interval?[interval.interval_id]:[])].slice(-512);if(index?.contract!=='BOUNDED_INTERVAL_INDEX_1'||index.total_count!==prior+(interval?1:0)||!same(aggregate.local_links.interval_ids,expectedIds)||interval&&(interval.owner_key!==aggregate.owner_context||interval.session_id!==aggregate.session_id||interval.end_at!==null||aggregate.time.open_interval_id!==interval.interval_id))fail('INVALID_A1_RECORD');}if(!old||old.record_version!==expectedRecordVersion||old.session_revision!==expectedRevision||old.generation!==expectedGeneration)fail('STALE_AGGREGATE');
     if(aggregate.native_transition?.phase==='CONFIRMED'&&old.native_transition?.phase!=='CONFIRMED'){const n=old.native_transition;if(!n||n.phase==='FAILED'||n.transition_id!==aggregate.native_transition.transition_id||n.deadline_at!==aggregate.native_transition.deadline_at||Date.now()>=n.deadline_at)fail('REVALIDATION_REQUIRED');}if(aggregate.effect_transition?.phase==='CONFIRMED'&&old.effect_transition?.phase==='READY'&&Date.now()>=aggregate.effect_transition.deadline_at)fail('REVALIDATION_REQUIRED');if(old.intent==='END'&&aggregate.intent!=='END')fail('END_WINS');
     const f=md.get('a1:owner-fence');f.onsuccess=()=>{try{
      if(!f.result||f.result.owner_context!==aggregate.owner_context||f.result.epoch!==ownerFenceEpoch||f.result.transitioning)fail('OWNER_FENCE_MISMATCH');
@@ -4571,6 +5545,7 @@ class A1Store {
         if(a.r0.some(bid=>{const b=rows.find(r=>r.scope.binding_id===bid),e=b?.current_coverage;return !b||b.ordinary_authority!=='ACTIVE'||b.readiness!=='READY'||b.evidence_generation!==a.generation||b.scope.owner_context!==a.owner_context||!same(b.scope.snapshot_ref,a.snapshot_ref)||b.cleanup_reservation.remaining_operations<1||b.cleanup_reservation.remaining_writes<2||!(effectConfirmed(b.current_effect)||e&&e.observer_ready&&e.scan_completed_without_error&&e.error_count===0&&e.hidden_candidate_count===e.candidate_count&&e.inert_candidate_count===e.candidate_count);}))fail('RUNNING_GATE_DENIED');
        }
        if(['ENDED','START_FAILED'].includes(aggregate.session_status)&&(aggregate.cleanup_pending||aggregate.time.open_interval_id||all.result.some(r=>r.record_kind==='A1_BINDING'&&r.scope.session_id===aggregate.session_id&&(r.cleanup_pending||r.resolution==='NONE'))))fail('CLEANUP_REQUIRED');
+       if(['ENDED','START_FAILED'].includes(aggregate.session_status)&&all.result.some(r=>r.record_kind==='R11_QUOTA_RESERVATION'))settleQuota(all.result,aggregate,tx);
        saveSession(tx,clone(session),clone(journal),event?clone(event):null,interval?clone(interval):null);md.put(clone(aggregate));done(clone(aggregate));
       }catch(e){reject(e);}};
      }catch(e){reject(e);}};
@@ -4580,7 +5555,9 @@ class A1Store {
  }
 }
 ;return {A1Store};})();
-modules["a1/registry.mjs"]=(()=>{const {VERSION,valid,same,fail,digest,effectConfirmed,releaseConfirmed}=modules["a1/contract.mjs"];
+modules["a1/registry.mjs"]=(()=>{const {REPLAY,sequenceId,admitOperationSequence,admitWriteSequence,compactReplay}=modules["a1/replay-history.mjs"];
+const {prepareSegment,commitSegment,guardSegmentSnapshot,inspectSegmented}=modules["a1/segmented-plan.candidate.mjs"];
+const {VERSION,valid,same,fail,digest,effectConfirmed,releaseConfirmed}=modules["a1/contract.mjs"];
 const {id,instant,error,coverageConfirmed,invalidateAggregate}=modules["a1/domain.mjs"];
 const copy=structuredClone,opkey=(b,o)=>'a1:operation:'+b+':'+o,writekey=(b,w)=>'a1:receipt:'+b+':'+w;
 class A1Registry {
@@ -4598,7 +5575,10 @@ class A1Registry {
   let reason;try{return await this.store.db.transaction('readonly',(tx,done)=>{
    const md=tx.objectStore('metadata'),seen=new Set(),rows=[];let pending=0;
    const get=k=>{if(seen.has(k))return;seen.add(k);pending++;const q=md.get(k);q.onsuccess=()=>{
-    const r=q.result;if(r)rows.push(r);
+    try{const r=q.result;if(r)rows.push(r);
+    if(p.action==='READ'&&['SUMMARY','LEDGER'].includes(p.selector)&&r?.key==='a1:binding:'+b&&valid(r,'binding')&&r.retained_effect?.phase==='CONFIRMED'&&r.retained_effect.apply_operation_id)get(opkey(b,r.retained_effect.apply_operation_id));
+    if(p.action==='READ'&&p.selector==='LEDGER'&&r?.key==='a1:binding:'+b&&r.segmented_ledger){if(!valid(r,'binding')||r.segmented_ledger.seq>r.segmented_ledger.budget.transactions)throw Error('INVALID_SCHEMA');getSegments(r);}
+    if(p.action==='READ'&&p.selector==='LEDGER'&&r?.record_kind==='R11_SEGMENTED_PLAN_RECORD'){if(!valid(r,'segmented_record'))throw Error('INVALID_SCHEMA');get('a1:receipt:'+b+':'+r.ack_write_id);get('a1:operation:'+b+':'+r.operation_id);}
     if(r?.key==='a1:p1:CLEANUP_LEASE:'+b){
      // Malformed records receive no unbounded fanout. The unchanged P1 guard
      // must reject them; absent evidence can never authorize a request.
@@ -4607,11 +5587,14 @@ class A1Registry {
      if(Array.isArray(r.receipt_ids)&&r.receipt_ids.length<=2)for(const id of r.receipt_ids)if(typeof id==='string'&&id.length<=36)get(writekey(b,id));
     }
     if(--pending===0)try{done(work?copy(work(rows,tx)):rows);}catch(e){reason=e;tx.abort();}
-   };};for(const k of keys)get(k);
+   }catch(e){reason=e;tx.abort();}};};
+   let segmentsRequested=false;const getSegments=binding=>{if(segmentsRequested)return;segmentsRequested=true;if(typeof IDBKeyRange==='undefined')throw Error('UNSUPPORTED_POLICY');const prefix='r11:segment:'+b+':',limit=binding.segmented_ledger.budget.transactions+1;pending++;const q=md.getAll(IDBKeyRange.bound(prefix,prefix.slice(0,-1)+';',false,true),limit);q.onsuccess=()=>{try{if(q.result.length!==binding.segmented_ledger.seq)throw Error('STORE_UNCONFIRMED');for(const r of q.result){if(!valid(r,'segmented_record')||!same(r.scope,binding.scope))throw Error('INVALID_SCHEMA');rows.push(r);get('a1:receipt:'+b+':'+r.ack_write_id);get('a1:operation:'+b+':'+r.operation_id);}if(--pending===0)done(work?copy(work(rows,tx)):rows);}catch(e){reason=e;tx.abort();}};};for(const k of keys)get(k);
   });}catch(e){throw reason??e;}
  }
  readOnly(work,m){return this.requestRows(m,work);}
- async issue(b,m,{reuseCleanup=false,ownerFenceEpoch=null,selectedOperationId=null,aggregateRecordVersion=null}={}){const original=copy(m);delete original.request_id;const fp=await digest(original);return this.update((rows,tx)=>{
+ async acknowledgeReply(b,m,{unbegun=false}={}){const original=copy(m);delete original.request_id;const fp=await digest(original);return this.update((rows,tx)=>{const current=rows.find(x=>x.key===b.key),a=rows.find(x=>x.key==='a1:aggregate:'+b.scope.session_id),fence=rows.find(x=>x.key==='a1:owner-fence'),op=rows.find(x=>x.key===opkey(b.scope.binding_id,m.payload.operation_id));if(!current?.replay_window||m.payload.operation==='RELEASE')return;if(this.p1?.core.env.boundedReplayHistory!==true||!a||a.owner_context!==b.scope.owner_context||!fence||fence.transitioning||fence.owner_context!==a.owner_context||!op||op.fingerprint!==fp||!same(op.command,m))fail('STORE_UNCONFIRMED');if(unbegun){if(op.phase!=='ISSUED'||op.first_response)fail('STORE_UNCONFIRMED');op.phase='RESULT_EVICTED';op.first_response=null;}else if(op.phase!=='COMPLETED'||!op.first_response)fail('STORE_UNCONFIRMED');else if(!op.reply_pending)return;op.reply_pending=false;tx.objectStore('metadata').put(op);compactReplay(rows,current,a,tx,{liveWrites:[...this.p1.live.values()].filter(x=>x.binding===b.scope.binding_id).map(x=>x.begin)});});}
+ async sequenceControl(b,m){const current=await this.store.read(b.key);if(!current?.replay_window||m.payload.operation==='RELEASE')return m;if(this.p1?.core.env.boundedReplayHistory!==true)fail('UNSUPPORTED_POLICY');const value=copy(m);if(value.payload.operation_sequence===undefined){value.payload.operation_sequence=current.replay_window.next_operation_sequence;value.payload.operation_id=await sequenceId(current.scope,'OPERATION',value.payload.operation_sequence);}else if(value.payload.operation_id!==await sequenceId(current.scope,'OPERATION',value.payload.operation_sequence))fail('OPERATION_CONFLICT');return value;}
+ async issue(b,m,{reuseCleanup=false,ownerFenceEpoch=null,selectedOperationId=null,aggregateRecordVersion=null}={}){const original=copy(m);delete original.request_id;const fp=await digest(original),expectedOperationId=m.payload.operation_sequence===undefined?null:await sequenceId(b.scope,'OPERATION',m.payload.operation_sequence);return this.update((rows,tx)=>{
   const current=rows.find(r=>r.key===b.key),a=rows.find(r=>r.key==='a1:aggregate:'+b.scope.session_id);if(!current||!a||!valid(m,'control_request')||!same(m.payload.scope,current.scope)||m.owner_context!==a.owner_context)fail('SCOPE_MISMATCH');
   if(reuseCleanup){
    const fence=rows.find(r=>r.key==='a1:owner-fence');
@@ -4637,8 +5620,8 @@ class A1Registry {
     return prior;
    }
   }
-  const key=opkey(b.scope.binding_id,m.payload.operation_id),prior=rows.find(r=>r.key===key);if(prior){if(prior.fingerprint!==fp)fail('OPERATION_CONFLICT');return prior;}
-  if(['ENDED','START_FAILED'].includes(a.session_status))fail('INACTIVE_SCOPE');
+  const key=opkey(b.scope.binding_id,m.payload.operation_id),prior=rows.find(r=>r.key===key);if(prior){if(prior.fingerprint!==fp)fail('OPERATION_CONFLICT');return prior;}const retained=m.payload.retained_effect_ref?current.retained_effect:null;if(m.payload.retained_effect_ref&&(!retained||retained.id!==m.payload.retained_effect_ref||current.retained_effect_ref!==retained.id||retained.apply_operation_id!==null||retained.phase!=='ISSUED'||retained.generation!==a.generation||a.native_transition?.transition_id!==retained.transition_id||a.intent==='END'||!current.retained_effect_pending))fail('UNAUTHORIZED_SENDER');
+  if(['ENDED','START_FAILED'].includes(a.session_status))fail('INACTIVE_SCOPE');if(current.replay_window&&this.p1?.core.env.boundedReplayHistory!==true)fail('UNSUPPORTED_POLICY');admitOperationSequence(current,m,expectedOperationId);
   const p=m.payload,cleanup=p.operation==='RELEASE';if(p.command_revision!==a.desired_revision)fail('STALE_SESSION_REVISION');
   // Existing-ID replay above remains immutable; only fresh application is capped.
   if(p.operation==='APPLY'&&a.session_status==='EFFECT_VERIFYING')fail('INACTIVE_SCOPE');if(p.operation==='APPLY'&&(a.generation===Number.MAX_SAFE_INTEGER||a.session_revision===Number.MAX_SAFE_INTEGER||a.desired_revision===Number.MAX_SAFE_INTEGER))fail('INVALID_TRANSITION');
@@ -4648,7 +5631,7 @@ class A1Registry {
   const own=rows.filter(r=>r.record_kind==='A1_OPERATION'&&r.binding_id===current.scope.binding_id);
   if(!cleanup&&own.filter(r=>!r.cleanup_slot).length>=256)fail('STORE_CAPACITY');
   if(cleanup){if(current.cleanup_reservation.remaining_operations<1)fail('CLEANUP_BUDGET_EXHAUSTED');current.cleanup_reservation.remaining_operations--;current.record_version=id();tx.objectStore('metadata').put(current);}
-  const record={record_kind:'A1_OPERATION',schema_version:VERSION,key,operation_id:p.operation_id,binding_id:b.scope.binding_id,scope_epoch:b.scope.scope_epoch,command_revision:p.command_revision,command:copy(m),fingerprint:fp,phase:'ISSUED',cleanup_slot:cleanup,first_response:null};if(!valid(record,'operation'))fail('INVALID_SCHEMA');tx.objectStore('metadata').add(record);return record;
+  const record={...(p.operation_sequence!==undefined?{operation_sequence:p.operation_sequence,reply_pending:false}:{}),record_kind:'A1_OPERATION',schema_version:VERSION,key,operation_id:p.operation_id,binding_id:b.scope.binding_id,scope_epoch:b.scope.scope_epoch,command_revision:p.command_revision,command:copy(m),fingerprint:fp,phase:'ISSUED',cleanup_slot:cleanup,first_response:null};if(!valid(record,'operation'))fail('INVALID_SCHEMA');tx.objectStore('metadata').add(record);if(retained){retained.apply_operation_id=record.operation_id;current.retained_effect=retained;current.record_version=id();tx.objectStore('metadata').put(current);}if(current.replay_window){current.record_version=id();compactReplay(rows,current,a,tx,{extraOperation:record,liveWrites:[...this.p1.live.values()].filter(x=>x.binding===b.scope.binding_id).map(x=>x.begin)});}return record;
  });}
  async ready(b){return this.update((rows,tx)=>{const row=rows.find(r=>r.key===b.key);if(!row||row.readiness!=='PROVISIONAL'||row.ordinary_authority==='REVOKED'||!same(row.scope,b.scope)||row.registration_id!==b.registration_id||row.registration_epoch!==b.registration_epoch||row.channel_credential!==b.channel_credential)fail('INACTIVE_SCOPE');row.readiness='READY';row.record_version=id();tx.objectStore('metadata').put(row);return row;});}
  async native(m,s){const p=m.payload,deny=(code,stage,checks)=>{throw new Error(code,{cause:{stage,checks}});};
@@ -4660,9 +5643,17 @@ class A1Registry {
   const u=new URL(f.url),scopeChecks={https:u.protocol==='https:',supported_host:['youtube.com','www.youtube.com'].includes(u.hostname),native_origin:s.origin===u.origin,scope_tab:p.scope.tab_id===s.tab.id,scope_document:p.scope.document_id===s.documentId,scope_host:p.scope.target_host===u.hostname};
   if(Object.values(scopeChecks).some(x=>!x))deny('SCOPE_MISMATCH','REGISTRY_NATIVE_SCOPE',scopeChecks);return f;
  }
- summary(b,ops,a=null){const latest=b.resolution==='RELEASE_VERIFIED'?'RELEASED':b.ordinary_authority!=='ACTIVE'?'UNCONFIRMED':effectConfirmed(b.current_effect)?'APPLIED':coverageConfirmed(b.current_coverage)?b.current_coverage.candidate_count?'COVERED':'NOT_APPLICABLE':b.cleanup_pending?'OBSERVING':b.readiness==='READY'?'ADAPTER_READY':'UNCONFIRMED';return {view:'SUMMARY',dom_cap:this.dom?.pending(a)&&this.dom.grant(a,b)?this.dom.cap(a.effect_transition,this.dom.grant(a,b)):null,readiness:b.readiness,lifecycle:b.native_lifecycle==='GONE'?'GONE':b.ordinary_authority==='ACTIVE'?'ACTIVE':'INACTIVE',cleanup_pending:b.cleanup_pending,control_seq:b.control_seq,current_result:latest};}
+ async segmentedRowsCandidate(expected){const rows=await this.requestRows({payload:{action:'READ',selector:'LEDGER',scope:expected.scope}}),b=rows.find(r=>r.key===expected.key);if(!b||!valid(b,'binding')||!b.segmented_ledger||!same(b.scope,expected.scope)||b.registration_epoch!==expected.registration_epoch||b.ledger.length)fail('INVALID_TRANSITION');return rows;}
+ async readSegmentedCandidate(expected,{ownerFenceEpoch}={}){
+  const first=await this.segmentedRowsCandidate(expected),b=first.find(r=>r.key===expected.key),a=first.find(r=>r.key==='a1:aggregate:'+b.scope.session_id),fence=first.find(r=>r.key==='a1:owner-fence');
+  if(!a||a.owner_context!==b.scope.owner_context||a.executor_id!==b.scope.executor_id||!same(a.snapshot_ref,b.scope.snapshot_ref)||!fence||fence.owner_context!==a.owner_context||fence.transitioning||fence.epoch!==ownerFenceEpoch)fail('OWNER_MISMATCH');
+  const state=await inspectSegmented(first,b),again=await this.segmentedRowsCandidate(b),current=again.find(r=>r.key===b.key),currentFence=again.find(r=>r.key==='a1:owner-fence'),currentAggregate=again.find(r=>r.key===a.key);guardSegmentSnapshot(state,again,current);if(!currentAggregate||currentAggregate.owner_context!==a.owner_context||currentAggregate.executor_id!==a.executor_id||!same(currentAggregate.snapshot_ref,a.snapshot_ref)||!currentFence||currentFence.owner_context!==fence.owner_context||currentFence.epoch!==fence.epoch||currentFence.transitioning||current.resolution!==b.resolution||current.cleanup_pending!==b.cleanup_pending)fail('STORE_CAS_CONFLICT');return this.segmentedViewCandidate(state,current);
+ }
+ segmentedViewCandidate(state,b){return {view:'SEGMENTED_LEDGER',contract:b.segmented_ledger.contract,header:copy(state.before),segments:state.observed.map(r=>({seq:r.seq,digest:r.digest,entries:copy(r.delta)})),binding_resolution:b.resolution,authority_granted:false,release_confirmed:false};}
+ async prepareSegmentedCandidate(initial,p,fp){const rows=await this.rows();return prepareSegment(rows,initial,p.change,{receiptReplay:rows.some(r=>r.key===writekey(initial.scope.binding_id,p.write_id)),writeId:p.write_id,writeFingerprint:fp});}
+ summary(b,ops,a=null){const latest=b.resolution==='RELEASE_VERIFIED'?'RELEASED':b.ordinary_authority!=='ACTIVE'?'UNCONFIRMED':effectConfirmed(b.current_effect)?'APPLIED':coverageConfirmed(b.current_coverage)?b.current_coverage.candidate_count?'COVERED':'NOT_APPLICABLE':b.cleanup_pending?'OBSERVING':b.readiness==='READY'?'ADAPTER_READY':'UNCONFIRMED';return {view:'SUMMARY',...(b.replay_window?{replay_window:copy(b.replay_window)}:{}),...(b.retained_effect_ref?{retained_effect_ref:b.retained_effect_ref}:{}),...(b.segmented_ledger?{segmented_ledger:copy(b.segmented_ledger)}:{}),dom_cap:this.dom?.pending(a)&&this.dom.grant(a,b)?this.dom.cap(a.effect_transition,this.dom.grant(a,b)):null,readiness:b.readiness,lifecycle:b.native_lifecycle==='GONE'?'GONE':b.ordinary_authority==='ACTIVE'?'ACTIVE':'INACTIVE',cleanup_pending:b.cleanup_pending,control_seq:b.control_seq,current_result:latest};}
  async handle(m,s){if(!valid(m,'storage_request'))return error(m?.request_id??id(),'INVALID_SCHEMA');if(new TextEncoder().encode(JSON.stringify(m)).length>262144)return error(m.request_id,'STORE_CAPACITY');
-  let queue,slot,queued=false,domAdmitted=false;try{await this.dom?.expire();const planHash=m.payload.change?.kind==='LEDGER_PLAN'?await digest(m.payload.change.entries):null;let f=await this.native(m,s);const p=m.payload,original=copy(m);delete original.request_id;const fp=await digest(original);const initial=await this.store.read('a1:binding:'+p.scope.binding_id);if(!initial||initial.record_kind!=='A1_BINDING'||initial.registration_id!==p.registration_id)fail('SCOPE_MISMATCH');const operation=p.change?.operation_id;const issued=operation?await this.store.read(opkey(initial.scope.binding_id,operation)):null;slot=issued?.cleanup_slot?'cleanup':'normal';queue=this.queues.get(p.registration_id)??{normal:0,cleanup:0};if(queue[slot]>=(slot==='cleanup'?8:32))fail('STORE_CAPACITY');queue[slot]++;queued=true;this.queues.set(p.registration_id,queue);
+  let queue,slot,queued=false,domAdmitted=false;try{await this.dom?.expire();let planHash=m.payload.change?.kind==='LEDGER_PLAN'?await digest(m.payload.change.entries):null;let f=await this.native(m,s);const p=m.payload,original=copy(m);delete original.request_id;const fp=await digest(original);const initial=await this.store.read('a1:binding:'+p.scope.binding_id);if(!initial||initial.record_kind!=='A1_BINDING'||initial.registration_id!==p.registration_id)fail('SCOPE_MISMATCH');const expectedWriteId=p.write_sequence===undefined?null:await sequenceId(initial.scope,'WRITE',p.write_sequence);const segmentedPrepared=initial.segmented_ledger&&p.change?.kind==='LEDGER_PLAN'?await this.prepareSegmentedCandidate(initial,p,fp):null;if(segmentedPrepared?.planHash)planHash=segmentedPrepared.planHash;const segmentedRead=initial.segmented_ledger&&p.action==='READ'&&p.selector==='LEDGER'?await inspectSegmented(await this.rows(),initial):null;const segmentedRelease=initial.segmented_ledger&&p.change?.kind==='COMPLETE_OPERATION'&&p.change.response?.data?.operation==='RELEASE'?await inspectSegmented(await this.rows(),initial):null;const operation=p.change?.operation_id;const issued=operation?await this.store.read(opkey(initial.scope.binding_id,operation)):null;slot=issued?.cleanup_slot?'cleanup':'normal';queue=this.queues.get(p.registration_id)??{normal:0,cleanup:0};if(queue[slot]>=(slot==='cleanup'?8:32))fail('STORE_CAPACITY');queue[slot]++;queued=true;this.queues.set(p.registration_id,queue);
    // Preparation above is read-only. If it consumed this native observation's
    // lifetime, observe/authenticate the SAME request once before opening the
    // mutation transaction. No guard/write/dispatch is retried and the original
@@ -4675,21 +5666,21 @@ class A1Registry {
     if(this.dom?.pending(a)&&p.action==='COMMIT'&&['LEDGER_PLAN','DOM_CONFIRM'].includes(p.change.kind)&&this.dom.grant(a,b)?.native_hash===f.p1_context?.native_hash)domAdmitted=true;this.p1?.guard(f.p1_context,m,rows,b,a,fence,fp);
     const own=rows.filter(r=>r.record_kind==='A1_OPERATION'&&r.binding_id===b.scope.binding_id);const response=(view,action,write_id=null,receipt_id=null)=>({request_id:m.request_id,status:'OK',data:{protocol_version:VERSION,family:'STORAGE',registration_id:b.registration_id,registration_epoch:b.registration_epoch,record_version:b.record_version,action,write_id,receipt_id,view},error:null});
     if(p.action==='READ'){
-     let view;if(p.selector==='SUMMARY'){view=this.summary(b,own,a);if(this.p1?.interruptedApply(f.p1_context,m,rows,b,a))view.lifecycle='INACTIVE';}else if(p.selector==='LEDGER')view={view:'LEDGER',entries:copy(b.ledger)};else {const selected=rows.find(r=>r.key===(p.selector==='OPERATION'?opkey(b.scope.binding_id,p.selected_id):writekey(b.scope.binding_id,p.selected_id)));if(!selected)fail(p.selector==='OPERATION'?'STORE_UNKNOWN_OPERATION':'STORE_UNKNOWN_WRITE');view={view:p.selector,selected_id:p.selected_id,phase:selected.phase,first_response:copy(selected.first_response)};}
+     let view;if(p.selector==='SUMMARY'){view=this.summary(b,own,a);if(this.p1?.interruptedApply(f.p1_context,m,rows,b,a))view.lifecycle='INACTIVE';}else if(p.selector==='LEDGER'){if(b.segmented_ledger){guardSegmentSnapshot(segmentedRead,rows,b);view=this.segmentedViewCandidate(segmentedRead,b);}else view={view:'LEDGER',entries:copy(b.ledger)};}else {const selected=rows.find(r=>r.key===(p.selector==='OPERATION'?opkey(b.scope.binding_id,p.selected_id):writekey(b.scope.binding_id,p.selected_id)));if(!selected)fail(p.selector==='OPERATION'?'STORE_UNKNOWN_OPERATION':'STORE_UNKNOWN_WRITE');view={view:p.selector,selected_id:p.selected_id,phase:selected.phase,first_response:copy(selected.first_response)};}
      // ISSUED is an internal record phase, absent from the approved wire view.
      // Report no confirmed result; never invent IN_FLIGHT or a success response.
      if(p.selector==='OPERATION'&&view.phase==='ISSUED')fail('STORE_UNCONFIRMED');
      const r=response(view,'READ');if(!valid(r,'read_result'))fail('INVALID_CURRENT_RESPONSE');return r;
     }
-    const key=writekey(b.scope.binding_id,p.write_id),prior=rows.find(x=>x.key===key);if(prior){if(prior.fingerprint!==fp)fail('STORE_WRITE_CONFLICT');if(!prior.first_response)fail('STORE_RESULT_EVICTED');return {...copy(prior.first_response),request_id:m.request_id};}
+    const key=writekey(b.scope.binding_id,p.write_id),prior=rows.find(x=>x.key===key);if(prior){if(segmentedPrepared)guardSegmentSnapshot(segmentedPrepared,rows,b);if(segmentedRelease)guardSegmentSnapshot(segmentedRelease,rows,b);if(prior.fingerprint!==fp)fail('STORE_WRITE_CONFLICT');if(!prior.first_response)fail('STORE_RESULT_EVICTED');return {...copy(prior.first_response),request_id:m.request_id};}
     if(['ENDED','START_FAILED'].includes(a.session_status))fail('INACTIVE_SCOPE');
-    if(b.record_version!==p.expected_record_version)fail('STORE_CAS_CONFLICT');
+    if(b.replay_window&&!issued?.cleanup_slot){if(p.write_id!==expectedWriteId)fail('STORE_WRITE_CONFLICT');if(Number.isSafeInteger(p.write_sequence)&&p.write_sequence<=b.replay_window.write_floor)fail('STORE_RESULT_EVICTED');}if(b.record_version!==p.expected_record_version)fail('STORE_CAS_CONFLICT');if(b.replay_window&&this.p1?.core.env.boundedReplayHistory!==true)fail('UNSUPPORTED_POLICY');admitWriteSequence(b,p,!!issued?.cleanup_slot,expectedWriteId);
     const c=p.change,op=c.operation_id?own.find(o=>o.operation_id===c.operation_id):null,cleanup=!!op?.cleanup_slot;domAdmitted ||=a.dom_transition_contract==='DP01_1'&&a.intent!=='END'&&op?.command.payload.operation==='APPLY'&&['LEDGER_PLAN','DOM_CONFIRM'].includes(c.kind);
     if(c.kind!=='INVALIDATE'&&!op)fail('STORE_UNKNOWN_OPERATION');
     if(c.kind!=='INVALIDATE'&&!cleanup&&!this.p1?.interruptedApply(f.p1_context,m,rows,b,a)&&(a.intent==='END'||b.ordinary_authority!=='ACTIVE'&&!this.dom?.guard(f.p1_context,m,rows,b,a,fp)||f.documentLifecycle!=='active'))fail('INACTIVE_SCOPE');
     if(b.readiness!=='READY'&&c.kind!=='INVALIDATE')fail('INACTIVE_SCOPE');
     const receipts=rows.filter(r=>r.record_kind==='A1_WRITE_RECEIPT'&&r.binding_id===b.scope.binding_id);
-    if(cleanup){if(b.cleanup_reservation.remaining_writes<1)fail('CLEANUP_BUDGET_EXHAUSTED');b.cleanup_reservation.remaining_writes--;}else if(receipts.filter(r=>!r.cleanup_slot).length+rows.filter(r=>r.record_kind==='DOM_EFFECT_PROOF'&&r.binding_id===b.scope.binding_id).length+(a.dom_transition_contract==='DP01_1'&&(c.kind==='DOM_CONFIRM'||c.kind==='LEDGER_PLAN'&&c.entries.length>b.ledger.length)?1:0)+(rows.some(r=>r.record_kind==='NATIVE_BINDING_PROOF'&&r.binding_id===b.scope.binding_id)?3:0)>=1024)fail('STORE_CAPACITY');
+    if(cleanup){if(b.cleanup_reservation.remaining_writes<1)fail('CLEANUP_BUDGET_EXHAUSTED');b.cleanup_reservation.remaining_writes--;}else if(receipts.filter(r=>!r.cleanup_slot).length+rows.filter(r=>r.record_kind==='R11_SEGMENTED_PLAN_RECORD'&&r.scope.binding_id===b.scope.binding_id).length+rows.filter(r=>r.record_kind==='DOM_EFFECT_PROOF'&&r.binding_id===b.scope.binding_id).length+(a.dom_transition_contract==='DP01_1'&&(c.kind==='DOM_CONFIRM'||c.kind==='LEDGER_PLAN'&&c.entries.length>b.ledger.length)?1:0)+(rows.some(r=>r.record_kind==='NATIVE_BINDING_PROOF'&&r.binding_id===b.scope.binding_id)?3:0)>=1024)fail('STORE_CAPACITY');
     const sessionReq=tx.objectStore('sessions').get([a.owner_context,a.session_id]),journalReq=tx.objectStore('journal').get([a.owner_context,a.session_id]);
     const invalidate=()=>{sessionReq.onsuccess=()=>{journalReq.onsuccess=()=>{if(sessionReq.result&&journalReq.result)invalidateAggregate(a,sessionReq.result,journalReq.result,tx,c.kind==='INVALIDATE'&&c.reason==='PAGEHIDE'?'BFCACHE':'RESPONSE_UNCONFIRMED');else tx.abort();};};};
     if(c.kind==='BEGIN_OPERATION'){
@@ -4698,47 +5689,58 @@ class A1Registry {
      // fresh mutation after the binding has already discharged its obligation.
      if(cleanup&&(b.resolution!=='NONE'||b.ordinary_authority==='REVOKED'))fail('INACTIVE_SCOPE');
      if(cleanup&&own.some(other=>other.operation_id!==op.operation_id&&other.cleanup_slot&&['IN_FLIGHT','IN_DOUBT'].includes(other.phase)))fail('STORE_UNCONFIRMED');
-     if(control.operation==='APPLY'){if(b.apply_closed||b.cleanup_pending)fail('CLEANUP_REQUIRED');b.cleanup_pending=true;}
+     if(control.operation==='APPLY'){const retained=b.retained_effect,resume=this.p1?.core.env.retainedEffectContinuity===true&&b.retained_effect_pending&&control.retained_effect_ref===retained?.id&&b.retained_effect_ref===retained.id&&retained.phase==='ISSUED'&&retained.apply_operation_id===op.operation_id;if(b.apply_closed||b.cleanup_pending&&!resume)fail('CLEANUP_REQUIRED');b.cleanup_pending=true;}
      if(control.operation==='RELEASE')b.apply_closed=true;
      if(control.control_seq!==undefined&&control.control_seq!==null){if(control.control_seq<=b.control_seq)fail('STALE_CONTROL');b.control_seq=control.control_seq;}
      op.phase='IN_FLIGHT';
     }else if(c.kind==='LEDGER_PLAN'){
      if(op.command.payload.operation!=='APPLY'||!['IN_FLIGHT','COMPLETED'].includes(op.phase)||b.apply_closed)fail('INVALID_TRANSITION');
+     if(b.segmented_ledger){commitSegment(segmentedPrepared,rows,b,tx);}else{if(c.segmented_contract!==undefined)fail('INVALID_SCHEMA');
      if(a.dom_transition_contract==='DP01_1'&&!same(c.entries.slice(0,b.ledger.length),b.ledger))fail('INVALID_TRANSITION');for(const e of b.ledger)if(!c.entries.some(x=>same(x,e)))fail('INVALID_TRANSITION');
      if(new Set(c.entries.map(x=>x.node_id)).size!==c.entries.length)fail('INVALID_SCHEMA');
-     if(c.entries.length>b.ledger.length&&['RUNNING','EFFECT_VERIFYING'].includes(a.session_status)){if(this.dom&&a.dom_transition_contract==='DP01_1')this.dom.enter(rows,tx,a,b,op,m,f.p1_context,planHash,sessionReq,journalReq);else invalidate();}b.ledger=copy(c.entries);
+     }
+     if((b.segmented_ledger||c.entries.length>b.ledger.length||a.effect_transition?.pending_query_bindings?.includes(b.scope.binding_id))&&['RUNNING','EFFECT_VERIFYING'].includes(a.session_status)){if(this.dom&&a.dom_transition_contract==='DP01_1')this.dom.enter(rows,tx,a,b,op,m,f.p1_context,planHash,sessionReq,journalReq);else invalidate();}if(!b.segmented_ledger)b.ledger=copy(c.entries);
     }else if(c.kind==='COMPLETE_OPERATION'){
      const r=c.response,payload=op.command.payload;if(op.phase!=='IN_FLIGHT'||r.request_id!==op.command.request_id||r.status==='OK'&&(r.data.operation_id!==op.operation_id||r.data.operation!==payload.operation||!same(r.data.scope,b.scope)))fail('INVALID_CURRENT_RESPONSE');
      if(r.status==='OK'){
       const d=r.data;if(d.result_state==='APPLIED'&&!effectConfirmed(d.effect_evidence)||['COVERED','NOT_APPLICABLE'].includes(d.result_state)&&(!coverageConfirmed(d.coverage_evidence)||(d.result_state==='NOT_APPLICABLE'&&d.coverage_evidence.candidate_count!==0)))fail('INVALID_EFFECT_EVIDENCE');
-      if(d.result_state==='RELEASED'){
-       if(!cleanup||!releaseConfirmed(d.release_evidence))fail('INVALID_RELEASE_EVIDENCE');b.ledger=[];b.cleanup_pending=false;b.resolution='RELEASE_VERIFIED';b.ordinary_authority='REVOKED';b.release_evidence=copy(d.release_evidence);
+      if(d.result_state==='SCAN_PENDING'){if(payload.operation!=='QUERY'||d.effect_evidence!==null||d.coverage_evidence!==null||!this.dom)fail('INVALID_CURRENT_RESPONSE');this.dom.beginQueryPending(rows,tx,a,b,f.p1_context,sessionReq,journalReq);
+      }else if(d.result_state==='RELEASED'){
+       if(b.segmented_ledger)guardSegmentSnapshot(segmentedRelease,rows,b);if(!cleanup||!releaseConfirmed(d.release_evidence))fail('INVALID_RELEASE_EVIDENCE');b.ledger=[];b.cleanup_pending=false;b.resolution='RELEASE_VERIFIED';b.ordinary_authority='REVOKED';b.release_evidence=copy(d.release_evidence);
       }else if(cleanup){b.cleanup_pending=true;b.release_evidence=copy(d.release_evidence);}else{
        b.current_effect=copy(d.effect_evidence);b.current_coverage=copy(d.coverage_evidence);b.evidence_generation=a.generation;if(payload.round_id)b.evidence_round_id=payload.round_id;
        if(a.session_status==='RUNNING'&&!effectConfirmed(b.current_effect)&&!coverageConfirmed(b.current_coverage))invalidate();
       }
      }else if(a.session_status==='RUNNING')invalidate();
-     op.phase='COMPLETED';op.first_response=copy(r);tx.objectStore('metadata').put(op);
-     const fifo=[...own.filter(x=>x.operation_id!==op.operation_id&&!x.cleanup_slot&&x.first_response),...(!op.cleanup_slot?[op]:[])];while(fifo.length>64){const e=fifo.shift();e.first_response=null;e.phase='RESULT_EVICTED';tx.objectStore('metadata').put(e);}
+     if(op.command.payload.retained_effect_ref){const retained=b.retained_effect;if(!retained||retained.id!==op.command.payload.retained_effect_ref||retained.apply_operation_id!==op.operation_id)fail('UNAUTHORIZED_SENDER');retained.phase=r.status==='OK'?'CONFIRMED':'FAILED';if(r.status==='OK')b.retained_effect_pending=false;tx.objectStore('metadata').put(b);}op.phase='COMPLETED';op.first_response=copy(r);if(op.operation_sequence!==undefined)op.reply_pending=true;tx.objectStore('metadata').put(op);
+     const fifo=[...own.filter(x=>x.operation_id!==op.operation_id&&!x.cleanup_slot&&x.first_response),...(!op.cleanup_slot?[op]:[])];if(b.replay_window)fifo.sort((x,y)=>x.operation_sequence-y.operation_sequence);while(fifo.length>64){const index=fifo.findIndex(e=>!e.reply_pending&&!(e.command.payload.operation==='APPLY'&&!b.apply_closed&&b.resolution==='NONE'&&(!b.replay_window||e.operation_id===b.retained_effect?.apply_operation_id||!b.retained_effect&&e.command.payload.round_id===b.evidence_round_id)));if(index<0)fail('STORE_CAPACITY');const [e]=fifo.splice(index,1);e.first_response=null;e.phase='RESULT_EVICTED';tx.objectStore('metadata').put(e);}
     }else if(c.kind==='DOM_CONFIRM'){if(!this.dom?.pending(a))fail('INVALID_TRANSITION');this.dom.confirm(a,b,c,op,tx);tx.objectStore('metadata').put(a);
     }else if(c.kind==='CHECKPOINT'){
      if(op.command.payload.operation!=='APPLY'||op.phase!=='COMPLETED'||b.apply_closed||c.round_id!==op.command.payload.round_id||b.evidence_round_id!==c.round_id)fail('STALE_CONTROL');b.current_effect=copy(c.effect_evidence);b.current_coverage=copy(c.coverage_evidence);b.evidence_generation=a.generation;if(a.session_status==='RUNNING'&&!effectConfirmed(b.current_effect)&&!coverageConfirmed(b.current_coverage))invalidate();
     }else{b.ordinary_authority='INACTIVE';b.native_lifecycle=f.documentLifecycle==='cached'?'CACHED':'UNCONFIRMED';b.apply_closed=true;invalidate();}
-    b.record_version=id();if(!valid(b,'binding'))fail('INVALID_TRANSITION_STATE');tx.objectStore('metadata').put(b);if(op)tx.objectStore('metadata').put(op);
+    b.record_version=segmentedPrepared?.newRecordVersion??id();if(!valid(b,'binding'))fail('INVALID_TRANSITION_STATE');tx.objectStore('metadata').put(b);if(op)tx.objectStore('metadata').put(op);
     const r=response(this.summary(b,[...own.filter(x=>x.operation_id!==op?.operation_id),...(op?[op]:[])],a),'COMMIT',p.write_id,id());if(!valid(r,'write_result'))fail('INVALID_CURRENT_RESPONSE');
-    const receipt={record_kind:'A1_WRITE_RECEIPT',schema_version:VERSION,key,write_id:p.write_id,binding_id:b.scope.binding_id,scope_epoch:b.scope.scope_epoch,fingerprint:fp,committed_record_version:b.record_version,cleanup_slot:cleanup,phase:'COMPLETED',first_response:copy(r)};if(!valid(receipt,'receipt'))fail('INVALID_CURRENT_RESPONSE');tx.objectStore('metadata').add(receipt);this.p1?.committed(m,rows,b,tx);
-    const normal=receipts.filter(x=>!x.cleanup_slot&&x.first_response);if(!cleanup)normal.push(receipt);while(normal.length>128){const e=normal.shift();e.first_response=null;e.phase='RESULT_EVICTED';tx.objectStore('metadata').put(e);}return r;
+    const receipt={...(p.write_sequence!==undefined?{write_sequence:p.write_sequence}:{}),...(segmentedPrepared?.record?{segmented_plan_ref:{contract:b.segmented_ledger.contract,record_key:segmentedPrepared.record.key,seq:segmentedPrepared.record.seq,head:segmentedPrepared.record.digest,selection_hash:c.selection_hash}}:{}),record_kind:'A1_WRITE_RECEIPT',schema_version:VERSION,key,write_id:p.write_id,binding_id:b.scope.binding_id,scope_epoch:b.scope.scope_epoch,fingerprint:fp,committed_record_version:b.record_version,cleanup_slot:cleanup,phase:'COMPLETED',first_response:copy(r)};if(!valid(receipt,'receipt'))fail('INVALID_CURRENT_RESPONSE');tx.objectStore('metadata').add(receipt);this.p1?.committed(m,rows,b,tx);
+    const normal=receipts.filter(x=>!x.cleanup_slot&&x.first_response);if(!cleanup)normal.push(receipt);if(b.replay_window)normal.sort((x,y)=>x.write_sequence-y.write_sequence);const protectedWrites=new Set(this.dom?.pending(a)?a.effect_transition.grants.filter(g=>g.binding_id===b.scope.binding_id).map(g=>g.plan_write_id):[]);while(normal.length>128){const index=normal.findIndex(e=>!protectedWrites.has(e.write_id));if(index<0)fail('STORE_CAPACITY');const [e]=normal.splice(index,1);e.first_response=null;e.phase='RESULT_EVICTED';tx.objectStore('metadata').put(e);}if(b.replay_window){compactReplay(rows,b,a,tx,{liveWrites:[...this.p1.live.values()].filter(x=>x.binding===b.scope.binding_id).map(x=>x.begin)});r.data.view=this.summary(b,own,a);receipt.first_response=copy(r);tx.objectStore('metadata').put(receipt);}return r;
    });await this.p1?.after(f.p1_context,m);if(p.action==='COMMIT')await this.dom?.after(m);if(p.action==='COMMIT'){if(['COMPLETE_OPERATION','CHECKPOINT','DOM_CONFIRM'].includes(p.change.kind))this.proofs.set(initial.scope.binding_id,{at:Date.now()});if(['INVALIDATE','LEDGER_PLAN'].includes(p.change.kind))this.onChange();}return result;
   }catch(e){if(domAdmitted&&['STORE_CAPACITY','STORE_UNCONFIRMED','INVALID_EFFECT_EVIDENCE','UNAUTHORIZED_SENDER'].includes(e.message)){try{await this.dom.core.markUnknown(e.message);}catch{}}if(['UNAUTHORIZED_SENDER','SCOPE_MISMATCH','OWNER_MISMATCH'].includes(e.message)){
     // Diagnostics stay in Worker memory; no wire/schema/storage or authority change.
     // Emit only static stage names and boolean checks, never URL/IDs/credential/body.
-    const diagnostic={captured_at:instant(),code:e.message,stage:e.cause?.stage??'REGISTRY_UNCLASSIFIED',checks:e.cause?.checks??{}};
-    this.firstRejection??=diagnostic;this.lastRejection=diagnostic;console.error('FOCURVE_A1_STORAGE_REJECTED',JSON.stringify(diagnostic));
+    try{
+    const stages=['REGISTRY_NATIVE_SENDER','REGISTRY_NATIVE_DOCUMENT','REGISTRY_NATIVE_SCOPE','P1_ADMISSION_PROOF','P1_ADMISSION_SENDER','P1_ATOMIC_GUARD','P1_NATIVE_FRAME','P1_NATIVE_SCOPE','P1_RECORD_GUARD','P1_ROUTE_HANDOFF'];
+    const checks=Object.fromEntries(Object.entries(e.cause?.checks??{}).filter(([k,v])=>["lifecycle","sender_url_equals_current","lifecycle_equals_current","scope_tab","scope_document","record_present", "record_kind_matches", "record_schema_valid", "native_document_found", "native_lifecycle_active", "https", "supported_host", "scope_host", "proof_attested", "extension_id", "tab_id", "top_frame", "document_id", "lifecycle_active", "sender_origin", "native_origin", "sender_url_comparison_performed", "sender_url_equals_registered", "receiver_bundle_comparison_performed", "receiver_bundle_matches", "current_capability", "guard_1", "guard_2", "guard_3", "guard_4", "guard_5", "guard_6", "guard_7", "guard_8"].includes(k)&&typeof v==='boolean'));
+    const diagnostic={captured_at:instant(),rejection_sequence:this.rejectionSequence=(this.rejectionSequence??0)+1,code:e.message,stage:stages.includes(e.cause?.stage)?e.cause.stage:'REGISTRY_UNCLASSIFIED',checks,expected_record_kind:['NATIVE_BINDING_PROOF','CLEANUP_LEASE','NATIVE_BOOT_REVALIDATION'].includes(e.cause?.expected_record_kind)?e.cause.expected_record_kind:null,action:m.payload.action,change:['BEGIN_OPERATION','LEDGER_PLAN','COMPLETE_OPERATION','DOM_CONFIRM','CHECKPOINT','INVALIDATE'].includes(m.payload.change?.kind)?m.payload.change.kind:null,refs:{},hash_scheme:'SHA256_CONTRACT_CANONICAL_VALUE_V1',installation_identity:'UNKNOWN_EXTERNAL_MANIFEST_REQUIRED',restoration_obligation:'UNKNOWN',context_status:'PARTIAL'};
+    if(!this.firstRejection){this.firstRejection=diagnostic;this.firstRejectionSessionId=m.payload.scope.session_id;}this.lastRejection=diagnostic;
+    try{console.error('FOCURVE_A1_STORAGE_REJECTED',JSON.stringify(diagnostic));}catch{}
+    const refs=Object.entries({session:m.payload.scope.session_id,document:m.payload.scope.document_id,request:m.request_id,binding:m.payload.scope.binding_id,operation:m.payload.change?.operation_id??(m.payload.selector==='OPERATION'?m.payload.selected_id:null)});
+    const enrichment=(async()=>{for(const [name,value] of refs)if(typeof value==='string'&&value.length>0&&value.length<=128)diagnostic.refs[name]=await digest(value);
+    diagnostic.context_status='BOUND';console.error('FOCURVE_A1_STORAGE_REJECTED',JSON.stringify(diagnostic));})().catch(()=>{});if(this.firstRejection===diagnostic)this.firstRejectionEnrichment=enrichment;
+    }catch{/* Diagnostic projection is never rejection authority. Preserve the original response. */}
    }return error(m.request_id,e.message,['STORE_UNCONFIRMED'].includes(e.message)||(m.payload?.action==='READ'&&e.message==='STORE_CAS_CONFLICT'));}finally{if(queued)queue[slot]--;}
  }
 }
 ;return {A1Registry};})();
-modules["a1/dom.mjs"]=(()=>{const {same,fail,digest,effectConfirmed}=modules["a1/contract.mjs"];
+modules["a1/dom.mjs"]=(()=>{const {same,fail,digest,effectConfirmed,valid}=modules["a1/contract.mjs"];
 const {id,coverageConfirmed,closeInterval,saveSession}=modules["a1/domain.mjs"];
 const DP='DP01_1';
 class DomRoot {
@@ -4746,12 +5748,12 @@ class DomRoot {
  active(a){return a?.intent!=='END'&&a?.dom_transition_contract===DP&&['VERIFYING','READY'].includes(a.effect_transition?.phase);}
  pending(a){return a?.intent!=='END'&&a?.dom_transition_contract===DP&&a.effect_transition?.phase==='VERIFYING';}
  grant(a,b){return a.effect_transition?.grants.find(g=>g.binding_id===b.scope.binding_id);}
- check(a){const n=a.effect_transition;if(a?.dom_transition_contract!==DP||!['VERIFYING','READY'].includes(n?.phase))return;if(n.boot!==this.core.boot||n.profile!==this.core.profile||Date.now()>=n.deadline_at||n.deadline_at-n.started_at>3000||n.deadline_at<=n.started_at||a.nr_first_failure)fail('REVALIDATION_REQUIRED');}
- async expire(){const b=await this.core.bundle();if(b?.a.intent!=='END'&&b?.a.dom_transition_contract===DP&&['VERIFYING','READY'].includes(b.a.effect_transition?.phase))try{this.check(b.a);}catch{await this.core.markUnknown('REVALIDATION_REQUIRED');}}
+ check(a){const n=a.effect_transition;if(a?.dom_transition_contract!==DP||!['VERIFYING','READY'].includes(n?.phase))return;const predicate=n.boot!==this.core.boot?'DP_BOOT':n.profile!==this.core.profile?'DP_PROFILE':Date.now()>=n.deadline_at?'DP_DEADLINE':n.deadline_at-n.started_at>3000||n.deadline_at<=n.started_at?'DP_WINDOW':a.nr_first_failure?'DP_PRIOR_FAILURE':null;if(predicate){const error=new Error('REVALIDATION_REQUIRED',{cause:{stage:'DOM_TRANSITION_GUARD'}});this.core.rememberGuardFailure?.(error,a,'DOM_TRANSITION_GUARD',predicate);throw error;}}
+ async expire(){const b=await this.core.bundle();if(b?.a.intent!=='END'&&b?.a.dom_transition_contract===DP&&['VERIFYING','READY'].includes(b.a.effect_transition?.phase))try{this.check(b.a);}catch(error){await this.core.markUnknown('REVALIDATION_REQUIRED','RESPONSE_UNCONFIRMED',null,null,error.cause);}}
  guard(ctx,m,rows,b,a,fp){
   if(!this.pending(a)||b.ordinary_authority!=='INACTIVE')return false;this.check(a);
   const n=a.effect_transition,g=this.grant(a,b),q=m.payload,p=rows.find(r=>r.key==='a1:p1:NATIVE_BINDING_PROOF:'+b.scope.binding_id);
-  if(!g||!p||ctx.native_hash!==p.native_url_sha256||g.native_hash!==ctx.native_hash||g.scope_hash!==ctx.scope_hash||g.credential_hash!==ctx.credential_hash||g.proof_version!==p.record_version||g.fence!==ctx.fence_epoch||g.generation!==a.generation||g.operation_id!==q.change?.operation_id&&q.action==='COMMIT')return false;
+  const retained=this.core.p1.retainedIdentity(rows,b,p,ctx.native_hash,ctx.fence_epoch);if(retained&&!this.core.p1.retainedPolicyCurrent(a,retained))return false;if(!g||!p||ctx.native_hash!==p.native_url_sha256&&!this.core.p1.retainedIdentity(rows,b,p,ctx.native_hash,ctx.fence_epoch)||g.native_hash!==ctx.native_hash||g.scope_hash!==ctx.scope_hash||g.credential_hash!==ctx.credential_hash||g.proof_version!==p.record_version||g.fence!==ctx.fence_epoch||g.generation!==a.generation||g.operation_id!==q.change?.operation_id&&q.action==='COMMIT')return false;
   const replay=rows.find(r=>r.key==='a1:receipt:'+b.scope.binding_id+':'+q.write_id);
   if(q.action==='COMMIT'&&q.change.kind==='LEDGER_PLAN'&&q.write_id===g.plan_write_id&&replay?.fingerprint===fp&&replay.first_response)return true;
   if(!q.dom_cap||!same(q.dom_cap,this.cap(n,g)))return false;
@@ -4759,15 +5761,38 @@ class DomRoot {
   return q.change.kind==='LEDGER_PLAN'||q.change.kind==='DOM_CONFIRM'&&g.phase==='OPEN';
  }
  cap(n,g){return {version:DP,transition_id:n.transition_id,grant_id:g.grant_id,token:g.token,plan_hash:g.plan_hash,plan_version:g.plan_version,deadline_at:n.deadline_at};}
+ retainPolicyDeadlines(rows,tx,a){
+  if(a.time.planned_end_at===null)return;const end=Date.parse(a.time.planned_end_at),now=Date.now();
+  for(const b of rows.filter(x=>x.record_kind==='A1_BINDING'&&x.scope.session_id===a.session_id&&x.resolution==='NONE'&&x.ordinary_authority==='ACTIVE'&&x.retained_effect?.phase==='CONFIRMED')){
+   if(!valid(b,'binding')||b.scope.owner_context!==a.owner_context||b.scope.executor_id!==a.executor_id||!same(b.scope.snapshot_ref,a.snapshot_ref)||b.retained_effect.id!==b.retained_effect_ref||b.retained_effect.binding_id!==b.scope.binding_id)fail('SCOPE_MISMATCH');
+   if(!Number.isFinite(end)||now>=end)fail('REVALIDATION_REQUIRED');const bound=Math.min(end,b.retained_effect.policy_deadline_at??end);if(bound!==b.retained_effect.policy_deadline_at){b.retained_effect.policy_deadline_at=bound;b.record_version=id();tx.objectStore('metadata').put(b);}
+  }
+ }
+ beginQueryPending(rows,tx,a,b,ctx,sessionReq,journalReq){
+  const c=this.core,now=Date.now(),p=rows.find(x=>x.key==='a1:p1:NATIVE_BINDING_PROOF:'+b.scope.binding_id),member=rows.find(x=>x.key==='member:admission:'+a.session_id);
+  if(a.dom_transition_contract!==DP||!['RUNNING','EFFECT_VERIFYING'].includes(a.session_status)||a.intent==='END'||a.nr_first_failure||c.nrPending(a)||!ctx||!p||ctx.native_hash!==p.native_url_sha256&&!c.p1.retainedProof(rows,a,b,p,ctx.native_hash,ctx.fence_epoch)&&!c.p1.retainedForeignQueryIdentity(rows,a,b,p,ctx)||p.creation_boot!==c.boot||b.resolution!=='NONE')fail('INVALID_TRANSITION');
+  this.retainPolicyDeadlines(rows,tx,a);if(!['VERIFYING','READY'].includes(a.effect_transition?.phase)){const deadline=Math.min(now+3000,member?Date.parse(member.command.execute_before):Infinity,Date.parse(a.time.last_trusted_at)+30000);if(deadline<=now)fail('REVALIDATION_REQUIRED');if(a.generation===Number.MAX_SAFE_INTEGER)fail('INVALID_TRANSITION');a.generation++;a.effect_transition={version:DP,transition_id:id(),phase:'VERIFYING',anchor_generation:a.generation,started_at:now,deadline_at:deadline,last_seen_at:now,boot:c.boot,profile:c.profile,grants:[]};}else this.check(a);
+  // A QUERY may reopen the same READY window before Core commits RUNNING.
+  // Its confirmed grant remains the only authority for the next plan. Close
+  // ordinary authority first, so the existing scoped DP guard can consume it.
+  const grant=this.grant(a,b);
+  if(grant){
+   const op=rows.find(x=>x.record_kind==='A1_OPERATION'&&x.binding_id===b.scope.binding_id&&x.operation_id===grant.operation_id),receipt=rows.find(x=>x.key==='a1:receipt:'+b.scope.binding_id+':'+grant.plan_write_id);
+   if(grant.phase!=='CONFIRMED'||grant.generation!==a.generation||grant.proof_version!==p.record_version||grant.native_hash!==ctx.native_hash||grant.scope_hash!==ctx.scope_hash||grant.credential_hash!==ctx.credential_hash||grant.fence!==ctx.fence_epoch||!valid(op,'operation')||op.phase!=='COMPLETED'||op.command.payload.operation!=='APPLY'||op.fingerprint!==grant.operation_fingerprint||!same(op.command.payload.scope,b.scope)||!valid(op.first_response,'control_ok')||op.first_response.data.operation_id!==op.operation_id||op.first_response.data.operation!=='APPLY'||!same(op.first_response.data.scope,b.scope)||!valid(receipt,'receipt')||receipt.phase!=='COMPLETED'||receipt.binding_id!==b.scope.binding_id||receipt.write_id!==grant.plan_write_id||receipt.scope_epoch!==b.scope.scope_epoch||receipt.first_response?.data?.write_id!==grant.plan_write_id||!same(receipt.first_response?.data?.view?.dom_cap,this.cap(a.effect_transition,grant)))fail('REVALIDATION_REQUIRED');
+   b.ordinary_authority='INACTIVE';b.record_version=id();tx.objectStore('metadata').put(b);
+  }
+  a.effect_transition.pending_query_bindings??=[];if(!a.effect_transition.pending_query_bindings.includes(b.scope.binding_id))a.effect_transition.pending_query_bindings.push(b.scope.binding_id);a.effect_transition.phase='VERIFYING';a.session_status='EFFECT_VERIFYING';a.phase='REVALIDATING';a.commit_fence=null;a.time.clock_quality='UNCONFIRMED';a.record_version=id();
+  sessionReq.onsuccess=()=>{journalReq.onsuccess=()=>{if(!sessionReq.result||!journalReq.result){tx.abort();return;}closeInterval(a,sessionReq.result,journalReq.result,tx);sessionReq.result.status='EFFECT_VERIFYING';saveSession(tx,sessionReq.result,journalReq.result);tx.objectStore('metadata').put(a);};};
+ }
  enter(rows,tx,a,b,op,m,ctx,planHash,sessionReq,journalReq){
   const c=this.core,now=Date.now(),n=a.effect_transition,p=rows.find(x=>x.key==='a1:p1:NATIVE_BINDING_PROOF:'+b.scope.binding_id),member=rows.find(x=>x.key==='member:admission:'+a.session_id);
-  if(a.dom_transition_contract!==DP||!['RUNNING','EFFECT_VERIFYING'].includes(a.session_status)||a.intent==='END'||a.nr_first_failure||c.nrPending(a)||!ctx||!p||ctx.native_hash!==p.native_url_sha256||p.creation_boot!==c.boot||op.phase!=='COMPLETED'||op.command.payload.operation!=='APPLY'||!op.first_response||b.resolution!=='NONE'||rows.some(r=>r.record_kind==='A1_OPERATION'&&r.binding_id===b.scope.binding_id&&['IN_FLIGHT','IN_DOUBT'].includes(r.phase)))fail('INVALID_TRANSITION');
+  if(a.dom_transition_contract!==DP||!['RUNNING','EFFECT_VERIFYING'].includes(a.session_status)||a.intent==='END'||a.nr_first_failure||c.nrPending(a)||!ctx||!p||ctx.native_hash!==p.native_url_sha256&&!c.p1.retainedProof(rows,a,b,p,ctx.native_hash,ctx.fence_epoch)&&!this.guard(ctx,m,rows,b,a,null)&&!c.p1.retainedQueryPending(rows,a,b,p,ctx,m)||p.creation_boot!==c.boot||op.phase!=='COMPLETED'||op.command.payload.operation!=='APPLY'||!op.first_response||b.resolution!=='NONE'||rows.some(r=>r.record_kind==='A1_OPERATION'&&r.binding_id===b.scope.binding_id&&['IN_FLIGHT','IN_DOUBT'].includes(r.phase)))fail('INVALID_TRANSITION');
   if(member&&member.command.dom_transition_contract!==DP)fail('SCOPE_MISMATCH');
-  if(!['VERIFYING','READY'].includes(a.effect_transition?.phase)){
+  this.retainPolicyDeadlines(rows,tx,a);if(!['VERIFYING','READY'].includes(a.effect_transition?.phase)){
    const expiry=member?Date.parse(member.command.execute_before):Infinity,deadline=Math.min(now+3000,expiry,Date.parse(a.time.last_trusted_at)+30000);if(deadline<=now)fail('REVALIDATION_REQUIRED');
    if(a.generation===Number.MAX_SAFE_INTEGER)fail('INVALID_TRANSITION');a.generation++;a.effect_transition={version:DP,transition_id:id(),phase:'VERIFYING',anchor_generation:a.generation,started_at:now,deadline_at:deadline,last_seen_at:now,boot:c.boot,profile:c.profile,grants:[]};
   }else this.check(a);
-  const w=a.effect_transition;w.phase='VERIFYING';let g=this.grant(a,b);if(!g){if(w.grants.length>=5)fail('STORE_CAPACITY');g={binding_id:b.scope.binding_id,plan_version:0};w.grants.push(g);}
+  const w=a.effect_transition;w.pending_query_bindings=(w.pending_query_bindings??[]).filter(id=>id!==b.scope.binding_id);w.phase='VERIFYING';let g=this.grant(a,b);if(!g){if(w.grants.length>=5)fail('STORE_CAPACITY');g={binding_id:b.scope.binding_id,plan_version:0};w.grants.push(g);}
   Object.assign(g,{grant_id:id(),token:id(),plan_hash:planHash,plan_version:g.plan_version+1,operation_id:op.operation_id,operation_fingerprint:op.fingerprint,plan_write_id:m.payload.write_id,phase:'OPEN',scope_hash:ctx.scope_hash,credential_hash:ctx.credential_hash,native_hash:ctx.native_hash,proof_version:p.record_version,fence:ctx.fence_epoch,generation:a.generation});
   tx.objectStore('metadata').add({key:'a1:dom:'+g.grant_id+':plan',record_kind:'DOM_EFFECT_PROOF',phase:'OPEN',session_id:a.session_id,binding_id:b.scope.binding_id,transition_id:w.transition_id,anchor_generation:w.anchor_generation,base_ledger:rows.some(x=>x.record_kind==='DOM_EFFECT_PROOF'&&x.binding_id===b.scope.binding_id)?null:structuredClone(b.ledger),delta:structuredClone(m.payload.change.entries.slice(b.ledger.length)),started_at:w.started_at,deadline_at:w.deadline_at,boot:w.boot,profile:w.profile,grant:structuredClone(g)});b.ordinary_authority='INACTIVE';a.session_status='EFFECT_VERIFYING';a.phase='REVALIDATING';a.commit_fence=null;a.time.clock_quality='UNCONFIRMED';a.record_version=id();w.last_seen_at=now;
   if(new TextEncoder().encode(JSON.stringify(w)).length>8192)fail('STORE_CAPACITY');
@@ -4777,37 +5802,120 @@ class DomRoot {
  confirm(a,b,c,op,tx){this.check(a);const g=this.grant(a,b);if(!op||op.phase!=='COMPLETED'||op.command.payload.operation!=='APPLY'||c.round_id!==op.command.payload.round_id||!g||g.phase!=='OPEN'||g.operation_id!==c.operation_id||!same(c.dom_cap,this.cap(a.effect_transition,g)))fail('UNAUTHORIZED_SENDER');if(!effectConfirmed(c.effect_evidence)&&!coverageConfirmed(c.coverage_evidence))fail('INVALID_EFFECT_EVIDENCE');tx.objectStore('metadata').add({key:'a1:dom:'+g.grant_id+':confirmed',record_kind:'DOM_EFFECT_PROOF',phase:'CONFIRMED',session_id:a.session_id,binding_id:b.scope.binding_id,transition_id:a.effect_transition.transition_id,grant:structuredClone(g),effect:structuredClone(c.effect_evidence),coverage:structuredClone(c.coverage_evidence),confirmed_at:Date.now()});g.phase='CONFIRMED';b.current_effect=structuredClone(c.effect_evidence);b.current_coverage=structuredClone(c.coverage_evidence);b.evidence_generation=a.generation;a.record_version=id();}
  async after(m){const b=await this.core.bundle();if(!this.pending(b?.a))return;if(m.payload.change?.kind==='LEDGER_PLAN'&&this.core.env.onEffectWait){this.reportPending=true;try{await this.core.env.onEffectWait();}catch(e){await this.core.markUnknown('STORE_UNCONFIRMED');throw e;}finally{this.reportPending=false;}}this.core.requestCheck();}
  async finish(bundle){
-  this.check(bundle.a);if(this.reportPending||bundle.a.effect_transition.grants.some(g=>g.phase!=='CONFIRMED'))return false;
-  const c=this.core,frames=[];for(const g of bundle.a.effect_transition.grants){const b=bundle.bindings.find(b=>b.scope.binding_id===g.binding_id),f=await c.p1.frame(b);if(f.url_sha256!==g.native_hash)fail('REVALIDATION_REQUIRED');frames.push([g,b,f]);}
+  const c=this.core,frames=[];
+  try{this.check(bundle.a);if(this.reportPending||bundle.a.effect_transition.pending_query_bindings?.length||bundle.a.effect_transition.grants.some(g=>g.phase!=='CONFIRMED'))return false;
+  for(const g of bundle.a.effect_transition.grants){const b=bundle.bindings.find(b=>b.scope.binding_id===g.binding_id),f=await c.p1.frame(b);if(f.url_sha256!==g.native_hash){const error=new Error('REVALIDATION_REQUIRED',{cause:{stage:'DOM_NATIVE_REVALIDATION',native_observation:{origin:'ROOT_DOM_FINISH_NATIVE',reason:'SAME_DOCUMENT_NATIVE_VIEW_CHANGED',observed_at:new Date(c.now()).toISOString(),tab_id:b.scope.tab_id,document_id:f.documentId,authority_granted:false}}});c.rememberGuardFailure?.(error,bundle.a,'DOM_NATIVE_REVALIDATION','SAME_DOCUMENT_URL_CHANGE',{same_document:f.documentId===b.scope.document_id,native_url_changed:f.url_sha256!==g.native_hash});throw error;}frames.push([g,b,f]);}
   await c.updateBundle(bundle,({a,rows,tx})=>{this.check(a);for(const [g,b]of frames){const current=rows.find(x=>x.key===b.key),proof=rows.find(x=>x.key==='a1:p1:NATIVE_BINDING_PROOF:'+g.binding_id),op=rows.find(x=>x.record_kind==='A1_OPERATION'&&x.operation_id===g.operation_id&&x.binding_id===g.binding_id),receipt=rows.find(x=>x.key==='a1:receipt:'+g.binding_id+':'+g.plan_write_id);if(!current||current.record_version!==b.record_version||proof?.record_version!==g.proof_version||op?.fingerprint!==g.operation_fingerprint||!receipt?.first_response||current.resolution!=='NONE')fail('GENERATION_CHANGED');current.ordinary_authority='ACTIVE';current.record_version=id();tx.objectStore('metadata').put(current);}a.effect_transition.phase='READY';a.record_version=id();tx.objectStore('metadata').put(a);return a;});return true;
+  }catch(error){
+   c.rememberDomFailure?.(bundle,error);
+   // An aborted exact CAS may observe a newer authenticated plan in this same
+   // DP window. Never replay the old completion or activate its old grant.
+   if(error?.message!=='GENERATION_CHANGED'||error.cause?.stage!=='AGGREGATE_CAS_GUARD')throw error;
+   const fresh=await c.bundle(),a=fresh?.a,old=bundle.a,n=a?.effect_transition,w=old.effect_transition;
+   const stable=['owner_context','session_id','executor_id','generation','session_revision','desired_revision','intent','session_status','phase','boot_epoch','profile_epoch','dom_transition_contract'];
+   if(!a||stable.some(k=>a[k]!==old[k])||a.intent==='END'||a.nr_first_failure||fresh.ownerFenceEpoch!==bundle.ownerFenceEpoch||!same(a.snapshot_ref,old.snapshot_ref)||!same(a.r0,old.r0)||!same(a.native_transition,old.native_transition)||fresh.state.journal.revision!==bundle.state.journal.revision||fresh.state.journal.action_seq!==bundle.state.journal.action_seq||!this.pending(a)||!n||!w||['version','transition_id','anchor_generation','started_at','deadline_at','boot','profile'].some(k=>n[k]!==w[k])||n.grants.length!==w.grants.length)throw error;
+   this.check(a);let advanced=false;
+   const fixed=['binding_id','operation_id','operation_fingerprint','scope_hash','credential_hash','native_hash','proof_version','fence','generation'];
+   for(const prior of w.grants){const current=n.grants.find(g=>g.binding_id===prior.binding_id);if(!current||fixed.some(k=>current[k]!==prior[k])||current.plan_version<prior.plan_version)throw error;if(current.plan_version>prior.plan_version){
+    const binding=fresh.bindings.find(b=>b.scope.binding_id===current.binding_id),original=bundle.bindings.find(b=>b.scope.binding_id===current.binding_id),plan=await c.store.read('a1:dom:'+current.grant_id+':plan'),receipt=await c.store.read('a1:receipt:'+current.binding_id+':'+current.plan_write_id),proof=await c.store.read('a1:p1:NATIVE_BINDING_PROOF:'+current.binding_id),operation=await c.store.read('a1:operation:'+current.binding_id+':'+current.operation_id);
+    const command=structuredClone(operation?.command);if(command)delete command.request_id;
+    if(!operation||!valid(operation,'operation')||operation.phase!=='COMPLETED'||operation.fingerprint!==current.operation_fingerprint||!command||await digest(command)!==operation.fingerprint||operation.command.payload.operation!=='APPLY'||!same(operation.command.payload.scope,binding?.scope)||!valid(operation.first_response,'control_ok')||operation.first_response.data.operation_id!==current.operation_id||!same(operation.first_response.data.scope,binding?.scope)||!binding||!original||!same(binding.scope,original.scope)||binding.resolution!=='NONE'||binding.apply_closed||proof?.record_version!==current.proof_version||plan?.record_kind!=='DOM_EFFECT_PROOF'||plan.session_id!==a.session_id||plan.binding_id!==current.binding_id||plan.transition_id!==n.transition_id||!same({...plan.grant,phase:current.phase},current)||receipt?.record_kind!=='A1_WRITE_RECEIPT'||receipt.phase!=='COMPLETED'||receipt.binding_id!==current.binding_id||receipt.write_id!==current.plan_write_id||!same(receipt.first_response?.data?.view?.dom_cap,this.cap(n,current)))throw error;
+    advanced=true;
+   }else if(!same(current,prior))throw error;}
+   if(!advanced)throw error;
+   const latest=await c.bundle();if(!latest||latest.ownerFenceEpoch!==fresh.ownerFenceEpoch||!same(latest.a,a)||fresh.bindings.some(b=>{const current=latest.bindings.find(x=>x.key===b.key);return !current||current.record_version!==b.record_version;}))throw error;
+   this.check(latest.a);c.requestCheck();return false;
+  }
  }
 }
 ;return {DP,DomRoot};})();
-modules["a1/core.mjs"]=(()=>{const {DomRoot,DP}=modules["a1/dom.mjs"];
+modules["a1/core.mjs"]=(()=>{const {initializeReplay,linkReplayInterval}=modules["a1/replay-history.mjs"];
+const {DomRoot,DP}=modules["a1/dom.mjs"];
 const {VERSION,valid,same,fail,digest,preflight,makeTrialSnapshot,makeGuestSnapshot,ref,releaseConfirmed}=modules["a1/contract.mjs"];
 const {id,instant,aggregate,binding,control,proof,invalidateAggregate,closeInterval,error,saveSession}=modules["a1/domain.mjs"];
 const {P1,P1Native,rawHash,validP1}=modules["a1/p1.mjs"];
 const {A1Store}=modules["a1/store.mjs"];
 const {D1Lifecycle,capacityProfile}=modules["a1/d1.mjs"];
 const {A1Registry}=modules["a1/registry.mjs"];
+const sessionWriter=globalThis.FocurveBrowserDnrCoverage?.bind('guest-a1');
 const terminal=s=>['ENDED','START_FAILED','INTERRUPTED'].includes(s),bump=x=>x===Number.MAX_SAFE_INTEGER?x:x+1;
 class A1Core {
- constructor(env,{nd01=false,dp01=false,nr01=false,d1b5=false,p1=false,isolatedTrial=false,limitedProduct11=false,now=Date.now,mono=()=>performance.now()}={}){
-  if(dp01&&(!nr01||!p1||!d1b5))fail('UNSUPPORTED_POLICY');if(nd01&&(!nr01||!p1||!d1b5))fail('UNSUPPORTED_POLICY');this.documentRetirement=env.experimentalDocumentCoordinator===true&&nd01;this.nd01=nd01;this.dp01=dp01;this.nr01=nr01;this.env=env;this.chrome=env.chrome;this.now=now;this.mono=mono;this.boot=id();this.limitedProduct11=limitedProduct11;this.enabled=isolatedTrial||limitedProduct11;this.tail=Promise.resolve();this.clock=null;this.watchReady=false;
-  this.nativeReadyDocs=new Map();this.store=new A1Store(env.db,{hostPolicy:env.policy,isolatedTrial:!limitedProduct11,limitedProduct11,verifyNative:a=>this.verifyNative(a)});this.registry=new A1Registry(this.store,this.chrome,{onChange:()=>this.requestCheck()});this.p1=p1?new P1Native(this):null;this.store.p1=p1;this.registry.p1=this.p1;this.d1b5=d1b5;this.store.d1b5=d1b5;if(d1b5&&!p1)fail('UNSUPPORTED_POLICY');this.d1=d1b5?new D1Lifecycle(this):null;this.dom=dp01?new DomRoot(this):null;this.registry.dom=this.dom;this.ready=this.initialize();
+ constructor(env,{nd01=false,dp01=false,nr01=false,d1b5=false,p1=false,isolatedTrial=false,limitedProduct11=false,segmentedStorageProfile=false,now=Date.now,mono=()=>performance.now()}={}){
+  if(segmentedStorageProfile&&!(p1&&d1b5&&dp01))fail('UNSUPPORTED_POLICY');
+  if(dp01&&(!nr01||!p1||!d1b5))fail('UNSUPPORTED_POLICY');if(nd01&&(!nr01||!p1||!d1b5))fail('UNSUPPORTED_POLICY');this.documentRetirement=env.experimentalDocumentCoordinator===true&&nd01;this.nd01=nd01;this.dp01=dp01;this.nr01=nr01;this.rootReadyHistoryLink=env.rootReadyHistoryLink!==false;this.env=env;this.chrome=env.chrome;this.now=now;this.mono=mono;this.boot=id();this.limitedProduct11=limitedProduct11;this.enabled=isolatedTrial||limitedProduct11;this.tail=Promise.resolve();this.clock=null;this.watchReady=false;
+  this.nativeReadyDocs=new Map();this.store=new A1Store(env.db,{hostPolicy:env.policy,isolatedTrial:!limitedProduct11,limitedProduct11,verifyNative:a=>this.verifyNative(a),segmentedStorageProfile});this.registry=new A1Registry(this.store,this.chrome,{onChange:()=>this.requestCheck()});this.p1=p1?new P1Native(this):null;this.store.p1=p1;this.registry.p1=this.p1;this.d1b5=d1b5;this.store.d1b5=d1b5;if(d1b5&&!p1)fail('UNSUPPORTED_POLICY');this.d1=d1b5?new D1Lifecycle(this):null;this.dom=dp01?new DomRoot(this):null;this.registry.dom=this.dom;this.ready=this.initialize();
  }
  serial(f){const p=this.tail.then(f);this.tail=p.catch(()=>{});return p;}
- traceNative(stage,bundle,code=null){
+ async writeSessionRules(state,request){
+  const dnr=this.chrome.declarativeNetRequest;
+  if(!sessionWriter)return dnr.updateSessionRules(request);
+  return sessionWriter(request,async send=>{
+   const current=await dnr.getSessionRules();
+   if((request.addRules??[]).some(rule=>current.some(x=>x.id===rule.id)))fail('OWNER_MISMATCH');
+   for(const id of request.removeRuleIds??[]){
+    const expected=state.journal.rules.find(r=>r.id===id);
+    if(!expected||current.some(r=>r.id===id&&!same(r,expected)))fail('OWNER_MISMATCH');
+   }
+   if(request.addRules?.length){
+    const owner=await this.env.owner(),live=await this.bundle();
+    if(!live||owner.owner_key!==state.session.owner_key||owner.installation_id!==state.session.executor_id
+     ||live.a.intent==='END'||live.a.owner_context!==owner.owner_key||live.a.session_id!==state.session.session_id||live.state.journal.desired!=='APPLIED'
+     ||!same(live.state.journal.rules,state.journal.rules)||!same(live.state.session.snapshot,state.session.snapshot))fail('GENERATION_CHANGED');
+   }
+   return send();
+  });
+ }
+
+ nrTimingToken(a,kind,scope,operation=null,request=null){try{
+  const n=a?.native_transition,uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
+  if(!this.nrPending(a)||!uuid(a.session_id)||!uuid(n?.transition_id)||!Number.isSafeInteger(n.started_at))return null;
+  let timing=this.nativeTiming;
+  if(!timing||timing.session_id!==a.session_id||timing.transition_id!==n.transition_id)this.nativeTiming=timing={contract:'NR_PREPARATION_TIMING_1',session_id:a.session_id,transition_id:n.transition_id,started_at:n.started_at,deadline_at:n.deadline_at,documents:[],operations:[],incomplete:false,frozen:false};
+  if(timing.frozen)return null;
+  if(kind==='TUPLE')return {timing,row:null};
+  const document_id=scope?.document_id,binding_id=scope?.binding_id;
+  if(typeof document_id!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(document_id)||!uuid(binding_id)){timing.incomplete=true;return null;}
+  const list=kind==='PREPARE'?timing.documents:timing.operations,limit=kind==='PREPARE'?5:10;
+  if(list.length>=limit){timing.incomplete=true;return null;}
+  if(kind!=='PREPARE'&&(!['QUERY','APPLY'].includes(operation)||!uuid(scope.operation_id)||!uuid(request)))return null;
+  const row=kind==='PREPARE'?{document_id,binding_id,prepare_at:null,reserve_at:null,reserved_at:null,bootstrap_at:null,bootstrapped_at:null,finished_at:null,code:null}:{document_id,binding_id,operation_id:scope.operation_id,request_id:request,operation,issue_at:null,issued_at:null,send_at:null,response_at:null,rejected_at:null,code:null};
+  list.push(row);return {timing,row};
+ }catch{return null;}}
+ nrTimingAt(token,field,code=null){try{
+  if(!token||token.timing!==this.nativeTiming||token.timing.frozen)return;
+  const t=this.now(),row=token.row,prior=Object.entries(row).filter(([k,v])=>k.endsWith('_at')&&Number.isSafeInteger(v)).map(([,v])=>v);
+  if(!Number.isSafeInteger(t)||t<token.timing.started_at||prior.some(v=>v>t)){token.timing.incomplete=true;return;}
+  if(Object.hasOwn(row,field)&&row[field]===null)row[field]=t;
+  if(code!==null){const value=typeof code==='string'?code:code?.message;row.code=['REVALIDATION_REQUIRED','STORE_UNCONFIRMED','UNAUTHORIZED_SENDER','SCOPE_MISMATCH','OWNER_MISMATCH','GENERATION_CHANGED','INVALID_EFFECT_EVIDENCE','INVALID_CURRENT_RESPONSE','CLEANUP_REQUIRED','INACTIVE_SCOPE','STALE_AGGREGATE','END_WINS'].includes(value)?value:'OTHER';token.timing.incomplete=true;}
+ }catch{/* Timing cannot affect product control. */}}
+ nrTimingFreeze(context){try{
+  const t=this.nativeTiming;if(!t||t.frozen||t.session_id!==context.session_id||t.transition_id!==context.transition_id)return null;
+  t.frozen=true;const copy=structuredClone(t);delete copy.frozen;
+  if(!copy.documents.length&&!copy.operations.length)copy.incomplete=true;
+  if(copy.documents.some(r=>r.finished_at===null)||copy.operations.some(r=>r.response_at===null))copy.incomplete=true;
+  const freeze=v=>{if(v&&typeof v==='object'){for(const x of Object.values(v))freeze(x);Object.freeze(v);}return v;};return freeze(copy);
+ }catch{return null;}}
+
+ rememberGuardFailure(error,a,stage,predicate,comparison=null,observedAt=undefined){try{
+  if(observedAt===undefined)observedAt=this.now();
+  if(!error?.cause||typeof error.cause!=='object')return error;
+  this.guardFailures??=new WeakMap();if(this.guardFailures.has(error.cause))return error;
+  const n=a.effect_transition,stamp=v=>Number.isSafeInteger(v)&&v>=0?v:null;
+  const value={stage,predicate,observed_at:stamp(observedAt),generation:a.generation,dp_phase:n?(['VERIFYING','READY','CONFIRMED','CANCELLED'].includes(n.phase)?n.phase:'OTHER'):null,dp_started_at:stamp(n?.started_at),dp_deadline_at:stamp(n?.deadline_at),dp_boot_current:typeof n?.boot==='string'?n.boot===this.boot:null,dp_profile_current:typeof n?.profile==='string'?n.profile===this.profile:null,nr_phase:a.native_transition?(['VERIFYING','FRESH_ATTEST','FRESH_APPLY','SERVER_WAIT','CONFIRMED','FAILED'].includes(a.native_transition.phase)?a.native_transition.phase:'OTHER'):null,same_document:typeof comparison?.same_document==='boolean'?comparison.same_document:null,native_url_changed:typeof comparison?.native_url_changed==='boolean'?comparison.native_url_changed:null,authority_granted:false};
+  if(value.observed_at!==null&&Number.isSafeInteger(value.generation)&&value.generation>0&&new TextEncoder().encode(JSON.stringify(value)).length<=768)this.guardFailures.set(error.cause,Object.freeze(value));
+ }catch{}return error;}
+ traceNative(stage,bundle,code=null,diagnosticCause=null){
   // Bounded console evidence only: no storage, browser call, wait, or authority.
   try{
    const stages=['BEGIN_COMMITTED','CHECK_ENTER','CENSUS_WAIT','FRESH_ATTEST_ENTER','FRESH_ATTEST_COMMITTED','FRESH_APPLY_ENTER','FRESH_APPLY_COMMITTED','LOCAL_CONFIRMED','FAILURE'];
    if(!stages.includes(stage))return;
    const a=bundle?.a,n=a?.native_transition,request=bundle?.state?.session?.start_request_id,uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
    if(!uuid(a?.session_id)||!uuid(request))return;
+   if(n&&this.nrPending(a))this.nrTimingToken(a,'TUPLE',null);
    const codes=['LOADING','PENDING_URL','MISSING_TOP_DOCUMENT','NATIVE_API_ERROR','SAME_DOCUMENT_NATIVE_VIEW_CHANGED','DOCUMENT_ADDITION_CANDIDATE','REVALIDATION_REQUIRED','STORE_UNCONFIRMED','CLEANUP_REQUIRED','UNAUTHORIZED_SENDER','SCOPE_MISMATCH','GENERATION_CHANGED','RUNNING_GATE_DENIED','INVALID_EFFECT_EVIDENCE','OWNER_MISMATCH','INVALID_TRANSITION_STATE'];
    const safeCode=code===null?null:codes.includes(code)?code:'OTHER',key=(n?.transition_id??a.session_id)+':'+stage+':'+safeCode;
    this.nativeTraceSeen??=new Set();if(this.nativeTraceSeen.has(key))return;this.nativeTraceSeen.add(key);while(this.nativeTraceSeen.size>64)this.nativeTraceSeen.delete(this.nativeTraceSeen.values().next().value);
-   console.info('FOCURVE_GUEST_NATIVE_TRACE',JSON.stringify({stage,at_epoch_ms:this.now(),request_id:request,session_id:a.session_id,transition_id:uuid(n?.transition_id)?n.transition_id:null,started_at:Number.isSafeInteger(n?.started_at)?n.started_at:null,deadline_at:Number.isSafeInteger(n?.deadline_at)?n.deadline_at:null,last_seen_at:Number.isSafeInteger(n?.last_seen_at)?n.last_seen_at:null,code:safeCode,authority_granted:false}));
+   console.info('FOCURVE_GUEST_NATIVE_TRACE',JSON.stringify({stage,at_epoch_ms:this.now(),request_id:request,session_id:a.session_id,transition_id:uuid(n?.transition_id)?n.transition_id:null,started_at:Number.isSafeInteger(n?.started_at)?n.started_at:null,deadline_at:Number.isSafeInteger(n?.deadline_at)?n.deadline_at:null,last_seen_at:Number.isSafeInteger(n?.last_seen_at)?n.last_seen_at:null,code:safeCode,...(['FAILURE','CENSUS_WAIT'].includes(stage)&&this.guardFailures?.get(diagnosticCause)?{guard_context:structuredClone(this.guardFailures.get(diagnosticCause))}:{}),authority_granted:false}));
   }catch{} // Logging cannot mask an execution error or change its result.
  }
  requestCheck(){
@@ -4841,8 +5949,35 @@ class A1Core {
  async fence(owner){return this.store.atomic((tx,done,reject)=>{const md=tx.objectStore('metadata'),q=md.get('a1:owner-fence');q.onsuccess=()=>{try{const existing=q.result;if(existing){if(existing.owner_context!==owner.owner_key||existing.transitioning)fail('OWNER_MISMATCH');done(existing.epoch);return;}const epoch=id();md.add({key:'a1:owner-fence',owner_context:owner.owner_key,epoch,transitioning:false});done(epoch);}catch(e){reject(e);}};});}
  async beforeAuthWrite(){if(!this.enabled)return;const state=await this.env.db.load();if(state&&!terminal(state.session.status))fail('GUEST_SESSION_ACTIVE');const owner=await this.env.owner();await this.store.atomic((tx,done)=>{tx.objectStore('metadata').put({key:'a1:owner-fence',owner_context:owner.owner_key,epoch:id(),transitioning:true});done(null);});}
  async afterAuthWrite(record){if(!this.enabled)return;const owner=await this.env.owner();await this.store.atomic((tx,done)=>{tx.objectStore('metadata').put({key:'a1:owner-fence',owner_context:['UNREGISTERED','REGISTERED'].includes(record.phase)?owner.owner_key:'MEMBER_OR_TRANSITION',epoch:id(),transitioning:!['UNREGISTERED','REGISTERED'].includes(record.phase)});done(null);});}
- async bundle({includeBindings=true}={}){const state=await this.env.db.load();if(!state||state.execution_contract!==VERSION)return null;const a=await this.store.read('a1:aggregate:'+state.session.session_id);if(!a||!valid(a,'aggregate'))fail('INVALID_TRANSITION_STATE');const owner=await this.env.owner();if(owner.owner_key!==a.owner_context||owner.installation_id!==a.executor_id||!same(await ref(state.session.snapshot),a.snapshot_ref))fail('OWNER_MISMATCH');return {state,a,ownerFenceEpoch:(await this.store.read('a1:owner-fence'))?.epoch,bindings:includeBindings?(await this.registry.rows()).filter(r=>r.record_kind==='A1_BINDING'&&r.scope.session_id===a.session_id):[]};}
+ async bundle({includeBindings=true}={}){const snapshot=await this.store.readSnapshot({includeBindings});if(!snapshot)return null;const {state,a}=snapshot;if(!a||!valid(a,'aggregate'))fail('INVALID_TRANSITION_STATE');const owner=await this.env.owner();if(owner.owner_key!==a.owner_context||owner.installation_id!==a.executor_id||!same(await ref(state.session.snapshot),a.snapshot_ref))fail('OWNER_MISMATCH');return snapshot;}
  // State writers read the complete current tuple inside the same transaction.
+
+ rememberExecutionFailure(error,evidence){try{
+  if(!error||typeof error!=='object')return;this.failureExecutions??=new WeakMap();if(this.failureExecutions.get(error)?.session_id===evidence?.session_id)return;
+  const value=structuredClone(evidence);let code='OTHER';try{const message=error.message;if(['UNAUTHORIZED_SENDER','SCOPE_MISMATCH','OWNER_MISMATCH','GENERATION_CHANGED','REVALIDATION_REQUIRED','STORE_UNCONFIRMED','STORE_CAS_CONFLICT','INVALID_CURRENT_RESPONSE','INVALID_EFFECT_EVIDENCE','INACTIVE_SCOPE','CLEANUP_REQUIRED','END_WINS'].includes(message))code=message;}catch{}value.error_code=code;if(new TextEncoder().encode(JSON.stringify(value)).length>2048)return;
+  this.failureExecutions.set(error,Object.freeze(value));
+ }catch{}}
+ boundaryExecution(boundary,bundle,cause=null){try{return {session_id:bundle.a.session_id,error_code:'GENERATION_CHANGED',boundary,at_epoch_ms:this.now(),expected_generation:cause?.expected_generation??bundle.a.generation,actual_generation:cause?.actual_generation??null,dom_transition_id:bundle.a.effect_transition?.transition_id??null,actual_dom_transition_id:cause?.actual_dom_transition_id??null,changed_fields:cause?.changed_fields??[],operations:[],...(boundary==='BOOTSTRAP_INSTANCE_MATCH'&&cause?.bootstrap_context?{bootstrap_context:structuredClone(cause.bootstrap_context)}:{})};}catch{return null;}}
+ executionFromCause(error,bundle){const bootstrap=this.bootstrapFailures?.get(error);if(bootstrap&&bootstrap.session_id===bundle?.a?.session_id){const witness=this.boundaryExecution(bootstrap.stage,bundle,bootstrap);if(witness){let message;try{message=error.message;}catch{}witness.error_code=['UNAUTHORIZED_SENDER','SCOPE_MISMATCH','OWNER_MISMATCH','GENERATION_CHANGED','REVALIDATION_REQUIRED','STORE_UNCONFIRMED','STORE_CAS_CONFLICT','INVALID_CURRENT_RESPONSE','INVALID_EFFECT_EVIDENCE','INACTIVE_SCOPE','CLEANUP_REQUIRED','END_WINS'].includes(message)?message:'OTHER';}return witness;}const names={AGGREGATE_CAS_GUARD:'CORE_AGGREGATE_CAS',REQUIRED_BINDING_GUARD:'CORE_REQUIRED_BINDING',NATIVE_PROOF_CURRENTNESS:'CORE_NATIVE_PROOF'};try{const stage=error?.cause?.stage;if(['BOOTSTRAP_RESULT_COUNT','BOOTSTRAP_DOCUMENT_MATCH','BOOTSTRAP_INSTANCE_MATCH'].includes(stage)&&error.message==='SCOPE_MISMATCH')return {...this.boundaryExecution(stage,bundle,error.cause),error_code:'SCOPE_MISMATCH'};return names[stage]?this.boundaryExecution(names[stage],bundle,error.cause):null;}catch{return null;}}
+ rememberQueryDeferFailure(error,b,a,m,observed,branch){try{
+  if(!observed||observed.a.session_id!==a.session_id||observed.a.owner_context!==a.owner_context||observed.a.executor_id!==a.executor_id||!same(observed.a.snapshot_ref,a.snapshot_ref))return;
+  const n=observed.a.effect_transition,stamp=v=>Number.isSafeInteger(v)&&v>=0?v:null;
+  const defer_context={branch,dom_phase:n?(['VERIFYING','READY','CONFIRMED','CANCELLED'].includes(n.phase)?n.phase:'OTHER'):null,dom_started_at:stamp(n?.started_at),dom_deadline_at:stamp(n?.deadline_at),dom_boot_current:typeof n?.boot==='string'?n.boot===this.boot:null,dom_profile_current:typeof n?.profile==='string'?n.profile===this.profile:null,nr_pending:!!this.nrPending(observed.a),nr_first_failure:!!observed.a.nr_first_failure};
+  this.rememberExecutionFailure(error,{session_id:a.session_id,boundary:'CORE_QUERY_DEFER',at_epoch_ms:this.now(),expected_generation:a.generation,actual_generation:observed.a.generation,dom_transition_id:a.effect_transition?.transition_id??null,actual_dom_transition_id:n?.transition_id??null,changed_fields:[],operations:[this.executionOperation(b,m)],defer_context});
+ }catch{/* Missing optional caller context must never replace the primary error. */}}
+ executionOperation(b,m,result=null,verified_at=null,plan_version=null,current_plan_version=null){return {document_id:b.scope.document_id,binding_id:b.scope.binding_id,operation_id:m?.payload?.operation_id??null,control_request_id:m?.request_id??null,operation:m?.payload?.operation??'APPLY',result,verified_at,plan_version,current_plan_version};}
+ rememberDomFailure(bundle,error){try{
+  const cause=error?.cause,window=bundle.a.effect_transition;
+  const operations=(window?.grants??[]).map(g=>{const b=bundle.bindings.find(x=>x.scope.binding_id===g.binding_id),v=this.verifiedApplies?.get(g.binding_id),matched=v&&v.session===bundle.a.session_id&&v.operation.operation_id===g.operation_id&&v.fingerprint===g.operation_fingerprint,op=matched?structuredClone(v.operation):this.executionOperation(b,{payload:{operation_id:g.operation_id,operation:'APPLY'}});return {...op,plan_version:g.plan_version,current_plan_version:cause?.plan_versions?.find(x=>x.binding_id===g.binding_id)?.current??null};});
+  this.rememberExecutionFailure(error,{session_id:bundle.a.session_id,boundary:cause?.stage==='AGGREGATE_CAS_GUARD'?'DOM_FINISH_CAS':'DOM_FINISH_GUARD',at_epoch_ms:this.now(),expected_generation:bundle.a.generation,actual_generation:cause?.actual_generation??null,dom_transition_id:window?.transition_id??null,actual_dom_transition_id:cause?.actual_dom_transition_id??null,changed_fields:cause?.changed_fields??[],operations});
+ }catch{}}
+ async persistExecutionEvidence(bundle,record,evidence){try{
+  if(!evidence||evidence.session_id!==record.session_id||this.firstFailureContext?.session_id!==record.session_id)return;
+  const hash=await digest(record),key='guest:first-failure-execution:'+record.session_id;
+  const side={key,contract:'FIRST_FAILURE_EXECUTION_1',session_id:record.session_id,owner_key:record.owner_key,executor_id:record.executor_id,first_failure_sha256:hash,evidence:Object.fromEntries(Object.entries(structuredClone(evidence)).filter(([k])=>k!=='session_id')),authority_granted:false};
+  if(new TextEncoder().encode(JSON.stringify(side)).length>3072)return;
+  await this.store.atomic((tx,done,reject)=>{const md=tx.objectStore('metadata'),q=md.getAll();q.onsuccess=()=>{try{const rows=q.result,first=rows.find(x=>x.key===record.key),fence=rows.find(x=>x.key==='a1:owner-fence'),a=rows.find(x=>x.key===bundle.a.key);if(rows.some(x=>x.key===key)){done(false);return;}if(this.firstFailureContext?.session_id!==record.session_id||rows.find(x=>x.key==='current')?.session_id!==record.session_id||!same(first,record)||!a||a.session_id!==record.session_id||a.owner_context!==record.owner_key||a.executor_id!==record.executor_id||!fence||fence.transitioning||fence.owner_context!==record.owner_key||fence.epoch!==bundle.ownerFenceEpoch){done(false);return;}md.add(side);done(true);}catch(e){reject(e);}};});
+ }catch{/* Optional evidence never replaces the original failure or grants recovery. */}}
  // A bundle is an expected-version token, never the Session/Journal put source.
  updateBundle(expected,work,{endIntent=false}={}){
   return this.store.atomic((tx,done,reject)=>{
@@ -4857,7 +5992,7 @@ class A1Core {
       if(terminal(a.session_status)){done(structuredClone(a));return;}
       // Explicit END derives its intent from this latest tuple; it does not replay
       // an old outcome. All observation writers require the original exact CAS.
-      if(!endIntent&&(a.record_version!==expected.a.record_version||a.generation!==expected.a.generation||a.session_revision!==expected.a.session_revision||a.desired_revision!==expected.a.desired_revision||journal.revision!==expected.state.journal.revision||journal.action_seq!==expected.state.journal.action_seq))fail('GENERATION_CHANGED');
+      if(!endIntent&&(a.record_version!==expected.a.record_version||a.generation!==expected.a.generation||a.session_revision!==expected.a.session_revision||a.desired_revision!==expected.a.desired_revision||journal.revision!==expected.state.journal.revision||journal.action_seq!==expected.state.journal.action_seq))throw new Error('GENERATION_CHANGED',{cause:{stage:'AGGREGATE_CAS_GUARD',expected_generation:expected.a.generation,actual_generation:a.generation,actual_dom_transition_id:a.effect_transition?.transition_id??null,changed_fields:['record_version','generation','session_revision','desired_revision'].filter(k=>a[k]!==expected.a[k]),plan_versions:(expected.a.effect_transition?.grants??[]).map(g=>({binding_id:g.binding_id,expected:g.plan_version,current:a.effect_transition?.grants.find(x=>x.binding_id===g.binding_id)?.plan_version??null}))}});
       const result=work({a,state:{execution_contract:VERSION,session,journal},rows,tx});if(a.native_transition&&new TextEncoder().encode(JSON.stringify(a.native_transition)).length>8192)fail('STORE_CAPACITY');done(structuredClone(result));
      }catch(e){reject(e);}};
      sq.onsuccess=()=>{session=sq.result;finish();};jq.onsuccess=()=>{journal=jq.result;finish();};
@@ -4877,12 +6012,76 @@ class A1Core {
   let u;try{u=new URL(d.url);}catch{return;}if(u.protocol!=='https:'||!['youtube.com','www.youtube.com'].includes(u.hostname))return;
   const key=d.tabId+':'+d.documentId;this.nativeReadyDocs.delete(key);this.nativeReadyDocs.set(key,{url:d.url,boot:this.boot});while(this.nativeReadyDocs.size>32)this.nativeReadyDocs.delete(this.nativeReadyDocs.keys().next().value);this.requestCheck();
  }
+ nativeDocumentHistoryReady(witness,event){
+  // User-adopted guest readiness continuity. A real Root READY receipt is retained, never invented
+  // from HISTORY. This only links readiness to a current same-document URL;
+  // census/P1/NR/effect checks still decide all authority and actual success.
+  if(this.rootReadyHistoryLink!==true||witness?.boot!==this.boot)return false;
+  const ready=witness.ready;
+  if(!ready||!event||ready.frameId!==0||event.frameId!==0||!Number.isInteger(ready.tabId)||ready.tabId<0||ready.tabId!==event.tabId||typeof ready.documentId!=='string'||!ready.documentId||ready.documentId.length>128||ready.documentId!==event.documentId||ready.documentLifecycle!=='active'||event.documentLifecycle!=='active'||!Number.isFinite(ready.timeStamp)||!Number.isFinite(event.timeStamp)||ready.timeStamp<0||event.timeStamp<ready.timeStamp)return false;
+  let before,after;try{before=new URL(ready.url);after=new URL(event.url);}catch{return false;}
+  if(before.protocol!=='https:'||after.protocol!=='https:'||before.origin!==after.origin||!['youtube.com','www.youtube.com'].includes(before.hostname)||!['youtube.com','www.youtube.com'].includes(after.hostname)||ready.url.length>8192||event.url.length>8192)return false;
+  const key=event.tabId+':'+event.documentId;
+  this.nativeReadyDocs.delete(key);this.nativeReadyDocs.set(key,{url:event.url,boot:this.boot,ready_url:ready.url,ready_at:ready.timeStamp,history_at:event.timeStamp});
+  while(this.nativeReadyDocs.size>32)this.nativeReadyDocs.delete(this.nativeReadyDocs.keys().next().value);
+  this.requestCheck();return true;
+ }
  nativeDocumentReadyFor(t,f){const seen=this.nativeReadyDocs?.get(t.id+':'+f.documentId);return !t.pendingUrl&&seen?.boot===this.boot&&seen.url===f.url&&t.url===f.url;}
- async census(snapshot){const view=[],required=[];for(const t of await this.chrome.tabs.query({})){if(!Number.isInteger(t.id))continue;let frames;try{frames=await this.chrome.webNavigation.getAllFrames({tabId:t.id});}catch{if(this.env.policy.select(snapshot.sites,t.pendingUrl||t.url)?.feature_policies.some(f=>f.enabled))return this.denyUnconfirmedNative('NATIVE_API_ERROR',t,null,snapshot);continue;}
+ async currentCensusItem(snapshot,tab,frames){
+  const original={tab,frames},site=this.env.policy.select(snapshot.sites,tab.pendingUrl||tab.url),top=(frames??[]).find(f=>f.frameId===0),frameSite=top&&this.env.policy.select(snapshot.sites,top.url);
+  const unreadyLoading=!tab.pendingUrl&&tab.status==='loading'&&top?.documentLifecycle==='active'&&frameSite?.access_policy!=='BLOCK'&&frameSite?.feature_policies.some(p=>p.enabled)&&!this.nativeDocumentReadyFor(tab,top);
+  if(!site?.feature_policies.some(p=>p.enabled)||site.access_policy==='BLOCK'||tab.discarded||!tab.pendingUrl&&!unreadyLoading)return original;
+  // One bounded re-selection, not a wait/retry window or readiness grant.
+  // Keep the original uncertain pair on instability or native API failure.
+  const anchor=await this.bundle();if(anchor?.a.intent==='END')return original;
+  if(anchor)this.nrCheck(anchor.a);
+  const stale=Symbol('CENSUS_SELECTION_STALE');let guardFailure=null;
+  const current=async()=>{let live;try{live=await this.bundle();if(live)this.nrCheck(live.a);}catch(error){guardFailure=error;throw error;}
+   if(!anchor&&!live)return;
+   if(!anchor||!live||live.a.intent==='END'||live.a.session_id!==anchor.a.session_id||live.a.owner_context!==anchor.a.owner_context||live.a.executor_id!==anchor.a.executor_id||!same(live.a.snapshot_ref,anchor.a.snapshot_ref)||live.a.record_version!==anchor.a.record_version||live.a.generation!==anchor.a.generation||live.ownerFenceEpoch!==anchor.ownerFenceEpoch||live.a.native_transition?.transition_id!==anchor.a.native_transition?.transition_id||live.a.native_transition?.deadline_at!==anchor.a.native_transition?.deadline_at)throw stale;
+  };
+  const tabView=t=>({id:t.id,url:t.url??null,status:t.status??null,pendingUrl:t.pendingUrl??null,discarded:t.discarded??false});
+  const frameView=fs=>(fs??[]).map(f=>({frameId:f.frameId,documentId:f.documentId??null,url:f.url??null,lifecycle:f.documentLifecycle??null})).sort((a,b)=>a.frameId-b.frameId||String(a.documentId).localeCompare(String(b.documentId)));
+  try{
+   const firstTab=structuredClone(await this.chrome.tabs.get(tab.id));await current();
+   const freshSite=this.env.policy.select(snapshot.sites,firstTab.url);
+   if(firstTab.id!==tab.id||!['loading','complete'].includes(firstTab.status)||firstTab.pendingUrl||firstTab.discarded||freshSite?.access_policy==='BLOCK'||!freshSite?.feature_policies.some(p=>p.enabled))return original;
+   const firstFrames=structuredClone(await this.chrome.webNavigation.getAllFrames({tabId:tab.id}));await current();
+   const secondTab=structuredClone(await this.chrome.tabs.get(tab.id));await current();
+   const secondFrames=structuredClone(await this.chrome.webNavigation.getAllFrames({tabId:tab.id}));await current();
+   const lastTab=structuredClone(await this.chrome.tabs.get(tab.id));await current();
+   if(!same(tabView(firstTab),tabView(secondTab))||!same(tabView(secondTab),tabView(lastTab))||!same(frameView(firstFrames),frameView(secondFrames)))return original;
+   const top=(secondFrames??[]).find(f=>f.frameId===0);
+   if(!top?.documentId||top.documentLifecycle!=='active'||top.url!==lastTab.url||lastTab.pendingUrl||lastTab.discarded)return original;
+   return {tab:lastTab,frames:secondFrames};
+  }catch(error){if(error===guardFailure)throw error;return original;}
+ }
+ async census(snapshot){
+  const anchor=await this.bundle();
+  if(!anchor||!this.nrPending(anchor.a)||anchor.a.intent==='END')return this.readCensus(snapshot);
+  const budget=this.nativeResponseBudget(anchor.a),deadline=anchor.a.native_transition.deadline_at;
+  let timer;
+  // Only the existing NR window bounds this read. Late native replies cannot
+  // settle the caller or acquire authority; the browser read itself is not cancelled.
+  try{
+   const result=await Promise.race([this.readCensus(snapshot),new Promise((_,reject)=>{
+    const timeout=()=>{const remaining=deadline-this.now();if(remaining>0){try{this.nrCheck(anchor.a);}catch(error){reject(error);return;}timer=setTimeout(timeout,remaining);return;}reject(this.nativeResponseTimeout(anchor.a,budget));};
+    timer=setTimeout(timeout,Math.max(0,deadline-this.now()));
+   })]);
+   this.nrCheck(anchor.a);return result;
+  }catch(error){
+   const live=await this.bundle().catch(()=>null);
+   if(live?.a.session_id===anchor.a.session_id&&live.a.intent==='END')throw Error('END_WINS',{cause:{stage:'ROOT_NATIVE_CENSUS'}});
+   throw error;
+  }finally{clearTimeout(timer);}
+ }
+ async readCensus(snapshot){const view=[],required=[];for(let t of await this.chrome.tabs.query({})){if(!Number.isInteger(t.id))continue;let frames;try{frames=await this.chrome.webNavigation.getAllFrames({tabId:t.id});}catch{if(this.env.policy.select(snapshot.sites,t.pendingUrl||t.url)?.feature_policies.some(f=>f.enabled))return this.denyUnconfirmedNative('NATIVE_API_ERROR',t,null,snapshot);continue;}
+   const selected=await this.currentCensusItem(snapshot,t,frames);t=selected.tab;frames=selected.frames;
    const pendingSite=this.env.policy.select(snapshot.sites,t.pendingUrl||t.url);if(pendingSite?.access_policy!=='BLOCK'&&pendingSite?.feature_policies.some(p=>p.enabled)&&!t.discarded&&(!(frames??[]).some(f=>f.frameId===0&&f.documentId)||t.pendingUrl))return this.denyUnconfirmedNative(t.pendingUrl?'PENDING_URL':'MISSING_TOP_DOCUMENT',t,frames,snapshot);
    for(const f of frames??[]){if(!f.documentId)continue;const site=this.env.policy.select(snapshot.sites,f.url);if(!site?.feature_policies.some(p=>p.enabled)||site.access_policy==='BLOCK')continue;const u=new URL(f.url);
+    if(!['active','cached'].includes(f.documentLifecycle)||f.frameId!==0||u.protocol!=='https:'||!['youtube.com','www.youtube.com'].includes(u.hostname)){const rejected_fields=[];if(!['active','cached'].includes(f.documentLifecycle))rejected_fields.push('document_lifecycle');if(f.frameId!==0)rejected_fields.push('frame_id');if(u.protocol!=='https:')rejected_fields.push('protocol');if(!['youtube.com','www.youtube.com'].includes(u.hostname))rejected_fields.push('hostname');throw new Error('UNSUPPORTED_POLICY',{cause:{stage:'NATIVE_CENSUS',rejected_fields,matched_policy_host:site.canonical_host,access_policy:site.access_policy,frame_id:f.frameId,protocol:u.protocol,hostname:u.hostname,document_lifecycle:f.documentLifecycle}});}
+    // Cached identity observations must satisfy the same static document support guards.
     if(f.documentLifecycle==='cached'){view.push({tabId:t.id,documentId:f.documentId,url:f.url,lifecycle:'cached'});continue;}
-    if(f.documentLifecycle!=='active'||f.frameId!==0||u.protocol!=='https:'||!['youtube.com','www.youtube.com'].includes(u.hostname)){const rejected_fields=[];if(f.documentLifecycle!=='active')rejected_fields.push('document_lifecycle');if(f.frameId!==0)rejected_fields.push('frame_id');if(u.protocol!=='https:')rejected_fields.push('protocol');if(!['youtube.com','www.youtube.com'].includes(u.hostname))rejected_fields.push('hostname');throw new Error('UNSUPPORTED_POLICY',{cause:{stage:'NATIVE_CENSUS',rejected_fields,matched_policy_host:site.canonical_host,access_policy:site.access_policy,frame_id:f.frameId,protocol:u.protocol,hostname:u.hostname,document_lifecycle:f.documentLifecycle}});}
     // Require COMPLETE or exact boot-local Root DOMContentLoaded identity+URL.
     // Pending/changed URLs and every existing P1/effect/ACK check remain fenced.
     if(t.status==='loading'&&!this.nativeDocumentReadyFor(t,f))return this.denyUnconfirmedNative('LOADING',t,frames,snapshot);
@@ -4900,12 +6099,53 @@ class A1Core {
   if(!proof||proof.creation_boot!==this.boot||native.url_sha256===proof.native_url_sha256)return false;
   return this.nrNativeTransition(b,native);
  }
+ async interruptedQueryDomPending(b,a,m,response,verificationDeadline){
+  if(m.payload.operation!=='QUERY'||response?.status!=='ERROR'||response.error.code!=='REVALIDATION_REQUIRED')return false;
+  const current=await this.bundle();if(!current||current.a.intent==='END'||current.a.session_status==='UNKNOWN'||this.nrPending(current.a)||current.a.nr_first_failure||current.a.owner_context!==a.owner_context||current.a.executor_id!==a.executor_id||current.a.session_id!==a.session_id||!same(current.a.snapshot_ref,a.snapshot_ref)||!this.dom?.pending(current.a))return false;
+  this.dom.check(current.a);const binding=current.bindings.find(x=>x.scope.binding_id===b.scope.binding_id);if(!binding||!same(binding.scope,b.scope)||binding.resolution!=='NONE'||binding.ordinary_authority!=='INACTIVE'||binding.apply_closed)return false;
+  const g=this.dom.grant(current.a,binding),proof=await this.store.read('a1:p1:NATIVE_BINDING_PROOF:'+b.scope.binding_id),op=await this.store.read('a1:operation:'+b.scope.binding_id+':'+m.payload.operation_id),ap=g&&await this.store.read('a1:operation:'+b.scope.binding_id+':'+g.operation_id),receipt=g&&await this.store.read('a1:receipt:'+b.scope.binding_id+':'+g.plan_write_id);
+  const command=structuredClone(m);delete command.request_id;
+  if(!g||!['OPEN','CONFIRMED'].includes(g.phase)||!op||!valid(op,'operation')||op.phase!=='ISSUED'||op.first_response||!same(op.command,m)||op.fingerprint!==await digest(command)||!validP1(proof)||proof.phase!=='ATTESTED'||proof.creation_boot!==this.boot||proof.profile!==this.profile||proof.owner_context!==a.owner_context||proof.executor_id!==a.executor_id||proof.session_id!==a.session_id||proof.scope_sha256!==await digest(b.scope)||g.proof_version!==proof.record_version||g.scope_hash!==proof.scope_sha256||g.credential_hash!==proof.credential_sha256||g.fence!==current.ownerFenceEpoch||g.generation!==current.a.generation||!ap||ap.phase!=='COMPLETED'||ap.command.payload.operation!=='APPLY'||ap.fingerprint!==g.operation_fingerprint||!receipt?.first_response)return false;
+  const native=await this.p1.frame(binding),retainedNative=native.url_sha256!==proof.native_url_sha256;if(native.url_sha256!==g.native_hash||retainedNative&&!this.p1.retainedDomQueryIdentity(await this.registry.rows(),current.a,binding,proof,native.url_sha256,current.ownerFenceEpoch))return false;
+  const dp={transition_id:current.a.effect_transition.transition_id,generation:current.a.generation,deadline_at:current.a.effect_transition.deadline_at},hash=await digest(response);let timer;
+  // Read the exact durable tuple together immediately before the bounded ACK.
+  await this.registry.update(rows=>{const ca=rows.find(x=>x.key===current.a.key),cb=rows.find(x=>x.key===binding.key),co=rows.find(x=>x.key===op.key),cp=rows.find(x=>x.key===proof.key),cap=rows.find(x=>x.key===ap.key),cr=rows.find(x=>x.key===receipt.key),fence=rows.find(x=>x.key==='a1:owner-fence');
+   if(!ca||ca.record_version!==current.a.record_version||ca.intent==='END'||ca.owner_context!==a.owner_context||ca.executor_id!==a.executor_id||ca.session_id!==a.session_id||!same(ca.snapshot_ref,a.snapshot_ref)||!cb||cb.record_version!==binding.record_version||cb.resolution!=='NONE'||cb.ordinary_authority!=='INACTIVE'||cb.apply_closed||!same(co,op)||co.phase!=='ISSUED'||co.first_response||!same(cp,proof)||!same(cap,ap)||!same(cr,receipt)||!fence||fence.transitioning!==false||fence.epoch!==current.ownerFenceEpoch||fence.owner_context!==a.owner_context)fail('GENERATION_CHANGED');if(retainedNative&&!this.p1.retainedDomQueryIdentity(rows,ca,cb,cp,native.url_sha256,fence.epoch))fail('GENERATION_CHANGED');this.dom.check(ca);return true;
+  });
+  try{const remaining=Math.min(verificationDeadline,dp.deadline_at)-this.now();if(remaining<=0)fail('REVALIDATION_REQUIRED');
+   const accepted=await Promise.race([this.chrome.tabs.sendMessage(b.scope.tab_id,{type:'D06_A1_QUERY_VERIFIED',request_id:m.request_id,payload:{operation_id:m.payload.operation_id,scope:structuredClone(b.scope),response_sha256:hash,dp}},{documentId:b.scope.document_id}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('REVALIDATION_REQUIRED')),remaining);})]);
+   if(!same(accepted,{status:'VERIFIED',request_id:m.request_id,operation_id:m.payload.operation_id,response_sha256:hash,dp}))fail('INVALID_CURRENT_RESPONSE');
+   const latestNative=await this.p1.frame(binding);if(latestNative.url_sha256!==native.url_sha256)fail('REVALIDATION_REQUIRED');
+   // Linearize the final decision after the last async native read. Select
+   // aggregate/binding/fence and the current plan together; a newer plan may
+   // progress within the same fixed DP window, but END or a new window cannot.
+   await this.registry.update(rows=>{const ca=rows.find(x=>x.key===current.a.key),cb=rows.find(x=>x.key===binding.key),cp=rows.find(x=>x.key===proof.key),co=rows.find(x=>x.key===op.key),fence=rows.find(x=>x.key==='a1:owner-fence');
+    if(!ca||ca.intent==='END'||ca.owner_context!==a.owner_context||ca.executor_id!==a.executor_id||ca.session_id!==a.session_id||!same(ca.snapshot_ref,a.snapshot_ref)||ca.generation!==dp.generation||ca.effect_transition?.transition_id!==dp.transition_id||ca.effect_transition?.deadline_at!==dp.deadline_at||!this.dom.pending(ca)||!cb||!same(cb.scope,b.scope)||cb.resolution!=='NONE'||cb.ordinary_authority!=='INACTIVE'||cb.apply_closed||!same(cp,proof)||!same(co,op)||co.phase!=='ISSUED'||co.first_response||!fence||fence.transitioning!==false||fence.epoch!==current.ownerFenceEpoch||fence.owner_context!==a.owner_context)fail('REVALIDATION_REQUIRED');
+    const cg=this.dom.grant(ca,cb),cap=cg&&rows.find(x=>x.key==='a1:operation:'+cb.scope.binding_id+':'+cg.operation_id),cr=cg&&rows.find(x=>x.key==='a1:receipt:'+cb.scope.binding_id+':'+cg.plan_write_id);
+    if(!cg||!['OPEN','CONFIRMED'].includes(cg.phase)||cg.generation!==ca.generation||cg.native_hash!==latestNative.url_sha256||cg.proof_version!==cp.record_version||cg.scope_hash!==cp.scope_sha256||cg.credential_hash!==cp.credential_sha256||cg.fence!==fence.epoch||!valid(cap,'operation')||cap.phase!=='COMPLETED'||cap.command.payload.operation!=='APPLY'||cap.fingerprint!==cg.operation_fingerprint||!same(cap.command.payload.scope,cb.scope)||!valid(cap.first_response,'control_ok')||cap.first_response.data.operation!=='APPLY'||cap.first_response.data.operation_id!==cap.operation_id||!same(cap.first_response.data.scope,cb.scope)||!valid(cr,'receipt')||cr.phase!=='COMPLETED'||cr.binding_id!==cb.scope.binding_id||cr.write_id!==cg.plan_write_id||cr.scope_epoch!==cb.scope.scope_epoch||!same(cr.first_response?.data?.view?.dom_cap,this.dom.cap(ca.effect_transition,cg)))fail('REVALIDATION_REQUIRED');
+    if(retainedNative&&(cb.retained_effect_ref!==binding.retained_effect_ref||!this.p1.retainedDomQueryIdentity(rows,ca,cb,cp,latestNative.url_sha256,fence.epoch)))fail('REVALIDATION_REQUIRED');this.dom.check(ca);if(this.now()>=Math.min(verificationDeadline,dp.deadline_at))fail('REVALIDATION_REQUIRED');return true;
+   });return true;
+  }finally{clearTimeout(timer);}
+ }
+ async interruptedQueryNotBegun(b,a,m,response){
+  if(m.payload.operation!=='QUERY'||response?.status!=='ERROR'||response.error.code!=='REVALIDATION_REQUIRED'||!this.p1||!this.nrEnabled(a))return false;
+  const current=await this.bundle();if(!current||current.a.intent==='END'||current.a.session_status==='UNKNOWN'||this.nrPending(current.a)||current.a.nr_first_failure||current.a.owner_context!==a.owner_context||current.a.executor_id!==a.executor_id||current.a.session_id!==a.session_id||!same(current.a.snapshot_ref,a.snapshot_ref))return false;
+  const binding=current.bindings.find(x=>x.scope.binding_id===b.scope.binding_id),op=await this.store.read('a1:operation:'+b.scope.binding_id+':'+m.payload.operation_id),proof=await this.store.read('a1:p1:NATIVE_BINDING_PROOF:'+b.scope.binding_id);
+  if(!binding||binding.resolution!=='NONE'||!same(binding.scope,b.scope)||!op||!valid(op,'operation')||op.phase!=='ISSUED'||op.first_response||!same(op.command,m)||!validP1(proof)||proof.phase!=='ATTESTED'||proof.creation_boot!==this.boot||proof.scope_sha256!==await digest(b.scope)||proof.owner_context!==a.owner_context||proof.executor_id!==a.executor_id||proof.session_id!==a.session_id||proof.profile!==this.profile)return false;
+  const command=structuredClone(m);delete command.request_id;if(await digest(command)!==op.fingerprint)return false;
+  const native=await this.p1.frame(binding);if(native.url_sha256===proof.native_url_sha256||this.p1.retainedIdentity(await this.registry.rows(),binding,proof,native.url_sha256,current.ownerFenceEpoch))return false;
+  // Negative-only handoff: the original QUERY never durably began. No result,
+  // receipt, lease, effect or cleanup success is fabricated or replayed.
+  return this.nrBegin(current,{tabId:binding.scope.tab_id,documentId:binding.scope.document_id},null,{binding_key:binding.key,binding_version:binding.record_version,operation_key:op.key,operation_fingerprint:op.fingerprint,command:structuredClone(m)});
+ }
  // A request may consume only the remaining time of its existing NR fence.
  // Explicit END/cleanup outside NR keeps the original request timeout.
  nativeResponseBudget(a){if(this.nrPending(a)&&a.intent!=='END'){this.nrCheck(a);return {milliseconds:Math.min(5000,a.native_transition.deadline_at-this.now()),native:true};}return {milliseconds:5000,native:false};}
- nativeResponseTimeout(a,budget){return budget.native?Error('REVALIDATION_REQUIRED',{cause:{stage:'NATIVE_TRANSITION_GUARD',rejected_fields:['deadline_at'],transition_phase:a.native_transition.phase}}):Error('STORE_UNCONFIRMED');}
- async dispatch(b,a,m){const apply=m.payload.operation==='APPLY';if(apply)this.nrCheck(a);await this.registry.issue(b,m);if(apply)this.nrCheck(a);const responseBudget=this.nativeResponseBudget(a);let response,timer;try{response=await Promise.race([this.chrome.tabs.sendMessage(b.scope.tab_id,m,{documentId:b.scope.document_id}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(this.nativeResponseTimeout(a,responseBudget)),responseBudget.milliseconds);})]);}finally{clearTimeout(timer);}if(responseBudget.native)this.nrCheck(a);if(!valid(response,response?.status==='OK'?'control_ok':'error')||response.request_id!==m.request_id)fail('INVALID_CURRENT_RESPONSE');if(response.status==='ERROR'){if(await this.interruptedApplyCompleted(b,a,m,response)){this.requestCheck();return null;}fail(response.error.code);}if(response.data.operation_id!==m.payload.operation_id||!same(response.data.scope,b.scope))fail('SCOPE_MISMATCH');const recorded=await this.store.read('a1:operation:'+b.scope.binding_id+':'+m.payload.operation_id);if(!recorded?.first_response||!same(recorded.first_response,response))fail('STORE_UNCONFIRMED');return response;}
+ nativeResponseTimeout(a,budget){return budget.native?this.rememberGuardFailure(Error('REVALIDATION_REQUIRED',{cause:{stage:'NATIVE_TRANSITION_GUARD',rejected_fields:['deadline_at'],transition_phase:a.native_transition.phase}}),a,'NATIVE_TRANSITION_GUARD','NR_RESPONSE_DEADLINE'):Error('STORE_UNCONFIRMED');}
+ async dispatch(b,a,m){if(this.env.boundedReplayHistory===true){const sealed=await this.registry.sequenceControl(b,m);m.payload=sealed.payload;}let boundary='DISPATCH_ISSUE';const timing=this.nrTimingToken(a,'OPERATION',{...b.scope,operation_id:m.payload.operation_id},m.payload.operation,m.request_id);try{const apply=m.payload.operation==='APPLY';if(apply)this.nrCheck(a);this.nrTimingAt(timing,'issue_at');await this.registry.issue(b,m);this.nrTimingAt(timing,'issued_at');if(apply)this.nrCheck(a);const responseBudget=this.nativeResponseBudget(a);let response,timer;const verificationDeadline=responseBudget.native?a.native_transition.deadline_at:this.now()+responseBudget.milliseconds;try{boundary='DISPATCH_SEND';this.nrTimingAt(timing,'send_at');const remaining=verificationDeadline-this.now();if(remaining<=0)throw this.nativeResponseTimeout(a,responseBudget);if(responseBudget.native)this.nrCheck(a);response=await Promise.race([this.chrome.tabs.sendMessage(b.scope.tab_id,m,{documentId:b.scope.document_id}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(this.nativeResponseTimeout(a,responseBudget)),remaining);})]);this.nrTimingAt(timing,'response_at');boundary='DISPATCH_VALIDATE';}finally{clearTimeout(timer);}if(responseBudget.native)this.nrCheck(a);if(!valid(response,response?.status==='OK'?'control_ok':'error')||response.request_id!==m.request_id)fail('INVALID_CURRENT_RESPONSE');if(response.status==='ERROR'){let domHandoff=false;try{domHandoff=await this.interruptedQueryDomPending(b,a,m,response,verificationDeadline);}catch{}if(domHandoff){if(this.env.boundedReplayHistory===true)await this.registry.acknowledgeReply(b,m,{unbegun:true});this.requestCheck();return null;}let queryHandoff=false;try{queryHandoff=await this.interruptedQueryNotBegun(b,a,m,response);}catch{}if(queryHandoff){if(this.env.boundedReplayHistory===true)await this.registry.acknowledgeReply(b,m,{unbegun:true});this.requestCheck();return null;}if(await this.interruptedApplyCompleted(b,a,m,response)){this.requestCheck();return null;}fail(response.error.code);}if(response.data.operation_id!==m.payload.operation_id||!same(response.data.scope,b.scope))fail('SCOPE_MISMATCH');const recorded=await this.store.read('a1:operation:'+b.scope.binding_id+':'+m.payload.operation_id);if(!recorded?.first_response||!same(recorded.first_response,response))fail('STORE_UNCONFIRMED');if(m.payload.operation==='QUERY'){const current=await this.bundle();if(!current||current.a.intent==='END'||current.a.session_id!==a.session_id||current.a.owner_context!==a.owner_context||!same(current.a.snapshot_ref,a.snapshot_ref))fail('REVALIDATION_REQUIRED');if(this.dom?.pending(current.a))this.dom.check(current.a);const pendingDP=response.data.result_state==='SCAN_PENDING'?{transition_id:current.a.effect_transition.transition_id,generation:current.a.generation,deadline_at:current.a.effect_transition.deadline_at}:null;const hash=await digest(response),ack={type:'D06_A1_QUERY_VERIFIED',request_id:m.request_id,payload:{operation_id:m.payload.operation_id,scope:structuredClone(b.scope),response_sha256:hash,dp:pendingDP}};let ackTimer;try{const remaining=verificationDeadline-this.now();if(remaining<=0)throw this.nativeResponseTimeout(a,responseBudget);const accepted=await Promise.race([this.chrome.tabs.sendMessage(b.scope.tab_id,ack,{documentId:b.scope.document_id}),new Promise((_,reject)=>{ackTimer=setTimeout(()=>reject(this.nativeResponseTimeout(a,responseBudget)),remaining);})]);if(!same(accepted,{status:'VERIFIED',request_id:m.request_id,operation_id:m.payload.operation_id,response_sha256:hash,dp:pendingDP}))fail('INVALID_CURRENT_RESPONSE');if(this.now()>=verificationDeadline)throw this.nativeResponseTimeout(a,responseBudget);const verified=await this.bundle();if(this.now()>=verificationDeadline)throw this.nativeResponseTimeout(a,responseBudget);if(responseBudget.native)this.nrCheck(verified?.a??a);if(!verified||verified.a.intent==='END'||verified.a.session_id!==a.session_id||verified.a.owner_context!==a.owner_context||!same(verified.a.snapshot_ref,a.snapshot_ref))fail('REVALIDATION_REQUIRED');if(pendingDP){if(verified.a.generation!==pendingDP.generation||verified.a.effect_transition?.transition_id!==pendingDP.transition_id||verified.a.effect_transition?.deadline_at!==pendingDP.deadline_at||this.now()>=pendingDP.deadline_at)fail('REVALIDATION_REQUIRED');this.dom.check(verified.a);}}finally{clearTimeout(ackTimer);}}if(m.payload.operation==='APPLY'){try{this.verifiedApplies??=new Map();this.verifiedApplies.delete(b.scope.binding_id);this.verifiedApplies.set(b.scope.binding_id,{session:a.session_id,fingerprint:recorded.fingerprint,operation:this.executionOperation(b,m,response.data.result_state,this.now())});while(this.verifiedApplies.size>32)this.verifiedApplies.delete(this.verifiedApplies.keys().next().value);}catch{}}if(this.env.boundedReplayHistory===true)await this.registry.acknowledgeReply(b,m);return response;}catch(e){if(m.payload.operation==='QUERY'){try{Promise.resolve(this.chrome.tabs.sendMessage(b.scope.tab_id,{type:'D06_A1_QUERY_ABORTED',request_id:m.request_id,payload:{operation_id:m.payload.operation_id,scope:structuredClone(b.scope)}},{documentId:b.scope.document_id})).catch(()=>{});}catch{}}this.nrTimingAt(timing,'rejected_at',e);try{this.rememberExecutionFailure(e,{session_id:a.session_id,boundary,at_epoch_ms:this.now(),expected_generation:a.generation,actual_generation:null,dom_transition_id:a.effect_transition?.transition_id??null,actual_dom_transition_id:null,changed_fields:[],operations:[this.executionOperation(b,m)]});}catch{}throw e;}}
+ async segmentedDebtCandidate(bindingId){const bundle=await this.bundle();if(!bundle)fail('SESSION_NOT_FOUND');const b=bundle.bindings.find(b=>b.scope.binding_id===bindingId);if(!b?.segmented_ledger)fail('UNSUPPORTED_POLICY');return this.registry.readSegmentedCandidate(b,{ownerFenceEpoch:bundle.ownerFenceEpoch});}
  async release(b,a,cleanup,ownerFenceEpoch,selectedOperationId=null){
+  if(b.segmented_ledger)await this.registry.readSegmentedCandidate(b,{ownerFenceEpoch});
   // Internal explicit recovery only; automatic callers never select among
   // legacy pending commands. No public message or storage capability is added.
   const p1Proof=this.p1&&await this.store.read('a1:p1:NATIVE_BINDING_PROOF:'+b.scope.binding_id);
@@ -4926,13 +6166,16 @@ class A1Core {
   return this.dispatch(b,a,structuredClone(op.command));
  }
  async receiverDigest(){this.receiverHash??=rawHash(await (await fetch(this.chrome.runtime.getURL('a1/content.bundle.js'))).text());return this.receiverHash;}
- async bootstrap(b){
-  await this.chrome.scripting.executeScript({target:{tabId:b.scope.tab_id,documentIds:[b.scope.document_id]},files:['a1/content.bundle.js']});
-  const config={bootstrap_kind:'WORKER_NATIVE_INJECTION',protocol_version:VERSION,scope:b.scope,registration_id:b.registration_id,registration_epoch:b.registration_epoch,channel_credential:b.channel_credential,projection:b.projection,rule_id:'feature:'+b.scope.snapshot_ref.policy_snapshot_id+':'+b.projection.site_id+':YOUTUBE_SHORTS',cleanup_authorization_id:b.cleanup_authorization_id};
-  const results=await this.chrome.scripting.executeScript({target:{tabId:b.scope.tab_id,documentIds:[b.scope.document_id]},func:c=>globalThis.__focurveA1Content?.instance===c.scope.content_instance_id?c.scope.content_instance_id:globalThis.__focurveA1Install(c),args:[config]});if(results.length!==1||results[0].documentId!==b.scope.document_id||results[0].result!==b.scope.content_instance_id)fail('SCOPE_MISMATCH');if(this.p1){const proof=await this.store.read('a1:p1:NATIVE_BINDING_PROOF:'+b.scope.binding_id);if(proof)await this.p1.attest(b,{revalidate:proof.phase==='ATTESTED'});}return this.registry.ready(b);
+ async bootstrap(b,{fileReady=false}={}){
+  const stored=await this.store.read(b.key);if(!stored||!valid(stored,'binding')||!same(stored.scope,b.scope)||stored.registration_id!==b.registration_id||stored.registration_epoch!==b.registration_epoch||stored.channel_credential!==b.channel_credential||!same(stored.projection,b.projection)||stored.cleanup_authorization_id!==b.cleanup_authorization_id)fail('SCOPE_MISMATCH');
+  if(stored.segmented_ledger)await this.registry.readSegmentedCandidate(stored,{ownerFenceEpoch:(await this.bundle()).ownerFenceEpoch});b=stored;
+  if(!fileReady)await this.chrome.scripting.executeScript({target:{tabId:b.scope.tab_id,documentIds:[b.scope.document_id]},files:['a1/content.bundle.js']});
+  const config={...(b.replay_window?{replay_contract:b.replay_window.contract}:{}),...(b.segmented_ledger?{ledger_discovery:{contract:'R18_LEDGER_DISCOVERY_1',capacity_ref:await digest({contract:'R18_LEDGER_DISCOVERY_1',binding_id:b.scope.binding_id,registration_epoch:b.registration_epoch,budget:b.segmented_ledger.budget})}}:{}),...(this.env.retainedEffectContinuity===true?{retained_effect_contract:'NR_RETAINED_EFFECT_1'}:{}),bootstrap_kind:'WORKER_NATIVE_INJECTION',protocol_version:VERSION,scope:b.scope,registration_id:b.registration_id,registration_epoch:b.registration_epoch,channel_credential:b.channel_credential,projection:b.projection,rule_id:'feature:'+b.scope.snapshot_ref.policy_snapshot_id+':'+b.projection.site_id+':YOUTUBE_SHORTS',cleanup_authorization_id:b.cleanup_authorization_id};
+  const rememberBootstrap=(error,stage,context=null)=>{if(error&&typeof error==='object'){this.bootstrapFailures??=new WeakMap();this.bootstrapFailures.set(error,{session_id:b.scope.session_id,stage,...(context?{bootstrap_context:context}:{})});}return error;};const rejectBootstrap=(stage,context=null)=>{throw rememberBootstrap(new Error('SCOPE_MISMATCH'),stage,context);};let results;try{results=await this.chrome.scripting.executeScript({target:{tabId:b.scope.tab_id,documentIds:[b.scope.document_id]},func:async c=>{try{return globalThis.__focurveA1Content?.instance===c.scope.content_instance_id?c.scope.content_instance_id:await globalThis.__focurveA1Install(c);}catch(e){if(e?.message!=='INVALID_SCHEMA'||!Array.isArray(e?.cause?.rejected_fields))throw e;return {bootstrap_failure:{transport:'VALIDATION',schema_sha256:await Promise.resolve(e.cause.schema_sha256).catch(()=>null),rejected_fields:e.cause.rejected_fields}};}},args:[config]});}catch(error){throw rememberBootstrap(error,'BOOTSTRAP_INSTANCE_MATCH',{transport:'PROMISE_REJECTION',schema_sha256:null,rejected_fields:[]});}if(!Array.isArray(results)||results.length!==1)rejectBootstrap('BOOTSTRAP_RESULT_COUNT');if(results[0].documentId!==b.scope.document_id)rejectBootstrap('BOOTSTRAP_DOCUMENT_MATCH');const raw=results[0].result?.bootstrap_failure,fields=['bootstrap_kind','protocol_version','scope','registration_id','registration_epoch','channel_credential','projection','rule_id','cleanup_authorization_id','segmented_ledger','ledger_discovery','$object','$extra'];if(raw?.transport==='VALIDATION'&&(raw.schema_sha256===null||typeof raw.schema_sha256==='string'&&/^[a-f0-9]{64}$/.test(raw.schema_sha256))&&Array.isArray(raw.rejected_fields)&&raw.rejected_fields.length<=12&&raw.rejected_fields.every(k=>fields.includes(k))&&new Set(raw.rejected_fields).size===raw.rejected_fields.length)rejectBootstrap('BOOTSTRAP_INSTANCE_MATCH',{transport:'VALIDATION',schema_sha256:raw.schema_sha256,rejected_fields:[...raw.rejected_fields]});if(Object.hasOwn(results[0],'error'))rejectBootstrap('BOOTSTRAP_INSTANCE_MATCH',{transport:'RETURN_ERROR',schema_sha256:null,rejected_fields:[]});if(results[0].result!==b.scope.content_instance_id)rejectBootstrap('BOOTSTRAP_INSTANCE_MATCH',{transport:'RESULT_MISSING',schema_sha256:null,rejected_fields:[]});if(this.p1){const proof=await this.store.read('a1:p1:NATIVE_BINDING_PROOF:'+b.scope.binding_id);if(proof)await this.p1.attest(b,{revalidate:proof.phase==='ATTESTED'});}return this.registry.ready(b);
  }
- async prepare(a,item){let b=binding(a,item,item.site);
-  try{a=await this.store.reserve(b,a.record_version,await this.fence(await this.env.owner()));}catch(e){
+ preparedAdapterNeedsQuery(b,a){return !(this.nrPending(a)&&this.p1&&a.intent!=='END'&&b.readiness==='READY'&&b.ordinary_authority==='ACTIVE'&&b.native_lifecycle==='ACTIVE'&&b.resolution==='NONE'&&!b.apply_closed&&!b.cleanup_pending&&b.control_seq===0&&b.current_effect===null&&b.current_coverage===null&&b.release_evidence===null&&b.ledger.length===0&&(!b.segmented_ledger||b.segmented_ledger.seq===0));}
+ async prepare(a,item,{deferNative=false}={}){let b=initializeReplay(binding(a,item,item.site),this.env.boundedReplayHistory===true);const timing=this.nrTimingToken(a,'PREPARE',b.scope);this.nrTimingAt(timing,'prepare_at');try{
+  try{const reserveFence=await this.fence(await this.env.owner());this.nrTimingAt(timing,'reserve_at');a=await this.store.reserve(b,a.record_version,reserveFence);}catch(e){
    // A failed reservation transaction has made no native effect or durable binding.
    // Replan once from the current tuple, never replay the stale CAS or credential.
    if(['INACTIVE_SCOPE','STALE_AGGREGATE'].includes(e.message)){const fresh=await this.bundle();if(fresh&&this.dom?.pending(fresh.a)&&fresh.a.session_id===a.session_id&&fresh.a.owner_context===a.owner_context&&fresh.a.executor_id===a.executor_id&&same(fresh.a.snapshot_ref,a.snapshot_ref)&&fresh.ownerFenceEpoch===await this.fence(await this.env.owner())&&(!a.commit_fence||a.commit_fence.owner_fence_epoch===fresh.ownerFenceEpoch)){this.dom.check(fresh.a);this.requestCheck();return null;}}if(e.message!=='STALE_AGGREGATE')throw e;
@@ -4941,97 +6184,176 @@ class A1Core {
    if(fresh.a.session_id!==a.session_id||fresh.a.owner_context!==a.owner_context||fresh.a.executor_id!==a.executor_id||fresh.a.desired_revision!==a.desired_revision||!same(fresh.a.snapshot_ref,a.snapshot_ref))fail('STALE_AGGREGATE');
    const native=(await this.census(fresh.state.session.snapshot)).required.find(f=>f.tabId===item.tabId&&f.documentId===item.documentId&&f.url===item.url&&f.lifecycle===item.lifecycle&&same(f.site,item.site));
    if(!native)fail('REVALIDATION_REQUIRED');
-   b=binding(fresh.a,native,native.site);a=await this.store.reserve(b,fresh.a.record_version,fresh.ownerFenceEpoch);
+   b=initializeReplay(binding(fresh.a,native,native.site),this.env.boundedReplayHistory===true);a=await this.store.reserve(b,fresh.a.record_version,fresh.ownerFenceEpoch);
   }
-  b=await this.bootstrap(b);const latest=(await this.bundle()).a;if(latest.intent!=='END'&&b.ordinary_authority==='ACTIVE')await this.dispatch(b,latest,control(b,latest,'QUERY'));return b;
+  this.nrTimingAt(timing,'reserved_at');if(timing&&timing.timing===this.nativeTiming&&!timing.timing.frozen)timing.row.binding_id=b.scope.binding_id;if(deferNative)return {binding:b,timing,aggregate:a};this.nrTimingAt(timing,'bootstrap_at');b=await this.bootstrap(b);this.nrTimingAt(timing,'bootstrapped_at');const latest=(await this.bundle()).a;if(latest.intent!=='END'&&b.ordinary_authority==='ACTIVE'&&this.preparedAdapterNeedsQuery(b,latest))await this.dispatch(b,latest,control(b,latest,'QUERY'));this.nrTimingAt(timing,'finished_at');return b;}catch(e){this.nrTimingAt(timing,'finished_at',e);throw e;}
  }
+ async prepareNativeGroup(items){
+  // Inactive bounded candidate: only file injection waits overlap. Reservations,
+  // Content installation/P1/ready/QUERY and all APPLY/commit remain serial.
+  const origin=await this.bundle(),anchor={session:origin.a.session_id,owner:origin.a.owner_context,executor:origin.a.executor_id,snapshot:structuredClone(origin.a.snapshot_ref),transition:origin.a.native_transition?.transition_id,fence:origin.ownerFenceEpoch};let generation=origin.a.generation,recordVersion=origin.a.record_version;
+  const guard=current=>{const a=current.a;this.nrCheck(a);if(a.intent==='END'||!this.nrPending(a)||a.session_id!==anchor.session||a.owner_context!==anchor.owner||a.executor_id!==anchor.executor||!same(a.snapshot_ref,anchor.snapshot)||a.native_transition.transition_id!==anchor.transition||current.ownerFenceEpoch!==anchor.fence||a.generation!==generation||a.record_version!==recordVersion)fail('REVALIDATION_REQUIRED');return a;};guard(origin);
+  const jobs=[];let firstFailure=null,signalFailure,barrierTimer=null,nativeCallbacksOpen=true;const failed=new Promise(resolve=>{signalFailure=resolve;});
+  try{for(const item of items){
+   if(firstFailure)throw firstFailure.error;const bundle=await this.bundle();if(firstFailure)throw firstFailure.error;guard(bundle);
+   if(bundle.bindings.some(b=>b.resolution==='NONE'&&b.ordinary_authority==='ACTIVE'&&b.scope.document_id===item.documentId&&b.scope.tab_id===item.tabId))continue;
+   if(this.dom?.pending(bundle.a)){this.dom.check(bundle.a);this.requestCheck();return false;}
+   const prepared=await this.prepare(bundle.a,item,{deferNative:true});if(firstFailure)throw firstFailure.error;if(!prepared)return false;
+   if(prepared.aggregate.generation!==generation+1)fail('REVALIDATION_REQUIRED');generation=prepared.aggregate.generation;recordVersion=prepared.aggregate.record_version;guard({a:prepared.aggregate,ownerFenceEpoch:anchor.fence});
+   const {binding:b,timing}=prepared;this.nrTimingAt(timing,'bootstrap_at');
+   // Immediate rejection handler: a failed later job never creates an unhandled
+   // rejection or starts Content/P1/control after the first failure.
+   const remember=error=>{if(!nativeCallbacksOpen)return {ok:false,error};if(!firstFailure){firstFailure={error,timing};signalFailure({ok:false,error});}this.nrTimingAt(timing,'finished_at',error);return {ok:false,error};};
+   let pending;try{pending=Promise.resolve(this.chrome.scripting.executeScript({target:{tabId:b.scope.tab_id,documentIds:[b.scope.document_id]},files:['a1/content.bundle.js']})).then(()=>({ok:true}),remember);}catch(error){pending=Promise.resolve(remember(error));}
+   jobs.push({binding:b,timing,pending});
+  }
+  // Settle the native-file barrier before any Content/P1/control work. A failure
+  // wakes this barrier immediately; unresolved jobs can only finish module loading.
+  const barrierBundle=await this.bundle();guard(barrierBundle);const barrierBudget=this.nativeResponseBudget(barrierBundle.a);
+  const expired=new Promise(resolve=>{barrierTimer=setTimeout(()=>{if(!nativeCallbacksOpen)return;const error=this.nativeResponseTimeout(barrierBundle.a,barrierBudget);firstFailure??={error,timing:null};nativeCallbacksOpen=false;resolve({ok:false,error});},barrierBudget.milliseconds);});
+  try{for(const job of jobs){if(firstFailure)throw firstFailure.error;const outcome=await Promise.race([job.pending,failed,expired]);if(firstFailure)throw firstFailure.error;if(!outcome.ok)throw outcome.error;}}
+  finally{nativeCallbacksOpen=false;clearTimeout(barrierTimer);barrierTimer=null;}
+  if(firstFailure)throw firstFailure.error;guard(await this.bundle());if(firstFailure)throw firstFailure.error;
+  for(const job of jobs){try{
+   if(firstFailure)throw firstFailure.error;
+   guard(await this.bundle());
+   const b=await this.bootstrap(job.binding,{fileReady:true});this.nrTimingAt(job.timing,'bootstrapped_at');if(firstFailure)throw firstFailure.error;
+   const latest=guard(await this.bundle());if(firstFailure)throw firstFailure.error;if(latest.intent!=='END'&&b.ordinary_authority==='ACTIVE'&&this.preparedAdapterNeedsQuery(b,latest))await this.dispatch(b,latest,control(b,latest,'QUERY'));
+   this.nrTimingAt(job.timing,'finished_at');
+  }catch(error){if(!firstFailure||firstFailure.timing===job.timing)this.nrTimingAt(job.timing,'finished_at',error);throw firstFailure?firstFailure.error:error;}}
+  return true;}catch(error){throw firstFailure?firstFailure.error:error;}finally{nativeCallbacksOpen=false;clearTimeout(barrierTimer);}
+ }
+
  start(minutes,requestId){return this.serial(async()=>{await this.ready;if(!this.enabled)fail('UNSUPPORTED_POLICY');if(!Number.isInteger(minutes)||minutes<1||minutes>180||typeof requestId!=='string'||!/^[0-9a-f-]{36}$/i.test(requestId))fail('INVALID_SCHEMA');const replay=await this.env.db.byRequest(requestId);if(replay){if(replay.execution_contract!==VERSION||replay.session.duration_minutes!==minutes)fail('OPERATION_CONFLICT');if(replay.session.owner_key!==(await this.env.owner()).owner_key)fail('OWNER_MISMATCH');const current=await this.env.db.load();return current?.session.session_id===replay.session.session_id?this.reconcile():replay;}
    const owner=await this.env.owner(),settings=await this.env.sites.list(),snapshot=await (this.limitedProduct11?makeGuestSnapshot:makeTrialSnapshot)({owner,sites:settings.items,sourceVersion:settings.settings_version,createdAt:instant(),contentPolicy:settings.content_policy,limitedProduct11:this.limitedProduct11},this.env.policy);this.snapshot=structuredClone(snapshot);
-   const epoch=await this.fence(owner),session={owner_key:owner.owner_key,session_id:id(),executor_id:owner.installation_id,start_request_id:requestId,interval_id:id(),duration_minutes:minutes,last_local_seq:0,last_access_seq:0,status:'STARTING',started_at:null,ended_at:null,expires_at:null,active_duration_ms:0,overrun_ms:0,record_status:'PENDING',snapshot,last_error_code:null,execution_contract:VERSION};const journal={owner_key:owner.owner_key,session_id:session.session_id,revision:1,action_seq:1,desired:'APPLIED',observed:'UNCONFIRMED',rules:this.env.policy.rules(snapshot.sites,await this.chrome.declarativeNetRequest.getSessionRules(),site=>this.chrome.runtime.getURL('blocked/blocked.html')+'?host='+encodeURIComponent(site.canonical_host)+'&session='+encodeURIComponent(session.session_id),100000,true)};let a=aggregate(session,await ref(snapshot),{boot:this.boot,profile:this.profile});if(this.nr01)a.native_transition_contract='NR01_1';if(this.dp01)a.dom_transition_contract=DP;if(this.nd01)a.document_transition_contract='ND01_1';if(this.d1b5)a.cleanup_budget={operation_capacity:160,write_capacity:320};a.owned_dnr_rule_ids=journal.rules.map(r=>r.id);await this.store.begin({session,journal},a,{ownerFenceEpoch:epoch});
-   try{for(const r of journal.rules)if(!(await this.chrome.declarativeNetRequest.isRegexSupported({regex:r.condition.regexFilter,isCaseSensitive:false})).isSupported)throw new Error('UNSUPPORTED_POLICY',{cause:{stage:'DNR_REGEX',rejected_fields:['isRegexSupported'],rule_id:r.id}});if(journal.rules.length)await this.chrome.declarativeNetRequest.updateSessionRules({addRules:journal.rules});await this.divert({session,journal});return await this.reconcile();}
-   catch(e){await this.markUnknown(e.message,'START_APPLY_FAILED');await this.endIntent(session.session_id,'SYSTEM_START_FAILURE');try{await this.finish();}catch{}throw e;}
+   const epoch=await this.fence(owner),session={owner_key:owner.owner_key,session_id:id(),executor_id:owner.installation_id,start_request_id:requestId,interval_id:id(),duration_minutes:minutes,last_local_seq:0,last_access_seq:0,status:'STARTING',started_at:null,ended_at:null,expires_at:null,active_duration_ms:0,overrun_ms:0,record_status:'PENDING',snapshot,last_error_code:null,execution_contract:VERSION};const journal={owner_key:owner.owner_key,session_id:session.session_id,revision:1,action_seq:1,desired:'APPLIED',observed:'UNCONFIRMED',rules:this.env.policy.rules(snapshot.sites,await this.chrome.declarativeNetRequest.getSessionRules(),site=>this.chrome.runtime.getURL('blocked/blocked.html')+'?host='+encodeURIComponent(site.canonical_host)+'&session='+encodeURIComponent(session.session_id),100000,true)};let a=aggregate(session,await ref(snapshot),{boot:this.boot,profile:this.profile});if(this.nr01)a.native_transition_contract='NR01_1';if(this.dp01)a.dom_transition_contract=DP;if(this.nd01)a.document_transition_contract='ND01_1';if(this.d1b5)a.cleanup_budget={operation_capacity:160,write_capacity:320};a.owned_dnr_rule_ids=journal.rules.map(r=>r.id);await this.store.begin({session,journal},a,{ownerFenceEpoch:epoch});this.registry.firstRejection=null;this.registry.firstRejectionSessionId=null;this.registry.firstRejectionEnrichment=null;this.firstFailureRefsTask=null;this.firstFailureRefsPersistence='NOT_STARTED';
+   try{for(const r of journal.rules)if(!(await this.chrome.declarativeNetRequest.isRegexSupported({regex:r.condition.regexFilter,isCaseSensitive:false})).isSupported)throw new Error('UNSUPPORTED_POLICY',{cause:{stage:'DNR_REGEX',rejected_fields:['isRegexSupported'],rule_id:r.id}});if(journal.rules.length)await this.writeSessionRules({session,journal},{addRules:journal.rules});await this.divert({session,journal});return await this.reconcile();}
+   catch(e){await this.markUnknown(e.message,'START_APPLY_FAILED',null,this.failureExecutions?.get(e)??this.executionFromCause(e,{a,state:{session}}),this.failureDiagnosticCause(e));await this.endIntent(session.session_id,'SYSTEM_START_FAILURE');try{await this.finish();}catch{}throw e;}
   });}
  async divert(state){for(const tab of await this.chrome.tabs.query({})){const site=this.env.policy.select(state.session.snapshot.sites,tab.pendingUrl||tab.url);if(site?.access_policy!=='BLOCK')continue;const url=this.chrome.runtime.getURL('blocked/blocked.html')+'?host='+encodeURIComponent(site.canonical_host)+'&session='+encodeURIComponent(state.session.session_id);await this.chrome.tabs.update(tab.id,{url});let seen=false;for(let i=0;i<30;i++){const t=(await this.chrome.tabs.query({})).find(x=>x.id===tab.id);if(!t||t.url===url){seen=true;break;}await new Promise(r=>setTimeout(r,100));}if(!seen)fail('REVALIDATION_REQUIRED');}}
- async markUnknown(code,cause='RESPONSE_UNCONFIRMED',relatedCode=null){const bundle=await this.bundle();if(!bundle)return;return this.updateBundle(bundle,({a,state,tx})=>{const diagnostic=code.replace(/[^A-Z_]/g,'_');const related=typeof relatedCode==='string'&&/^[A-Z][A-Z_]{0,63}$/.test(relatedCode)?relatedCode:null;a.diagnostic_codes=[...new Set([...a.diagnostic_codes,...(related?[related]:[]),diagnostic])].slice(-32);state.session.last_error_code=diagnostic;invalidateAggregate(a,state.session,state.journal,tx,cause);return a;});}
+ async persistRejectionEnrichment(bundle,record){
+  const initial=record.diagnostic.storage_rejection,registry=this.registry;if(!initial||initial.context_status!=='PARTIAL'||registry.firstRejectionSessionId!==record.session_id)return;
+  const token={},context=this.firstFailureContext;this.firstFailureRefsTask=token;const status=value=>{if(this.firstFailureRefsTask===token&&this.firstFailureContext===context&&this.registry.firstRejectionSessionId===record.session_id)this.firstFailureRefsPersistence=value;};
+  status('PENDING');try{await registry.firstRejectionEnrichment;const current=registry.firstRejection;
+  if(!current||current.context_status!=='BOUND'||current.rejection_sequence!==initial.rejection_sequence||current.captured_at!==initial.captured_at||registry.firstRejectionSessionId!==record.session_id){status('NO_NEW_COMMIT_ACK');return false;}
+  const fixed=r=>Object.fromEntries(Object.entries(r).filter(([key])=>!['refs','context_status'].includes(key)));if(!same(fixed(initial),fixed(current))||Object.entries(initial.refs??{}).some(([key,value])=>current.refs?.[key]!==value)){status('NO_NEW_COMMIT_ACK');return false;}
+  const hash=await digest(record),sidecar={key:'guest:first-failure-refs:'+record.session_id,contract:'FIRST_FAILURE_REFS_1',session_id:record.session_id,owner_key:record.owner_key,executor_id:record.executor_id,first_failure_sha256:hash,rejection:structuredClone(current),authority_granted:false};
+  if(new TextEncoder().encode(JSON.stringify(sidecar)).length>4096){status('NO_NEW_COMMIT_ACK');return false;}
+  const ack=await this.store.atomic((tx,done,reject)=>{const md=tx.objectStore('metadata'),q=md.getAll();q.onsuccess=()=>{try{const rows=q.result,first=rows.find(r=>r.key===record.key),fence=rows.find(r=>r.key==='a1:owner-fence'),live=rows.find(r=>r.key==='current'),aggregate=rows.find(r=>r.key==='a1:aggregate:'+record.session_id);if(rows.some(r=>r.key===sidecar.key)){done(false);return;}if(!same(first,record)||!fence||fence.transitioning||fence.owner_context!==record.owner_key||fence.epoch!==bundle.ownerFenceEpoch||live?.session_id!==record.session_id||live.owner_key!==record.owner_key||aggregate?.session_id!==record.session_id||aggregate.owner_context!==record.owner_key||aggregate.executor_id!==record.executor_id){done(false);return;}const rq=tx.objectStore('sessions').get([record.owner_key,record.session_id]);rq.onsuccess=()=>{try{const session=rq.result;if(!session||session.session_id!==record.session_id||session.owner_key!==record.owner_key||session.executor_id!==record.executor_id||session.start_request_id!==record.request_id){done(false);return;}md.add(sidecar);done(true);}catch(e){reject(e);}};}catch(e){reject(e);}};});
+  status(ack===true?'COMMIT_ACKNOWLEDGED':'NO_NEW_COMMIT_ACK');return ack;
+  }catch(e){status('UNCONFIRMED');throw e;}
+ }
+ async persistFirstFailure(bundle){
+  const c=this.firstFailureContext,d=this.firstFailureDiagnostic,s=bundle.state.session;
+  const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
+  if(!c||!d||c.session_id!==s.session_id||c.owner_key!==s.owner_key||c.executor_id!==s.executor_id||c.request_id!==s.start_request_id||!uuid(c.session_id)||!uuid(c.executor_id)||!uuid(c.request_id)||!Number.isSafeInteger(c.at_epoch_ms)||!Number.isSafeInteger(c.generation))return;
+  const rejection=this.registry.firstRejectionSessionId===s.session_id?this.registry.firstRejection:null;
+  const diagnostic=structuredClone(d);if(rejection&&new TextEncoder().encode(JSON.stringify(rejection)).length<=2048)diagnostic.storage_rejection=structuredClone(rejection);
+  const record={key:'guest:first-failure:'+s.session_id,contract:'GUEST_FIRST_FAILURE_1',...c,diagnostic,authority_granted:false};
+  const fits=()=>new TextEncoder().encode(JSON.stringify(record)).length<=4096;
+  if(!fits()&&diagnostic.nr_timing){delete diagnostic.nr_timing;diagnostic.nr_timing_status='OMITTED_SIZE_LIMIT';}
+  if(!fits()&&diagnostic.nr_timing_status)delete diagnostic.nr_timing_status;
+  if(!fits()&&diagnostic.guard_context){delete diagnostic.guard_context;}
+  if(!fits())return;
+  const acknowledged=await this.store.atomic((tx,done,reject)=>{const md=tx.objectStore('metadata'),q=md.getAll();q.onsuccess=()=>{try{
+   const rows=q.result,a=rows.find(r=>r.key==='a1:aggregate:'+s.session_id),current=rows.find(r=>r.key==='current'),fence=rows.find(r=>r.key==='a1:owner-fence');
+   if(rows.some(r=>r.key===record.key)){done(false);return;}
+   if(!a||a.session_status==='UNKNOWN'||a.nr_first_failure){done(false);return;}
+   if(!current||current.session_id!==s.session_id||current.owner_key!==s.owner_key||a.owner_context!==s.owner_key||a.executor_id!==s.executor_id||a.record_version!==bundle.a.record_version||!same(a.snapshot_ref,bundle.a.snapshot_ref)||!fence||fence.owner_context!==s.owner_key||fence.transitioning||fence.epoch!==bundle.ownerFenceEpoch)fail('OWNER_MISMATCH');
+   const rq=tx.objectStore('sessions').get([s.owner_key,s.session_id]);rq.onsuccess=()=>{try{const stored=rq.result;if(!stored||stored.executor_id!==s.executor_id||stored.start_request_id!==record.request_id)fail('OWNER_MISMATCH');md.add(record);done(true);}catch(e){reject(e);}};
+  }catch(e){reject(e);}};});
+  if(acknowledged===true){void this.persistRejectionEnrichment(bundle,record).catch(()=>{});void this.persistExecutionEvidence(bundle,record,this.firstFailureExecution).catch(()=>{});}return acknowledged;
+ }
+ failureDiagnosticCause(error){try{const field=Object.getOwnPropertyDescriptor(error,'cause');return field&&Object.hasOwn(field,'value')&&field.value&&typeof field.value==='object'?field.value:null;}catch{return null;}}
+ firstFailureRejectedFields(cause){try{const allowed=['native_url_sha256','native_frame','document_lifecycle','frame_id','protocol','hostname','isRegexSupported','native_transition_contract','dom_transition_contract','document_transition_contract','transition_version','profile_epoch','deadline_at','started_at','last_seen_at','worker_boot','serialized_bytes','prior_document_present','replacement_document_missing','replacement_document_identity','replacement_frame_type','replacement_error'];const field=Object.getOwnPropertyDescriptor(cause,'rejected_fields'),value=field&&Object.hasOwn(field,'value')?field.value:null;if(!Array.isArray(value))return [];const length=Object.getOwnPropertyDescriptor(value,'length');if(!length||!Object.hasOwn(length,'value')||!Number.isSafeInteger(length.value)||length.value<0)return [];const result=[];for(let i=0;i<Math.min(length.value,64);i++){const entry=Object.getOwnPropertyDescriptor(value,String(i)),key=entry&&Object.hasOwn(entry,'value')?entry.value:null;if(typeof key==='string'&&allowed.includes(key)&&!result.includes(key))result.push(key);}return result;}catch{return [];}}
+ async recordFirstFailureBeforeUnknown(bundle,code,execution=null,diagnosticCause=null){
+  if(!bundle||bundle.a.intent==='END'||bundle.a.session_status==='UNKNOWN'||bundle.a.nr_first_failure)return;
+  const s=bundle.state.session;if(this.firstFailureContext?.session_id!==s.session_id){let stage='UNCLASSIFIED_STAGE';try{const field=Object.getOwnPropertyDescriptor(diagnosticCause,'stage'),proposed=field&&Object.hasOwn(field,'value')?field.value:null;if(['NATIVE_CENSUS','ROOT_NATIVE_CENSUS','DNR_REGEX'].includes(proposed)||code==='REVALIDATION_REQUIRED'&&['CORE_CLOCK_DRIFT','CORE_LAST_TRUSTED','DOM_TRANSITION_GUARD','NATIVE_TRANSITION_GUARD'].includes(proposed))stage=proposed;}catch{}this.firstFailureContext={session_id:s.session_id,owner_key:s.owner_key,executor_id:s.executor_id,request_id:s.start_request_id,generation:bundle.a.generation,transition_id:bundle.a.native_transition?.transition_id??null,at_epoch_ms:this.now()};this.firstFailureDiagnostic={version:'MEMBER_LOCAL_DIAGNOSTIC_1',code:['UNSUPPORTED_POLICY','REVALIDATION_REQUIRED','CLEANUP_CAPACITY','CLEANUP_REQUIRED','STORE_UNCONFIRMED','OWNER_MISMATCH','GENERATION_CHANGED','INVALID_EFFECT_EVIDENCE','RUNNING_GATE_DENIED','INVALID_CURRENT_RESPONSE','SCOPE_MISMATCH','INVALID_TRANSITION_STATE','STORE_CAPACITY'].includes(code)?code:'UNCLASSIFIED_FAILURE',stage,rejected_fields:this.firstFailureRejectedFields(diagnosticCause),...(code==='REVALIDATION_REQUIRED'&&this.guardFailures?.get(diagnosticCause)?{guard_context:structuredClone(this.guardFailures.get(diagnosticCause))}:{}),authority_granted:false};}
+  const context=this.firstFailureContext;if(!Object.hasOwn(this,'firstFailureExecutionSession')||this.firstFailureExecutionSession!==s.session_id){this.firstFailureExecutionSession=s.session_id;this.firstFailureExecution=execution?.session_id===s.session_id?structuredClone(execution):null;}try{if(!Object.hasOwn(this.firstFailureDiagnostic,'nr_timing_status')){const timing=this.nrTimingFreeze(context);if(timing){this.firstFailureDiagnostic={...this.firstFailureDiagnostic,nr_timing:timing,nr_timing_status:timing.incomplete?'INCOMPLETE':'CAPTURED'};}}}catch{}this.firstFailurePersistence='PENDING';
+  try{Promise.resolve(this.persistFirstFailure(bundle)).then(ack=>{if(this.firstFailureContext===context)this.firstFailurePersistence=ack===true?'COMMIT_ACKNOWLEDGED':'NO_NEW_COMMIT_ACK';},()=>{if(this.firstFailureContext===context)this.firstFailurePersistence='UNCONFIRMED';});}catch{this.firstFailurePersistence='UNCONFIRMED';}
+ }
+ async markUnknown(code,cause='RESPONSE_UNCONFIRMED',relatedCode=null,execution=null,diagnosticCause=null){const bundle=await this.bundle();if(!bundle)return;await this.recordFirstFailureBeforeUnknown(bundle,code,execution,diagnosticCause);return this.updateBundle(bundle,({a,state,tx})=>{const diagnostic=typeof code==='string'&&code.length>=1&&code.length<=64&&!/[^A-Z_]/.test(code)?code:'EXECUTION_UNCONFIRMED';const related=typeof relatedCode==='string'&&/^[A-Z][A-Z_]{0,63}$/.test(relatedCode)?relatedCode:null;a.diagnostic_codes=[...new Set([...a.diagnostic_codes,...(related?[related]:[]),diagnostic])].slice(-32);state.session.last_error_code=diagnostic;invalidateAggregate(a,state.session,state.journal,tx,cause);return a;});}
  async reachable(b){try{return (await this.chrome.webNavigation.getAllFrames({tabId:b.scope.tab_id}))?.some(f=>f.frameId===0&&f.documentId===b.scope.document_id&&f.documentLifecycle==='active');}catch{return false;}}
- async releaseDnr(state){const actual=await this.chrome.declarativeNetRequest.getSessionRules();for(const r of state.journal.rules){const found=actual.find(x=>x.id===r.id);if(found&&!same(found,r))fail('OWNER_MISMATCH');}if(state.journal.rules.length)await this.chrome.declarativeNetRequest.updateSessionRules({removeRuleIds:state.journal.rules.map(x=>x.id)});}
+ async releaseDnr(state){const actual=await this.chrome.declarativeNetRequest.getSessionRules();for(const r of state.journal.rules){const found=actual.find(x=>x.id===r.id);if(found&&!same(found,r))fail('OWNER_MISMATCH');}if(state.journal.rules.length)await this.writeSessionRules(state,{removeRuleIds:state.journal.rules.map(x=>x.id)});}
  async suspend(cause='RUNTIME_APPLY_FAILED'){const b=await this.bundle();if(!b||b.a.intent==='END')return;await this.releaseDnr(b.state);await this.updateBundle(b,({a,state,rows,tx})=>{for(const row of rows.filter(r=>r.record_kind==='A1_BINDING'&&r.scope.session_id===a.session_id&&r.resolution==='NONE')){row.ordinary_authority='INACTIVE';row.apply_closed=true;row.record_version=id();tx.objectStore('metadata').put(row);}invalidateAggregate(a,state.session,state.journal,tx,cause);return a;});}
  async cleanupInactive(bundle){for(let b of bundle.bindings.filter(r=>r.resolution==='NONE'&&r.ordinary_authority!=='ACTIVE').sort((a,b)=>Number(a.readiness==='PROVISIONAL')-Number(b.readiness==='PROVISIONAL'))){const current=await this.store.read(b.key);if(this.documentRetirement&&current?.resolution==='GONE_NATIVE'){await this.d1.verifyResolved(await this.bundle());continue;}if(!await this.reachable(b)){if(this.documentRetirement&&await this.d1.committedReplacement(await this.bundle(),b))continue;fail('CLEANUP_REQUIRED');}try{if(b.readiness==='PROVISIONAL')b=await this.bootstrap(b);const latest=await this.bundle();await this.release(b,latest.a,true,latest.ownerFenceEpoch);}catch(e){throw new Error('CLEANUP_REQUIRED',{cause:e});}}}
+
+ async retainNativeBindings(census,{refreshPending=false}={}){
+  if(this.env.retainedEffectContinuity!==true)return;
+  let bundle=await this.bundle();if(!this.nrPending(bundle.a))return;this.nrCheck(bundle.a);
+  const refreshable=(b,a)=>refreshPending&&b.resolution==='NONE'&&b.ordinary_authority==='ACTIVE'&&!b.apply_closed&&b.cleanup_pending&&b.readiness==='READY'&&b.retained_effect_pending===true&&b.retained_effect?.phase==='ISSUED'&&b.retained_effect.apply_operation_id===null&&b.retained_effect.id===b.retained_effect_ref&&b.retained_effect.transition_id===a.native_transition?.transition_id&&Number.isSafeInteger(b.retained_effect.generation)&&b.retained_effect.generation<a.generation;
+  for(const old of bundle.bindings.filter(b=>b.resolution==='NONE'&&b.ordinary_authority==='INACTIVE'&&b.apply_closed&&b.cleanup_pending&&b.readiness==='READY'||refreshable(b,bundle.a))){
+   const item=census.required.find(f=>f.documentId===old.scope.document_id&&f.tabId===old.scope.tab_id&&f.lifecycle==='active'&&new URL(f.url).hostname===old.scope.target_host&&f.site.site_id===old.projection.site_id&&f.site.version===old.projection.site_version&&f.site.access_policy==='ALLOW');
+   if(!item)continue;bundle=await this.bundle();this.nrCheck(bundle.a);const before=await this.store.read(old.key),original=await this.store.read('a1:p1:NATIVE_BINDING_PROOF:'+old.scope.binding_id),refresh=refreshable(before,bundle.a),prior=refresh?structuredClone(before.retained_effect):null;
+   if(original?.creation_boot!==this.boot)continue;
+   if(refresh){if(!valid(before,'binding')||!validP1(original))fail('INVALID_TRANSITION_STATE');const rows=await this.registry.rows(),nativeBefore=await this.p1.frame(before),boot=rows.find(x=>x.key==='a1:p1:NATIVE_BOOT_REVALIDATION:'+before.scope.binding_id);
+    if(!this.p1.retainedAttestationIdentity(rows,bundle.a,before,original,nativeBefore.url_sha256,bundle.ownerFenceEpoch)||boot?.generation!==prior.generation||rows.some(x=>x.record_kind==='A1_OPERATION'&&x.binding_id===before.scope.binding_id&&x.command.payload.retained_effect_ref===prior.id))fail('REVALIDATION_REQUIRED');
+   }
+   const fresh=await this.p1.attest(before,{revalidate:true}),native=await this.p1.frame(before),anchor=await this.bundle(),scopeHash=await digest(before.scope),handoff=this.p1.handoffs.get(before.key);this.nrCheck(anchor.a);
+   await this.registry.update((rows,tx)=>{
+    const a=rows.find(r=>r.key===anchor.a.key),b=rows.find(r=>r.key===before.key),proof=rows.find(r=>r.key===original.key),revalidation=rows.find(r=>r.key===fresh.key),fence=rows.find(r=>r.key==='a1:owner-fence');
+    if(!a||a.record_version!==anchor.a.record_version||a.intent==='END'||a.nr_first_failure||!this.nrPending(a)||a.native_transition.transition_id!==bundle.a.native_transition.transition_id||!b||b.record_version!==before.record_version||b.resolution!=='NONE'||(refresh?(!refreshable(b,a)||!same(b.retained_effect,prior)):(!b.apply_closed||b.ordinary_authority!=='INACTIVE'))||!same(b.scope,before.scope)||b.scope.owner_context!==a.owner_context||b.scope.executor_id!==a.executor_id||b.scope.session_id!==a.session_id||!same(b.scope.snapshot_ref,a.snapshot_ref)||!same(proof,original)||!same(revalidation,fresh)||!validP1(fresh)||fresh.owner_context!==a.owner_context||fresh.executor_id!==a.executor_id||fresh.session_id!==a.session_id||fresh.fence_epoch!==anchor.ownerFenceEpoch||fresh.generation!==a.generation||fresh.boot!==this.boot||fresh.profile!==this.profile||fresh.scope_sha256!==scopeHash||fresh.native_url_sha256!==native.url_sha256||!fence||fence.transitioning!==false||fence.epoch!==anchor.ownerFenceEpoch||fence.owner_context!==a.owner_context||!a.native_transition.old.some(x=>x.binding_id===b.scope.binding_id&&x.proof_version===original.record_version&&x.scope_sha256===scopeHash))fail('REVALIDATION_REQUIRED');
+    this.nrCheck(a);const record={key:'a1:retained:'+b.scope.binding_id,record_kind:'NR_RETAINED_EFFECT_1',id:id(),binding_id:b.scope.binding_id,scope_sha256:scopeHash,proof_version:proof.record_version,revalidation_version:fresh.record_version,boot:this.boot,profile:this.profile,generation:a.generation,fence_epoch:fence.epoch,native_hash:native.url_sha256,sender_hash:handoff?.sender_hash??proof.sender_url_sha256,transition_id:a.native_transition.transition_id,phase:'ISSUED',apply_operation_id:null};
+    b.ordinary_authority='ACTIVE';b.apply_closed=false;b.native_lifecycle='ACTIVE';b.current_effect=null;b.current_coverage=null;b.evidence_generation=null;b.evidence_round_id=null;b.retained_effect_ref=record.id;b.retained_effect_pending=true;b.retained_effect=record;b.record_version=id();
+    if(new TextEncoder().encode(JSON.stringify(record)).length>2048||!valid(b,'binding'))fail('INVALID_TRANSITION_STATE');tx.objectStore('metadata').put(b);
+   });
+  }
+ }
  async reconcile(){await this.ready;let bundle=await this.bundle();if(!bundle||terminal(bundle.state.session.status))return bundle?.state??null;if(bundle.a.intent==='END')return this.finish();
   if(this.dom?.pending(bundle.a)){if(!await this.dom.finish(bundle))return bundle.state;bundle=await this.bundle();}if(this.nrEnabled(bundle.a)&&(bundle.a.nr_first_failure||bundle.a.native_transition?.phase==='FAILED'))return bundle.state;this.nrCheck(bundle.a);if(this.documentRetirement&&this.d1.replacementPending())return bundle.state;if(this.nrPending(bundle.a)&&this.nrReportPending)return bundle.state;
   const owner=await this.env.owner();await this.fence(owner);this.snapshot=structuredClone(bundle.state.session.snapshot);preflight(this.snapshot,this.env.policy);
   // Deny impossible fresh coverage before consuming any original cleanup budget.
   // END is handled above; old owner reservations are still checked atomically in reserve.
-  const capacity=capacityProfile(await this.registry.rows(),bundle.a,this.d1b5);let initialCensus;try{initialCensus=await this.census(this.snapshot);}catch(e){if(e.message==='REVALIDATION_REQUIRED')await this.cleanupInactive(bundle);throw e;}if(initialCensus.required.length>(capacity?.max_documents??4))fail('CLEANUP_CAPACITY');
-  if(await this.ndBegin(bundle,initialCensus))return this.env.db.load();if(this.p1)bundle=await this.p1.transitions(bundle);bundle=await this.bundle();if(this.dom?.pending(bundle.a)){this.dom.check(bundle.a);this.requestCheck();return bundle.state;}await this.cleanupInactive(bundle);bundle=await this.bundle();const census=await this.census(this.snapshot);
-  if(!await this.dnrVerified(bundle.state)){if(bundle.a.session_status!=='UNKNOWN')fail('REVALIDATION_REQUIRED');const rules=await this.chrome.declarativeNetRequest.getSessionRules();for(const r of bundle.state.journal.rules){const existing=rules.find(x=>x.id===r.id);if(existing&&!same(existing,r))fail('OWNER_MISMATCH');}const missing=bundle.state.journal.rules.filter(r=>!rules.some(x=>same(x,r)));if(missing.length)await this.chrome.declarativeNetRequest.updateSessionRules({addRules:missing});await this.divert(bundle.state);}
+  const capacity=capacityProfile(await this.registry.rows(),bundle.a,this.d1b5);let initialCensus;try{initialCensus=await this.census(this.snapshot);}catch(e){const waiting=this.nrPending(bundle.a)&&e.message==='REVALIDATION_REQUIRED'&&e.cause?.stage==='ROOT_NATIVE_CENSUS'&&e.cause?.native_observation?.origin==='ROOT_CHROME_CENSUS'&&e.cause.native_observation.reason==='LOADING';if(e.message==='REVALIDATION_REQUIRED'&&!waiting&&!(this.env.retainedEffectContinuity===true&&this.nrPending(bundle.a)&&['LOADING','PENDING_URL'].includes(e.cause?.native_observation?.reason)))await this.cleanupInactive(bundle);throw e;}if(initialCensus.required.length>(capacity?.max_documents??4))fail('CLEANUP_CAPACITY');
+  if(this.nrEnabled(bundle.a)&&bundle.a.session_status==='RUNNING'&&bundle.a.intent==='APPLY'&&bundle.a.no_target===true&&bundle.a.r0.length===0&&bundle.a.commit_fence&&bundle.bindings.every(b=>b.resolution!=='NONE')&&initialCensus.required.length>0&&initialCensus.view.every(v=>v.lifecycle==='active')){if(await this.nrBegin(bundle))return this.env.db.load();}if(await this.ndBegin(bundle,initialCensus))return this.env.db.load();await this.retainNativeBindings(initialCensus);bundle=await this.bundle();if(this.p1)bundle=await this.p1.transitions(bundle);bundle=await this.bundle();if(this.dom?.pending(bundle.a)){this.dom.check(bundle.a);this.requestCheck();return bundle.state;}await this.cleanupInactive(bundle);bundle=await this.bundle();const census=await this.census(this.snapshot);
+  if(!await this.dnrVerified(bundle.state)){if(bundle.a.session_status!=='UNKNOWN')fail('REVALIDATION_REQUIRED');const rules=await this.chrome.declarativeNetRequest.getSessionRules();for(const r of bundle.state.journal.rules){const existing=rules.find(x=>x.id===r.id);if(existing&&!same(existing,r))fail('OWNER_MISMATCH');}const missing=bundle.state.journal.rules.filter(r=>!rules.some(x=>same(x,r)));if(missing.length)await this.writeSessionRules(bundle.state,{addRules:missing});await this.divert(bundle.state);}
   // Old/cached bindings remain cleanup obligations; absence is not GONE.
   const gone=bundle.bindings.filter(b=>b.resolution==='NONE'&&b.ordinary_authority==='ACTIVE'&&!census.required.some(f=>f.documentId===b.scope.document_id&&f.tabId===b.scope.tab_id));
   if(gone.length){await this.invalidate('DOCUMENT_REPLACED',null);fail('CLEANUP_REQUIRED');}
-  this.ndCensusCheck(bundle,census);await this.nrStage('FRESH_ATTEST');
-  for(const item of census.required){bundle=await this.bundle();if(!bundle.bindings.some(b=>b.resolution==='NONE'&&b.ordinary_authority==='ACTIVE'&&b.scope.document_id===item.documentId&&b.scope.tab_id===item.tabId)){if(this.dom?.pending(bundle.a)){this.dom.check(bundle.a);this.requestCheck();return bundle.state;}if(!await this.prepare(bundle.a,item))return this.env.db.load();}}
-  bundle=await this.bundle();if(bundle.a.intent==='END')return this.finish();if(this.dom?.pending(bundle.a)){this.dom.check(bundle.a);this.requestCheck();return bundle.state;}const required=census.required.map(f=>bundle.bindings.find(b=>b.resolution==='NONE'&&b.ordinary_authority==='ACTIVE'&&b.scope.document_id===f.documentId&&b.scope.tab_id===f.tabId));
-  if(required.some(b=>!b))fail('GENERATION_CHANGED');
+  await this.ndCensusCheck(bundle,census);await this.nrStage('FRESH_ATTEST');
+  if(this.env.parallelNativeFilePreparation===true&&this.nrPending(bundle.a)){if(!await this.prepareNativeGroup(census.required))return this.env.db.load();}else for(const item of census.required){bundle=await this.bundle();if(!bundle.bindings.some(b=>b.resolution==='NONE'&&b.ordinary_authority==='ACTIVE'&&b.scope.document_id===item.documentId&&b.scope.tab_id===item.tabId)){if(this.dom?.pending(bundle.a)){this.dom.check(bundle.a);this.requestCheck();return bundle.state;}if(!await this.prepare(bundle.a,item))return this.env.db.load();}}
+  await this.retainNativeBindings(census,{refreshPending:true});bundle=await this.bundle();if(bundle.a.intent==='END')return this.finish();if(this.dom?.pending(bundle.a)){this.dom.check(bundle.a);this.requestCheck();return bundle.state;}const required=census.required.map(f=>bundle.bindings.find(b=>b.resolution==='NONE'&&b.ordinary_authority==='ACTIVE'&&b.scope.document_id===f.documentId&&b.scope.tab_id===f.tabId));
+  if(required.some(b=>!b))throw new Error('GENERATION_CHANGED',{cause:{stage:'REQUIRED_BINDING_GUARD'}});
   // Native census can await while END commits outside the execution queue.
   // Observe its durable intent atomically; no APPLY bookkeeping is written after END.
   const endWon=await this.registry.update((rows,tx)=>{const a=rows.find(r=>r.key===bundle.a.key);if(a.intent==='END')return true;a.r0=required.map(b=>b.scope.binding_id);a.no_target=required.length===0;tx.objectStore('metadata').put(a);return false;});
   if(endWon)return this.finish();
   await this.nrStage('FRESH_APPLY');
-  for(let b of required){const current=await this.store.read(b.key),a=(await this.bundle()).a,nativeSeen=this.registry.proofs.get(current.scope.binding_id);if(a.session_status==='RUNNING'&&proof(current)&&current.evidence_generation===a.generation&&nativeSeen&&Date.now()-nativeSeen.at<=35000)continue;const response=await this.dispatch(current,a,control(current,a,current.cleanup_pending?'QUERY':'APPLY'));const afterDispatch=await this.bundle();if(response===null){if(!this.nrPending(afterDispatch.a))fail('REVALIDATION_REQUIRED');this.requestCheck();return afterDispatch.state;}if(this.nrPending(afterDispatch.a)&&afterDispatch.a.generation!==a.generation){this.requestCheck();return this.env.db.load();}if(!['APPLIED','COVERED','NOT_APPLICABLE'].includes(response.data.result_state)){await this.markUnknown('INVALID_EFFECT_EVIDENCE','RUNTIME_APPLY_FAILED');fail('INVALID_EFFECT_EVIDENCE');}if(this.dom?.pending(afterDispatch.a)||this.dom?.active(afterDispatch.a)&&afterDispatch.a.generation!==a.generation){this.dom.check(afterDispatch.a);this.requestCheck();return this.env.db.load();}}
-  bundle=await this.bundle();if(bundle.a.intent==='END')return this.finish();if(this.dom?.pending(bundle.a)){this.dom.check(bundle.a);this.requestCheck();return bundle.state;}const fresh=await this.census(this.snapshot);if(fresh.hash!==census.hash){if(await this.nrCensusTransition(census,fresh,bundle))return this.env.db.load();await this.markUnknown('GENERATION_CHANGED');fail('GENERATION_CHANGED');}
+  for(let b of required){const current=await this.store.read(b.key),a=(await this.bundle()).a,nativeSeen=this.registry.proofs.get(current.scope.binding_id);if(a.intent==='END')return this.finish();
+  // READY already has the exact plan's confirmed effect and current native frame.
+  // Do not issue another QUERY for that same proven binding before committing it.
+  const readyGrant=a.session_status==='EFFECT_VERIFYING'&&a.effect_transition?.phase==='READY'&&this.dom?.active(a)&&!this.nrPending(a)&&!a.nr_first_failure?this.dom.grant(a,current):null;
+  const domReady=readyGrant?.phase==='CONFIRMED'&&readyGrant.generation===a.generation;
+  if((a.session_status==='RUNNING'||domReady)&&proof(current)&&current.evidence_generation===a.generation&&nativeSeen&&Date.now()-nativeSeen.at<=35000){if(domReady)this.dom.check(a);continue;}const command=control(current,a,current.retained_effect_pending?'APPLY':current.cleanup_pending?'QUERY':'APPLY'),response=await this.dispatch(current,a,command);const afterDispatch=await this.bundle();if(response===null){let branch='NO_PENDING_TRANSITION';try{if(!this.nrPending(afterDispatch.a)){if(!this.dom?.pending(afterDispatch.a))fail('REVALIDATION_REQUIRED');branch='DOM_CHECK_REJECTED';this.dom.check(afterDispatch.a);}this.requestCheck();return afterDispatch.state;}catch(error){this.rememberQueryDeferFailure(error,current,a,command,afterDispatch,branch);throw error;}}if(this.nrPending(afterDispatch.a)&&afterDispatch.a.generation!==a.generation){this.requestCheck();return this.env.db.load();}if(response.data.result_state==='SCAN_PENDING'){if(!this.dom?.pending(afterDispatch.a))fail('INVALID_CURRENT_RESPONSE');this.dom.check(afterDispatch.a);this.requestCheck();return afterDispatch.state;}if(!['APPLIED','COVERED','NOT_APPLICABLE'].includes(response.data.result_state)){await this.markUnknown('INVALID_EFFECT_EVIDENCE','RUNTIME_APPLY_FAILED');fail('INVALID_EFFECT_EVIDENCE');}if(this.dom?.pending(afterDispatch.a)||this.dom?.active(afterDispatch.a)&&afterDispatch.a.generation!==a.generation){this.dom.check(afterDispatch.a);this.requestCheck();return this.env.db.load();}}
+  bundle=await this.bundle();if(bundle.a.intent==='END')return this.finish();if(this.dom?.pending(bundle.a)){this.dom.check(bundle.a);this.requestCheck();return bundle.state;}const fresh=await this.census(this.snapshot);if(fresh.hash!==census.hash){if(await this.nrCensusTransition(census,fresh,bundle))return this.env.db.load();await this.markUnknown('GENERATION_CHANGED','RESPONSE_UNCONFIRMED',null,this.boundaryExecution('CORE_CENSUS_COMPARE',bundle));fail('GENERATION_CHANGED');}
   if(!bundle.a.r0.every(bid=>{const b=bundle.bindings.find(x=>x.scope.binding_id===bid);return b&&proof(b)&&b.evidence_generation===bundle.a.generation;})){await this.markUnknown('RUNNING_GATE_DENIED');fail('RUNNING_GATE_DENIED');}
   const old=structuredClone(bundle.a),a=bundle.a,state=bundle.state,wall=this.now(),monotonic=this.mono();
-  if(this.clock&&Math.abs((wall-this.clock.wall)-(monotonic-this.clock.mono))>2000){await this.markUnknown('REVALIDATION_REQUIRED');this.clock=null;fail('REVALIDATION_REQUIRED');}
+  if(this.clock&&Math.abs((wall-this.clock.wall)-(monotonic-this.clock.mono))>2000){const error=this.rememberGuardFailure(new Error('REVALIDATION_REQUIRED',{cause:{stage:'CORE_CLOCK_DRIFT'}}),a,'CORE_CLOCK_DRIFT','CLOCK_DRIFT',null,wall);await this.markUnknown(error.message,'RESPONSE_UNCONFIRMED',null,null,error.cause);this.clock=null;throw error;}
   const at=new Date(wall).toISOString();let interval=null,event=null;
-  this.nrCheck(a);if(a.session_status==='RUNNING'&&a.time.last_trusted_at){const delta=wall-Date.parse(a.time.last_trusted_at);if(delta<0||delta>30000){await this.markUnknown('REVALIDATION_REQUIRED');fail('REVALIDATION_REQUIRED');}a.time.confirmed_run_ms+=delta;}
-  if(!a.time.open_interval_id){const iid=id();a.time.open_interval_id=iid;a.local_links.interval_ids.push(iid);interval={owner_key:a.owner_context,session_id:a.session_id,interval_id:iid,kind:'RUN',start_at:at,end_at:null,duration_ms:null,quality:'CONFIRMED'};if(!state.session.started_at){state.session.started_at=at;state.session.last_local_seq++;event=this.event(state.session,'SESSION_STARTED');a.local_links.first_started_event_id=event.event_id;}}
+  this.nrCheck(a);if(a.session_status==='RUNNING'&&a.time.last_trusted_at){const delta=wall-Date.parse(a.time.last_trusted_at);if(delta<0||delta>30000){const error=this.rememberGuardFailure(new Error('REVALIDATION_REQUIRED',{cause:{stage:'CORE_LAST_TRUSTED'}}),a,'CORE_LAST_TRUSTED','LAST_TRUSTED_AGE',null,wall);await this.markUnknown(error.message,'RESPONSE_UNCONFIRMED',null,null,error.cause);throw error;}a.time.confirmed_run_ms+=delta;}
+  if(!a.time.open_interval_id){const iid=id();a.time.open_interval_id=iid;linkReplayInterval(a,iid,this.env.boundedReplayHistory===true);interval={owner_key:a.owner_context,session_id:a.session_id,interval_id:iid,kind:'RUN',start_at:at,end_at:null,duration_ms:null,quality:'CONFIRMED'};if(!state.session.started_at){state.session.started_at=at;state.session.last_local_seq++;event=this.event(state.session,'SESSION_STARTED');a.local_links.first_started_event_id=event.event_id;}}
   a.time.last_trusted_at=at;a.time.clock_quality='VERIFIED';a.time.active_duration_ms=Math.min(a.time.target_ms,a.time.confirmed_run_ms);a.time.overrun_ms=Math.max(0,a.time.confirmed_run_ms-a.time.target_ms);a.time.remaining_ms=Math.max(0,a.time.target_ms-a.time.confirmed_run_ms);a.time.planned_end_at=new Date(wall+a.time.remaining_ms).toISOString();if(this.nrPending(a)){a.native_transition.phase='CONFIRMED';a.native_transition.last_seen_at=wall;}if(a.effect_transition?.phase==='READY'){this.dom.check(a);a.effect_transition.phase='CONFIRMED';}a.phase='RUNNING';a.session_status='RUNNING';a.cause='NONE';a.record_version=id();a.session_revision=bump(a.session_revision);a.commit_fence={commit_id:id(),expected_record_version:a.record_version,expected_session_revision:a.session_revision,expected_generation:a.generation,owner_fence_epoch:await this.fence(owner),native_view_sha256:fresh.hash,dnr_rules_sha256:await digest(state.journal.rules),checked_at:at,route_guard_ready:this.watchReady,policy_preflight_verified:true,dnr_verified:true,prepared_commit_recheck_verified:true};a.local_links.record_status=a.local_links.record_status==='PENDING'?'PARTIAL':a.local_links.record_status;
   state.session.status='RUNNING';state.session.last_confirmed_at=at;state.session.planned_end_at=a.time.planned_end_at;state.session.active_duration_ms=a.time.active_duration_ms;state.session.overrun_ms=a.time.overrun_ms;state.journal.observed='APPLIED';
   await this.store.commitBundle({aggregate:a,session:state.session,journal:state.journal,interval,event,expectedRecordVersion:old.record_version,expectedRevision:old.session_revision,expectedGeneration:old.generation,ownerFenceEpoch:a.commit_fence.owner_fence_epoch});
   if(a.native_transition?.phase==='CONFIRMED'&&old.native_transition?.phase!=='CONFIRMED')this.traceNative('LOCAL_CONFIRMED',{a,state});
-  if(!await this.verifyNative(a)){const current=await this.bundle(),observed=await this.census(this.snapshot);if(await this.nrCensusTransition(fresh,observed,current))return this.env.db.load();await this.markUnknown('GENERATION_CHANGED');fail('GENERATION_CHANGED');}if(a.native_transition?.phase==='CONFIRMED'&&old.native_transition?.phase!=='CONFIRMED'&&this.env.onNativeConfirmed)await this.env.onNativeConfirmed();if(a.effect_transition?.phase==='CONFIRMED'&&old.effect_transition?.phase!=='CONFIRMED'&&this.env.onEffectConfirmed)await this.env.onEffectConfirmed();this.clock={wall,mono:monotonic};await this.chrome.alarms.create('focurve-a1-check',{when:wall+5000});if(a.time.remaining_ms===0){await this.endIntent(a.session_id,'TIME_LIMIT');return this.finish();}return this.env.db.load();
+  if(!await this.verifyNative(a)){const current=await this.bundle(),observed=await this.census(this.snapshot);if(await this.nrCensusTransition(fresh,observed,current))return this.env.db.load();await this.markUnknown('GENERATION_CHANGED','RESPONSE_UNCONFIRMED',null,this.boundaryExecution('CORE_VERIFY_NATIVE',current));fail('GENERATION_CHANGED');}if(a.native_transition?.phase==='CONFIRMED'&&old.native_transition?.phase!=='CONFIRMED'&&this.env.onNativeConfirmed)await this.env.onNativeConfirmed();if(a.effect_transition?.phase==='CONFIRMED'&&old.effect_transition?.phase!=='CONFIRMED'&&this.env.onEffectConfirmed)await this.env.onEffectConfirmed();this.clock={wall,mono:monotonic};await this.chrome.alarms.create('focurve-a1-check',{when:wall+5000});if(a.time.remaining_ms===0){await this.endIntent(a.session_id,'TIME_LIMIT');return this.finish();}return this.env.db.load();
  }
  event(s,type){const eid=id();return {owner_key:s.owner_key,event_id:eid,session_id:s.session_id,ack:false,payload:{schema_version:'1.1',event_id:eid,executor_id:s.executor_id,session_id:s.session_id,policy_snapshot_id:s.snapshot.policy_snapshot_id,event_type:type,occurred_at:type==='SESSION_ENDED'&&s.ended_at?s.ended_at:type==='SESSION_STARTED'&&s.started_at?s.started_at:instant(),local_seq:s.last_local_seq,payload:{}}};}
  async endIntent(sessionId,origin='USER_END'){const releaseTransition=this.p1?.holdTransition();try{const bundle=await this.bundle();if(!bundle||bundle.a.session_id!==sessionId)fail('SESSION_NOT_FOUND');return await this.updateBundle(bundle,({a,state,tx})=>{if(origin==='USER_END'&&state.session.status==='STARTING')fail('INVALID_TRANSITION');if(terminal(a.session_status)||a.intent==='END'&&(a.end_origin===origin||a.end_origin==='USER_END'))return a;closeInterval(a,state.session,state.journal,tx);a.intent='END';if(a.effect_transition&&['VERIFYING','READY'].includes(a.effect_transition.phase))a.effect_transition.phase='CANCELLED';if(origin==='USER_END'||!a.end_origin)a.end_origin=origin;a.phase='ENDING';a.session_status='ENDING';a.cause=origin==='USER_END'?'USER_END':origin==='TIME_LIMIT'?'TIME_LIMIT':'START_APPLY_FAILED';a.commit_fence=null;a.generation=bump(a.generation);a.session_revision=bump(a.session_revision);a.desired_revision=bump(a.desired_revision);a.record_version=id();a.cleanup_pending=true;state.session.status='ENDING';state.journal.desired='RELEASED';state.journal.revision=a.desired_revision;state.journal.action_seq=bump(state.journal.action_seq);a.local_links.journal_revision=a.desired_revision;a.local_links.journal_action_seq=state.journal.action_seq;tx.objectStore('metadata').put(a);saveSession(tx,state.session,state.journal);return a;},{endIntent:true});}finally{try{await this.p1?.refreshExecuting(null);}finally{releaseTransition?.();}}}
  end(sessionId){return this.endIntent(sessionId).then(()=>this.serial(()=>this.finish()));}
  async finish(){let bundle=await this.bundle();if(!bundle)return null;const state=bundle.state;if(terminal(state.session.status))return state;
-  const actual=await this.chrome.declarativeNetRequest.getSessionRules();for(const r of state.journal.rules){const found=actual.find(x=>x.id===r.id);if(found&&!same(found,r))fail('OWNER_MISMATCH');}if(state.journal.rules.length)await this.chrome.declarativeNetRequest.updateSessionRules({removeRuleIds:state.journal.rules.map(x=>x.id)});if((await this.chrome.declarativeNetRequest.getSessionRules()).some(x=>state.journal.rules.some(r=>r.id===x.id)))fail('REVALIDATION_REQUIRED');
+  const actual=await this.chrome.declarativeNetRequest.getSessionRules();for(const r of state.journal.rules){const found=actual.find(x=>x.id===r.id);if(found&&!same(found,r))fail('OWNER_MISMATCH');}if(state.journal.rules.length)await this.writeSessionRules(state,{removeRuleIds:state.journal.rules.map(x=>x.id)});if((await this.chrome.declarativeNetRequest.getSessionRules()).some(x=>state.journal.rules.some(r=>r.id===x.id)))fail('REVALIDATION_REQUIRED');
   for(let b of bundle.bindings.filter(x=>x.resolution==='NONE').sort((a,b)=>Number(a.readiness==='PROVISIONAL')-Number(b.readiness==='PROVISIONAL'))){if(!await this.reachable(b))return this.env.db.load();try{if(b.readiness==='PROVISIONAL')b=await this.bootstrap(b);const latest=await this.bundle();await this.release(b,latest.a,b.ordinary_authority!=='ACTIVE'||b.control_seq===Number.MAX_SAFE_INTEGER,latest.ownerFenceEpoch);}catch(e){await this.markUnknown(e.message);return this.env.db.load();}}
   bundle=await this.bundle();if(bundle.bindings.some(b=>b.cleanup_pending||b.resolution==='NONE'))fail('CLEANUP_REQUIRED');if(this.d1)await this.d1.verifyResolved(bundle);const old=structuredClone(bundle.a),a=bundle.a,s=bundle.state.session,j=bundle.state.journal,at=instant();a.cleanup_pending=false;a.phase=a.end_origin==='SYSTEM_START_FAILURE'&&!s.started_at?'START_FAILED':'ENDED';a.session_status=a.phase;a.time.open_interval_id=null;a.time.planned_end_at=null;a.commit_fence=null;a.record_version=id();s.status=a.session_status;s.ended_at??=at;s.policy_released_at=at;s.expires_at=new Date(Date.parse(s.ended_at)+30*86400000).toISOString();s.record_status='PARTIAL';a.local_links.expires_at=s.expires_at;a.local_links.record_status='PARTIAL';j.observed='RELEASED';s.last_local_seq++;const event=this.event(s,'SESSION_ENDED');await this.store.commitBundle({aggregate:a,session:s,journal:j,event,expectedRecordVersion:old.record_version,expectedRevision:old.session_revision,expectedGeneration:old.generation,ownerFenceEpoch:await this.fence(await this.env.owner())});await this.chrome.alarms.clear('focurve-a1-check');return this.env.db.load();
  }
  async invalidate(cause,tabId=null,documentId=null,selection=null){if(this.d1&&cause==='TAB_REMOVED')fail('UNAUTHORIZED_SENDER');const releaseTransition=this.p1?.holdTransition();try{await this.ready;const bundle=await this.bundle();if(!bundle||terminal(bundle.state.session.status))return;await this.updateBundle(bundle,({a,state,rows,tx})=>{if(selection&&a.session_id!==selection.session)fail('GENERATION_CHANGED');const affected=rows.filter(x=>x.record_kind==='A1_BINDING'&&x.scope.session_id===a.session_id&&x.resolution==='NONE'&&(!selection||selection.bindingIds.includes(x.scope.binding_id))&&(tabId===null||x.scope.tab_id===tabId));if(tabId!==null&&affected.length===0)return a;for(const b of affected){b.ordinary_authority='INACTIVE';b.apply_closed=true;b.native_lifecycle='UNCONFIRMED';if(cause==='TAB_REMOVED'){b.resolution='GONE_NATIVE';b.native_resolution_event='TAB_REMOVED';b.native_lifecycle='GONE';b.cleanup_pending=false;}b.record_version=id();tx.objectStore('metadata').put(b);}a.generation=bump(a.generation);invalidateAggregate(a,state.session,state.journal,tx,cause==='BFCACHE'?'BFCACHE':'RESPONSE_UNCONFIRMED');return a;});this.clock=null;this.requestCheck();}finally{try{await this.p1?.refreshExecuting(tabId);}finally{releaseTransition?.();}}}
  async unchangedHistory(d,seen){
-  // This is an observation filter, not a new Sender/cleanup authorization path.
-  // Only a no-op history replacement in the already committed native census
-  // may keep existing authority. Missing proof or any debt takes the old path.
-  try{
-   if(d.documentLifecycle!=='active'||!d.documentId||!seen.a.commit_fence||seen.a.session_status!=='RUNNING'||seen.a.intent==='END')return false;
-   const live=seen.bindings.filter(b=>b.resolution==='NONE');
-   const fresh=b=>proof(b)&&!b.apply_closed&&b.evidence_generation===seen.a.generation&&Date.now()-(this.registry.proofs.get(b.scope.binding_id)?.at??0)<=35000;
-   if(!live.length||live.some(b=>!fresh(b))||seen.a.r0.length!==live.length||live.some(b=>!seen.a.r0.includes(b.scope.binding_id)))return false;
-   const c=await this.census(seen.state.session.snapshot);
-   if(c.hash!==seen.a.commit_fence.native_view_sha256||!c.required.some(f=>f.tabId===d.tabId&&f.documentId===d.documentId&&f.url===d.url))return false;
-   if(!await this.verifyNative(seen.a))return false;
-   const checked=await this.updateBundle(seen,({a,rows})=>{
-    if(a.intent==='END'||a.session_status!=='RUNNING')return false;
-    const current=rows.filter(b=>b.record_kind==='A1_BINDING'&&b.scope.session_id===a.session_id&&b.resolution==='NONE');
-    if(current.length!==live.length||current.some(b=>{
-     const old=live.find(x=>x.key===b.key);if(!old||!same(b.scope,old.scope)||!fresh(b))return true;
-     if(b.record_version===old.record_version)return false;
-     // No stale write is retried. A read-only observation may use a newer,
-     // authenticated receipt only when every authority/effect/debt field stayed
-     // identical. An unexplained version change still invalidates normally.
-     for(const key of ['registration_id','registration_epoch','channel_credential','cleanup_authorization_id','projection','ledger','control_seq','evidence_round_id','native_lifecycle','current_effect','current_coverage','cleanup_pending','cleanup_reservation','apply_closed'])if(!same(b[key],old[key]))return true;
-     return !rows.some(r=>r.record_kind==='A1_WRITE_RECEIPT'&&r.binding_id===b.scope.binding_id&&r.scope_epoch===b.scope.scope_epoch&&r.committed_record_version===b.record_version&&!r.cleanup_slot&&r.phase==='COMPLETED'&&valid(r,'receipt')&&valid(r.first_response,'write_result')&&r.first_response.status==='OK'&&r.first_response.data.action==='COMMIT'&&r.first_response.data.registration_id===b.registration_id&&r.first_response.data.registration_epoch===b.registration_epoch&&r.first_response.data.record_version===b.record_version&&r.first_response.data.write_id===r.write_id&&r.first_response.data.view.readiness==='READY'&&r.first_response.data.view.lifecycle==='ACTIVE'&&r.first_response.data.view.control_seq===b.control_seq&&['APPLIED','COVERED','NOT_APPLICABLE'].includes(r.first_response.data.view.current_result));
-    }))return false;
-    const ids=new Set(current.map(b=>b.scope.binding_id));
-    return !rows.some(o=>o.record_kind==='A1_OPERATION'&&ids.has(o.binding_id)&&['ISSUED','IN_FLIGHT','IN_DOUBT'].includes(o.phase));
-   });
-   if(!checked||!await this.verifyNative(seen.a))return false;
-   const latest=await this.bundle();return latest.a.record_version===seen.a.record_version&&latest.a.generation===seen.a.generation&&latest.ownerFenceEpoch===seen.ownerFenceEpoch&&latest.a.session_status==='RUNNING'&&latest.a.intent!=='END';
-  }catch{return false;}
+  // Native HISTORY carries no Content route epoch. Even an equal URL cannot
+  // certify that the receiver still owns its observer after a route event.
+  // A QUERY reply is only a past observation; use the existing bounded NR
+  // RELEASE/new-Binding/APPLY path instead of retaining old authority.
+  return false;
  }
-
  async nrRejectUncertain(b){
   const rows=await this.registry.rows();if(rows.some(o=>o.record_kind==='A1_OPERATION'&&o.command?.payload?.scope?.session_id===b.a.session_id&&o.phase==='IN_DOUBT')){await this.markUnknown('STORE_UNCONFIRMED');fail('STORE_UNCONFIRMED');}
  }
@@ -5063,14 +6385,19 @@ class A1Core {
   const docs=[];for(const v of second.view)docs.push({tab_id:v.tabId,document_id:v.documentId,url_sha256:await rawHash(v.url)});
   return this.nrBegin(bundle,{timeStamp:firstSeen},{before_sha256:a.commit_fence.native_view_sha256,after_sha256:second.hash,documents:docs});
  }
- ndCensusCheck(bundle,census){const n=bundle.a.native_transition;if(!this.nrPending(bundle.a)||n?.transition_kind!=='DOCUMENT_ADDITION')return;
+ async ndCensusCheck(bundle,census){const n=bundle.a.native_transition;if(!this.nrPending(bundle.a)||n?.transition_kind!=='DOCUMENT_ADDITION')return;
   if(bundle.a.document_transition_contract!=='ND01_1'||n.document_set.after_sha256!==census.hash)fail('REVALIDATION_REQUIRED');
-  if(n.old.some(ref=>{const b=bundle.bindings.find(x=>x.scope.binding_id===ref.binding_id);return !b||!['RELEASE_VERIFIED','GONE_NATIVE'].includes(b.resolution);}))fail('CLEANUP_REQUIRED');
+  const rows=await this.registry.rows(),fence=rows.find(x=>x.key==='a1:owner-fence');this.nrCheck(bundle.a);
+  if(!fence||fence.transitioning!==false||fence.owner_context!==bundle.a.owner_context||fence.epoch!==bundle.ownerFenceEpoch)fail('OWNER_FENCE_MISMATCH');
+  for(const ref of n.old){const b=bundle.bindings.find(x=>x.scope.binding_id===ref.binding_id);if(b&&['RELEASE_VERIFIED','GONE_NATIVE'].includes(b.resolution))continue;
+   const p=b&&rows.find(x=>x.key==='a1:p1:NATIVE_BINDING_PROOF:'+ref.binding_id),item=b&&census.required.find(x=>x.tabId===b.scope.tab_id&&x.documentId===b.scope.document_id),r=b&&p&&item&&valid(b,'binding')&&validP1(p)&&p.phase==='ATTESTED'&&b.scope.owner_context===bundle.a.owner_context&&b.scope.executor_id===bundle.a.executor_id&&b.scope.session_id===bundle.a.session_id&&same(b.scope.snapshot_ref,bundle.a.snapshot_ref)&&p.owner_context===bundle.a.owner_context&&p.executor_id===bundle.a.executor_id&&p.session_id===bundle.a.session_id&&p.profile===this.profile&&p.tab_id===b.scope.tab_id&&p.frame_id===0&&p.document_id===b.scope.document_id&&p.registration_epoch===b.registration_epoch&&p.content_instance===b.scope.content_instance_id&&p.scope_sha256===await digest(b.scope)&&p.scope_sha256===ref.scope_sha256&&p.credential_sha256===await rawHash(b.channel_credential)&&p.fence_epoch===bundle.ownerFenceEpoch&&this.p1?.retainedProof(rows,bundle.a,b,p,await rawHash(item.url),bundle.ownerFenceEpoch);
+   if(!r||!b.retained_effect_pending||r.phase!=='ISSUED'||r.apply_operation_id!==null||r.proof_version!==ref.proof_version||r.scope_sha256!==ref.scope_sha256)fail('CLEANUP_REQUIRED');
+  }
  }
  nrEnabled(a){return a?.native_transition_contract==='NR01_1';}
  nrPending(a){return this.nrEnabled(a)&&a.native_transition&&a.native_transition.phase!=='CONFIRMED'&&a.native_transition.phase!=='FAILED';}
- nrCheck(a){const n=a.native_transition;if(!n)return;if(n.version!=='NR01_1'||n.profile!==this.profile||n.deadline_at<=n.started_at||n.deadline_at-n.started_at>5000)fail('INVALID_TRANSITION_STATE');if(new TextEncoder().encode(JSON.stringify(n)).length>8192)fail('STORE_CAPACITY');if(this.nrPending(a)&&(this.now()>=n.deadline_at||this.now()<n.last_seen_at||n.boot!==this.boot))fail('REVALIDATION_REQUIRED');}
- async nrBegin(bundle,event=null,documentSet=null){
+ nrCheck(a){const n=a.native_transition;if(!n)return;if(n.version!=='NR01_1'||n.profile!==this.profile||n.deadline_at<=n.started_at||n.deadline_at-n.started_at>5000)fail('INVALID_TRANSITION_STATE');if(new TextEncoder().encode(JSON.stringify(n)).length>8192)fail('STORE_CAPACITY');if(this.nrPending(a)){const predicate=this.now()>=n.deadline_at?'NR_DEADLINE':this.now()<n.last_seen_at?'NR_CLOCK':n.boot!==this.boot?'NR_BOOT':null;if(predicate)throw this.rememberGuardFailure(new Error('REVALIDATION_REQUIRED',{cause:{stage:'NATIVE_TRANSITION_GUARD'}}),a,'NATIVE_TRANSITION_GUARD',predicate);}}
+ async nrBegin(bundle,event=null,documentSet=null,unbegunQuery=null){
   if(!this.nrEnabled(bundle.a)||!this.p1)return false;if(documentSet&&(!this.nd01||bundle.a.document_transition_contract!=='ND01_1'))fail('UNSUPPORTED_POLICY');
   if(bundle.a.intent==='END')return false;
   if(bundle.a.nr_first_failure||bundle.a.session_status==='UNKNOWN'||bundle.a.native_transition?.phase==='FAILED')return false;
@@ -5080,18 +6407,20 @@ class A1Core {
   const live=bundle.bindings.filter(b=>b.resolution==='NONE');if(live.length>5)fail('STORE_CAPACITY');
   const refs=[];for(const b of live){const p=await this.store.read('a1:p1:NATIVE_BINDING_PROOF:'+b.scope.binding_id);if(!p||!validP1(p)||p.phase!=='ATTESTED'||p.profile!==this.profile||p.executor_id!==bundle.a.executor_id||p.tab_id!==b.scope.tab_id||p.frame_id!==0||p.document_id!==b.scope.document_id||p.scope_sha256!==await digest(b.scope)||p.credential_sha256!==await rawHash(b.channel_credential)||p.fence_epoch!==fence||p.session_id!==bundle.a.session_id||p.owner_context!==bundle.a.owner_context||p.registration_epoch!==b.registration_epoch||p.content_instance!==b.scope.content_instance_id)fail('UNAUTHORIZED_SENDER');refs.push({binding_id:b.scope.binding_id,scope_sha256:p.scope_sha256,proof_version:p.record_version});}
   if(event?.documentId){const old=live.find(b=>b.scope.tab_id===event.tabId);if(old&&old.scope.document_id!==event.documentId)return false;}
-  const now=this.now(),started=Number.isFinite(event?.timeStamp)?Math.min(now,Math.floor(event.timeStamp)):now,commandExpiry=bundle.state.session.member_admission?Date.parse(bundle.state.session.member_admission.command.execute_before):Infinity,deadline=Math.min(started+5000,commandExpiry,Date.parse(bundle.a.time.last_trusted_at)+30000);if(!Number.isFinite(deadline)||deadline<=now||started<0){await this.markUnknown('REVALIDATION_REQUIRED');fail('REVALIDATION_REQUIRED');}
+  const now=this.now(),started=Number.isFinite(event?.timeStamp)?Math.min(now,Math.floor(event.timeStamp)):now,commandExpiry=bundle.state.session.member_admission?Date.parse(bundle.state.session.member_admission.command.execute_before):Infinity,deadline=Math.min(started+5000,commandExpiry,Date.parse(bundle.a.time.last_trusted_at)+30000);if(!Number.isFinite(deadline)||deadline<=now||started<0){const error=this.rememberGuardFailure(new Error('REVALIDATION_REQUIRED',{cause:{stage:'NATIVE_TRANSITION_GUARD'}}),bundle.a,'NATIVE_TRANSITION_GUARD','NR_ADMISSION_WINDOW');await this.markUnknown(error.message,'RESPONSE_UNCONFIRMED',null,null,error.cause);throw error;}
   const release=this.p1.holdTransition();this.nrReportPending=!!this.env.onNativeWait;try{const begun=await this.updateBundle(bundle,({a,state,rows,tx})=>{
-   for(const r of refs){const p=rows.find(x=>x.key==='a1:p1:NATIVE_BINDING_PROOF:'+r.binding_id);if(p?.record_version!==r.proof_version)fail('GENERATION_CHANGED');}
+   if(unbegunQuery){const op=rows.find(x=>x.key===unbegunQuery.operation_key),binding=rows.find(x=>x.key===unbegunQuery.binding_key);if(!op||op.phase!=='ISSUED'||op.first_response||op.fingerprint!==unbegunQuery.operation_fingerprint||!same(op.command,unbegunQuery.command)||op.command.payload.operation!=='QUERY'||!binding||binding.record_version!==unbegunQuery.binding_version||binding.resolution!=='NONE'||a.intent==='END')fail('GENERATION_CHANGED');}
+   for(const r of refs){const p=rows.find(x=>x.key==='a1:p1:NATIVE_BINDING_PROOF:'+r.binding_id);if(p?.record_version!==r.proof_version)throw new Error('GENERATION_CHANGED',{cause:{stage:'NATIVE_PROOF_CURRENTNESS'}});}
    if(dpTransition)a.effect_transition.phase='CANCELLED';closeInterval(a,state.session,state.journal,tx);for(const b of rows.filter(b=>b.record_kind==='A1_BINDING'&&b.scope.session_id===a.session_id&&b.resolution==='NONE')){b.ordinary_authority='INACTIVE';b.apply_closed=true;b.native_lifecycle='UNCONFIRMED';b.record_version=id();tx.objectStore('metadata').put(b);}
    a.generation=bump(a.generation);a.session_status='NATIVE_VERIFYING';a.phase='REVALIDATING';a.intent='RECOVER';a.commit_fence=null;a.time.clock_quality='UNCONFIRMED';a.native_transition={version:'NR01_1',transition_id:id(),phase:'VERIFYING',anchor_generation:a.generation,started_at:started,deadline_at:deadline,last_seen_at:now,boot:this.boot,profile:this.profile,old:refs,first_failure:null,...(documentSet?{transition_kind:'DOCUMENT_ADDITION',document_set:documentSet}:{})};a.record_version=id();state.session.status='NATIVE_VERIFYING';saveSession(tx,state.session,state.journal);tx.objectStore('metadata').put(a);return a;
-  });this.traceNative('BEGIN_COMMITTED',{...bundle,a:begun});this.clock=null;}catch(e){this.nrReportPending=false;throw e;}finally{release();}
+  });this.traceNative('BEGIN_COMMITTED',{...bundle,a:begun});this.clock=null;if(this.env.retainedEffectContinuity===true){for(const b of live){const remaining=deadline-this.now();if(remaining<=0)fail('REVALIDATION_REQUIRED');let timer;try{const held=await Promise.race([this.chrome.tabs.sendMessage(b.scope.tab_id,{type:'D06_A1_RETAIN_HOLD',request_id:id(),payload:{scope:structuredClone(b.scope)}},{documentId:b.scope.document_id}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('REVALIDATION_REQUIRED')),remaining);})]);if(!same(held,{status:'RETAINED',scope:b.scope}))fail('STORE_UNCONFIRMED');this.nrCheck((await this.bundle()).a);}finally{clearTimeout(timer);}}}}catch(e){this.nrReportPending=false;throw e;}finally{release();}
   try{if(this.env.onNativeWait)await this.env.onNativeWait();}catch(e){await this.markUnknown('STORE_UNCONFIRMED');throw e;}finally{this.nrReportPending=false;this.requestCheck();}return true;
  }
  async nrStage(phase){const b=await this.bundle();if(!this.nrPending(b?.a))return;this.traceNative(phase+'_ENTER',b);this.nrCheck(b.a);const committed=await this.updateBundle(b,({a,tx})=>{a.native_transition.phase=phase;a.native_transition.last_seen_at=this.now();a.record_version=id();tx.objectStore('metadata').put(a);return a;});this.traceNative(phase+'_COMMITTED',{...b,a:committed});}
 
- async navigation(d,{sameUrlHistory=false}={}){
+ async navigation(d,{sameUrlHistory=false,historyCurrent=null}={}){
   if(d.frameId!==0)return;await this.ready;const seen=await this.bundle();if(!seen||terminal(seen.state.session.status))return;
+  if(sameUrlHistory&&historyCurrent&&!historyCurrent())return;
   const bindingIds=seen.bindings.filter(b=>b.resolution==='NONE'&&b.scope.tab_id===d.tabId).map(b=>b.scope.binding_id);
   if(!bindingIds.length)return;
   if(!sameUrlHistory&&this.documentRetirement&&await this.d1.beforeNavigation(seen,d,{withinNative:this.nrPending(seen.a)}))return;
@@ -5104,7 +6433,7 @@ class A1Core {
    if(e.message!=='STALE_AGGREGATE'||attempt>=2||!original)throw e;
    const current=await this.bundle();if(!current||current.a.session_id!==original.a.session_id||current.a.owner_context!==original.a.owner_context||current.a.executor_id!==original.a.executor_id||!same(current.a.snapshot_ref,original.a.snapshot_ref))throw e;
    // Reconcile reads new state, checks owner/native fences, and preserves END priority.
-  }}}catch(e){const current=await this.bundle().catch(()=>null);if(e.message==='REVALIDATION_REQUIRED'&&e.cause?.native_observation&&current&&this.nrEnabled(current.a)){this.traceNative('CENSUS_WAIT',current,e.cause.native_observation.reason);try{if(this.nrPending(current.a)){this.nrCheck(current.a);this.requestCheck();return current.state;}if(e.cause.native_observation.reason==='DOCUMENT_ADDITION_CANDIDATE'){if(await this.ndBegin(current,await this.census(current.state.session.snapshot),Date.parse(e.cause.native_observation.observed_at)))return (await this.bundle()).state;fail('REVALIDATION_REQUIRED');}if(await this.nrBegin(current)){return (await this.bundle()).state;}}catch(denied){e=denied;}}this.traceNative('FAILURE',current,e.message);try{await this.markUnknown(e.message,'RESPONSE_UNCONFIRMED',e.cause?.message);await this.suspend(e.message==='REVALIDATION_REQUIRED'?'RESPONSE_UNCONFIRMED':'RUNTIME_APPLY_FAILED');}catch{}throw e;}});}
+  }}}catch(e){const current=await this.bundle().catch(()=>null);if(e.message==='END_WINS'&&e.cause?.stage==='ROOT_NATIVE_CENSUS'&&current?.a.intent==='END')return this.finish();if(e.message==='REVALIDATION_REQUIRED'&&e.cause?.native_observation&&current&&this.nrEnabled(current.a)){this.traceNative('CENSUS_WAIT',current,e.cause.native_observation.reason,e.cause);try{if(this.nrPending(current.a)){this.nrCheck(current.a);this.requestCheck();return current.state;}if(e.cause.native_observation.reason==='DOCUMENT_ADDITION_CANDIDATE'){if(await this.ndBegin(current,await this.census(current.state.session.snapshot),Date.parse(e.cause.native_observation.observed_at)))return (await this.bundle()).state;fail('REVALIDATION_REQUIRED');}const observed=e.cause.native_observation,domNative=observed.origin==='ROOT_DOM_FINISH_NATIVE';if(domNative&&current.a.intent==='END')return this.finish();const nativeEvent=domNative?{timeStamp:Date.parse(observed.observed_at),tabId:observed.tab_id,documentId:observed.document_id}:null;if(domNative&&(!Number.isFinite(nativeEvent.timeStamp)||!Number.isSafeInteger(nativeEvent.tabId)||typeof nativeEvent.documentId!=='string'||!nativeEvent.documentId))fail('REVALIDATION_REQUIRED');if(await this.nrBegin(current,nativeEvent)){return (await this.bundle()).state;}}catch(denied){e=denied;}}this.traceNative('FAILURE',current,e.message,e.cause);try{await this.markUnknown(e.message,'RESPONSE_UNCONFIRMED',e.cause?.message,this.failureExecutions?.get(e)??this.executionFromCause(e,current),e.cause);await this.suspend(e.message==='REVALIDATION_REQUIRED'?'RESPONSE_UNCONFIRMED':'RUNTIME_APPLY_FAILED');}catch{}throw e;}});}
  state(){return this.tick();}
  uiState(){
   // Share only an unstarted check with no intervening serial mutation. Never
@@ -5200,6 +6529,60 @@ class GuestFeatureCapture {
  async seed(){const b=await this.context();if(!b)return;for(const tab of await this.env.chrome.tabs.query({})){if(!/^https:\/\/(www\.)?youtube\.com\//.test(tab.url??''))continue;for(const f of await this.env.chrome.webNavigation.getAllFrames({tabId:tab.id})??[])if(f.frameId===0)await this.observe('baseline',{...f,tabId:tab.id,timeStamp:Date.now(),observed_at:Date.now()});}}
 }
 ;return {GuestFeatureCapture};})();
+modules["a1/trial-identity-worker.mjs"]=(()=>{// DRAFT_NOT_ADOPTED: existing Root-owned scripting+metadata paths, no new transport.
+const {proof}=modules["a1/domain.mjs"];
+const {digest,same}=modules["a1/contract.mjs"];
+function installIdentityTrial(core){
+ const slots=new Map();let pending=null,terminalRequested=false;const diagnostics=[];
+ const issue=(code)=>{if(diagnostics.length<32)diagnostics.push(code);};
+ async function call(b,method,q){let timer;try{
+  const result=await Promise.race([core.chrome.scripting.executeScript({target:{tabId:b.scope.tab_id,documentIds:[b.scope.document_id]},world:'ISOLATED',
+   func:async(method,q)=>{const entry=globalThis.__focurveA1Content?.identityObservation;if(!entry||typeof entry[method]!=='function')return {status:'UNOBSERVABLE',reason:'ENTRY_UNAVAILABLE',authorityGranted:false};return entry[method](q);},args:[method,q]}),
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('IDENTITY_OBSERVATION_RETURN_UNCONFIRMED')),1500);})]);
+  if(!Array.isArray(result)||result.length!==1||result[0].documentId!==b.scope.document_id||Object.hasOwn(result[0],'error'))throw Error('IDENTITY_OBSERVATION_DOCUMENT_MISMATCH');
+  return result[0].result;
+ }finally{clearTimeout(timer);}}
+ async function persist(slot,payload,phase='CAPTURE'){
+  if(!payload||payload.authorityGranted!==false||!['COMPUTED_DOM_CANDIDATE','UNOBSERVABLE'].includes(payload.status)||payload.nonce!==slot.request.nonce||payload.baselineEvidenceId!==slot.baselineEvidenceId)throw Error('IDENTITY_OBSERVATION_RESULT_MISMATCH');
+  const b=slot.binding,s=b.scope,row={key:'guest:identity-observation:'+s.session_id+':'+s.binding_id+(phase==='CLEANUP'?':cleanup':''),contract:'CONTENT_IDENTITY_OBSERVATION_DRAFT_1',phase,authority_granted:false,
+   session_id:s.session_id,owner_key:s.owner_context,executor_id:s.executor_id,binding_id:s.binding_id,document_id:s.document_id,content_instance_id:s.content_instance_id,
+   registration_epoch:b.registration_epoch,owner_fence_epoch:slot.fence,baseline_operation_id:slot.request.operation_id,baseline_response_sha256:slot.request.responseHash,payload:structuredClone(payload)};
+  if(new TextEncoder().encode(JSON.stringify(row)).length>65536)throw Error('IDENTITY_OBSERVATION_EXPORT_CAPACITY');
+  return core.store.atomic((tx,done,reject)=>{const md=tx.objectStore('metadata'),query=md.getAll();query.onsuccess=()=>{try{const rows=query.result,actual=rows.find(x=>x.key===b.key),fence=rows.find(x=>x.key==='a1:owner-fence'),current=rows.find(x=>x.key==='current'),a=rows.find(x=>x.key==='a1:aggregate:'+s.session_id);
+   if(!actual||!same(actual.scope,s)||actual.registration_epoch!==b.registration_epoch||actual.channel_credential!==b.channel_credential||!fence||fence.transitioning||fence.epoch!==slot.fence||fence.owner_context!==s.owner_context||current?.session_id!==s.session_id||current.owner_key!==s.owner_context||!a||a.owner_context!==s.owner_context||a.executor_id!==s.executor_id)throw Error('IDENTITY_OBSERVATION_OWNER_CHANGED');
+   if(rows.some(x=>x.key===row.key)){done(false);return;}md.add(row);done(true);
+  }catch(e){reject(e);}};});
+ }
+ async function sync(terminal=false){
+  let bundle;try{bundle=await core.bundle();}catch{issue('IDENTITY_OBSERVATION_CURRENT_UNCONFIRMED');}if(!bundle||bundle.a.intent==='END'||!['RUNNING','NATIVE_VERIFYING','EFFECT_VERIFYING'].includes(bundle.a.session_status))terminal=true;
+  for(const slot of slots.values()){if(slot.persisted&&(!terminal||!slot.needsCleanup||slot.finalCleanupRecorded))continue;try{
+   let value=await call(slot.binding,'take',{...slot.request,terminal});if(value?.status==='PENDING')continue;
+   if(value?.cleanupPending===true){await call(slot.binding,'cleanup',slot.request);value=await call(slot.binding,'take',{...slot.request,terminal});}
+   slot.needsCleanup=value?.cleanupPending!==false;
+   if(slot.persisted){if(await persist(slot,value,'CLEANUP'))slot.finalCleanupRecorded=true;}
+   else if(await persist(slot,value))slot.persisted=true;
+  }catch(e){issue(e.message);}}
+  if(!bundle)return;
+  if(terminal||bundle.a.session_status!=='RUNNING'||bundle.a.intent==='END')return;
+  for(const b of bundle.bindings){if(slots.has(b.scope.binding_id)||!proof(b)||b.evidence_generation!==bundle.a.generation)continue;if(slots.size>=32){issue('IDENTITY_OBSERVATION_SLOT_CAPACITY');break;}
+   const verified=core.verifiedApplies?.get(b.scope.binding_id);if(!verified||verified.session!==bundle.a.session_id||!['APPLIED','COVERED'].includes(verified.operation?.result))continue;
+   const op=await core.store.read('a1:operation:'+b.scope.binding_id+':'+verified.operation.operation_id);
+   if(!op||op.phase!=='COMPLETED'||op.fingerprint!==verified.fingerprint||op.command?.payload?.operation!=='APPLY'||op.first_response?.status!=='OK'||!same(op.first_response.data.scope,b.scope))continue;
+   const request={scope:structuredClone(b.scope),registration_id:b.registration_id,registration_epoch:b.registration_epoch,channel_credential:b.channel_credential,
+    operation_id:verified.operation.operation_id,responseHash:await digest(op.first_response),baselineKind:'ROOT_VERIFIED_STORED_APPLY',nonce:crypto.randomUUID()};
+   if(await core.store.read('guest:identity-observation:'+b.scope.session_id+':'+b.scope.binding_id))continue;
+   const slot={binding:structuredClone(b),request,fence:bundle.ownerFenceEpoch,persisted:false,needsCleanup:true,baselineEvidenceId:await digest({scope:b.scope,registration_epoch:b.registration_epoch,operation_id:request.operation_id,responseHash:request.responseHash,nonce:request.nonce})};slots.set(b.scope.binding_id,slot);
+   try{const fresh=await core.bundle();if(!fresh||fresh.a.session_id!==bundle.a.session_id||fresh.a.generation!==bundle.a.generation||fresh.ownerFenceEpoch!==slot.fence||fresh.a.session_status!=='RUNNING'||fresh.a.intent==='END')throw Error('IDENTITY_OBSERVATION_BASELINE_CHANGED');
+    const current=fresh.bindings.find(x=>x.scope.binding_id===b.scope.binding_id);if(!current||!same(current.scope,b.scope)||current.registration_epoch!==b.registration_epoch||current.channel_credential!==b.channel_credential||!proof(current))throw Error('IDENTITY_OBSERVATION_BASELINE_CHANGED');
+    const result=await call(b,'arm',request);if(result?.status!=='ARMED'||result.nonce!==request.nonce||result.baselineEvidenceId!==slot.baselineEvidenceId)throw Error('IDENTITY_OBSERVATION_BASELINE_UNOBSERVABLE');
+   }catch(e){issue(e.message);}
+  }
+ }
+ const tick=core.tick.bind(core);core.tick=(...args)=>{const result=tick(...args);result.then(()=>schedule(false),()=>schedule(true));return result;};
+ function schedule(terminal){terminalRequested ||= terminal===true;if(pending)return pending;const work=async()=>{do{const stop=terminalRequested;terminalRequested=false;await sync(stop);}while(terminalRequested);};pending=work().catch(e=>issue(e.message)).finally(()=>{pending=null;});return pending;}
+ return Object.freeze({sync:schedule,diagnostics:()=>[...diagnostics]});
+}
+;return {installIdentityTrial};})();
 modules["execution/document-lifecycle.mjs"]=(()=>{// Root event bookkeeping only. This model never grants APPLY, RELEASE or RUNNING.
 class DocumentLifecycle {
   constructor() { this.documents = new Map(); this.tabs = new Map(); }
@@ -5245,23 +6628,22 @@ class DocumentLifecycle {
     // navigation receipt changes it; it cannot grant APPLY or extend NR time.
     const generation = !tab ? 1 : kind === 'COMMITTED' ?
       (tab.generation ?? 0) + (!tab.pending && tab.documentId !== event.documentId ? 1 : 0) :
-      (tab.generation ?? 0) + (kind === 'HISTORY' && prior?.url !== event.url ? 1 : 0);
+      (tab.generation ?? 0) + (kind === 'HISTORY' ? 1 : 0);
+    const transitionEpoch = ['HISTORY','COMMITTED'].includes(kind) ? (prior?.transitionEpoch ?? 0) + 1 : (prior?.transitionEpoch ?? 0);
+    if (!Number.isSafeInteger(transitionEpoch)) throw Error('STORE_CAPACITY');
     const phase = kind === 'READY' ? 'READY_ROOT_OBSERVED' :
       kind === 'HISTORY' ? 'POLICY_REEVALUATION_REQUIRED' :
-      // Only a duplicate commit of the current document retains readiness.
-      // A previously replaced document can become current again (e.g. a
-      // history activation with no observed BEFORE); its old phase/READY is
-      // neither current readiness nor a reason to suppress the Root recheck.
-      prior && tab?.documentId === event.documentId && !tab.pending && prior.url === event.url ? prior.phase : 'COMMITTED_NOT_READY';
+      prior && !tab?.pending && prior.url === event.url ? prior.phase : 'COMMITTED_NOT_READY';
     this.documents.set(key, { ...prior, tabId: event.tabId, frameId: 0,
-      documentId: event.documentId, url: event.url, phase, at: event.timeStamp, generation });
+      documentId: event.documentId, url: event.url, phase, at: event.timeStamp, generation, transitionEpoch });
     this.tabs.set(event.tabId, { documentId: event.documentId, at: event.timeStamp, pending: false, generation });
-    return { accepted: true, phase, generation };
+    return { accepted: true, phase, generation, transitionEpoch };
   }
   current(event, observation) {
     const tab = this.tabs.get(event.tabId), doc = this.documents.get(`${event.tabId}:${event.documentId}`);
     return !!tab && !tab.pending && tab.documentId === event.documentId &&
       tab.generation === observation.generation && doc?.url === event.url &&
+      doc.transitionEpoch === observation.transitionEpoch &&
       !['REPLACED_ROOT_OBSERVED', 'TAB_REMOVED_ROOT_OBSERVED'].includes(doc.phase);
   }
   removed(tabId) {
@@ -5282,6 +6664,7 @@ class DocumentCoordinator {
     this.tail = Promise.resolve(); this.pending = new Map(); this.disposed = false;
     this.transport = 'UNOBSERVED'; this.failures = [];
     this.readyDelivered = new Map();
+    this.readyWitnesses = new Map();
   }
   enqueue(key, operation, { signal = false } = {}) {
     if (this.disposed) return Promise.reject(Error('INACTIVE_SCOPE'));
@@ -5320,6 +6703,22 @@ class DocumentCoordinator {
     try { result = this.lifecycle.observe(kind, captured); }
     catch (error) { return this.enqueue(key, () => { throw error; }, { signal: true }); }
     if (!result.accepted) return Promise.resolve(result);
+    // Guest capability only. Capture a real READY receipt before asynchronous
+    // delivery can be superseded by same-document HISTORY. No policy authority.
+    const witnessKey = `${captured.tabId}:${captured.documentId}`;
+    if (this.core.rootReadyHistoryLink === true && typeof this.core.nativeDocumentHistoryReady === 'function') {
+      if (kind === 'BEFORE' || kind === 'COMMITTED') {
+        for (const [key, witness] of this.readyWitnesses) {
+          if (witness.ready.tabId === captured.tabId && (kind === 'BEFORE' || witness.ready.documentId !== captured.documentId || witness.ready.url !== captured.url)) this.readyWitnesses.delete(key);
+        }
+      }
+      if (kind === 'READY') {
+        this.readyWitnesses.set(witnessKey, { boot: this.core.boot, ready: structuredClone(captured) });
+        while (this.readyWitnesses.size > 128) this.readyWitnesses.delete(this.readyWitnesses.keys().next().value);
+      }
+    }
+    const readyWitness = kind === 'HISTORY' ? this.readyWitnesses.get(witnessKey) : null;
+
     const signal = kind === 'READY' || kind === 'COMMITTED';
     return this.enqueue(key, async () => {
       await this.core.ready;
@@ -5340,7 +6739,15 @@ class DocumentCoordinator {
         if (this.readyDelivered.size > 128) this.readyDelivered.delete(this.readyDelivered.keys().next().value);
       }
       else if (kind === 'HISTORY')
-        await this.core.serial(() => this.core.navigation(captured, { sameUrlHistory: true }));
+        await this.core.serial(() => {
+          // The serial queue may have waited across another trusted event.
+          // Receipt epochs revoke stale work; they never grant effect authority.
+          const historyCurrent = () => !this.disposed && this.lifecycle.current(captured, result);
+          if (!historyCurrent()) return { accepted: false, reason: 'SUPERSEDED_DOCUMENT' };
+          if (this.core.rootReadyHistoryLink === true && typeof this.core.nativeDocumentHistoryReady === 'function' && readyWitness && this.readyWitnesses.get(witnessKey) === readyWitness)
+            this.core.nativeDocumentHistoryReady(readyWitness, captured);
+          return this.core.navigation(captured, { sameUrlHistory: true, historyCurrent });
+        });
       else this.core.requestCheck();
       return result;
     }, { signal });
@@ -5351,7 +6758,7 @@ class DocumentCoordinator {
   }
   removed(tabId) {
     if (this.disposed) return Promise.reject(Error('INACTIVE_SCOPE'));
-    try { this.lifecycle.removed(tabId); }
+    try { this.lifecycle.removed(tabId); for (const [key,witness] of this.readyWitnesses) if(witness.ready.tabId===tabId)this.readyWitnesses.delete(key); }
     catch (error) { return this.enqueue(`removed:${tabId}`, () => { throw error; }, { signal: true }); }
     return this.enqueue(`removed:${tabId}`, async () => {
       // D1 owns durable tab removal; do not create a second retirement path.
@@ -5364,7 +6771,7 @@ class DocumentCoordinator {
     // Caller must still use Core's current native/ownership/effect verification.
   }
   async idle() { await this.tail; await Promise.allSettled([...this.pending.values()]); }
-  dispose() { this.disposed = true; }
+  dispose() { this.disposed = true; this.readyWitnesses.clear(); }
 }
 
 function installDocumentCoordinator(core, chrome, { excludedDocument = () => false,
@@ -5393,14 +6800,15 @@ function installDocumentCoordinator(core, chrome, { excludedDocument = () => fal
   return { coordinator, dispose() { for (const remove of listeners) remove(); coordinator.dispose(); } };
 }
 ;return {DocumentCoordinator,installDocumentCoordinator};})();
-modules["a1/entry.mjs"]=(()=>{const {installDocumentCoordinator}=modules["execution/document-coordinator.mjs"];
+modules["a1/entry.mjs"]=(()=>{const {installIdentityTrial}=modules["a1/trial-identity-worker.mjs"];
+const {installDocumentCoordinator}=modules["execution/document-coordinator.mjs"];
 const {VERSION,valid,fail}=modules["a1/contract.mjs"];
 const {A1Core}=modules["a1/core.mjs"];
 const {error}=modules["a1/domain.mjs"];
 const {GuestFeatureCapture}=modules["a1/guest-feature.mjs"];
 function installWorker(env){
  // Limited local product implementation approved by user on 2026-10-13; not deployment approval.
- const core=new A1Core(env,{limitedProduct11:true,p1:true,d1b5:true,nd01:env.documentTransitionContract==='ND01_1',dp01:env.domTransitionContract==='DP01_1',nr01:env.nativeTransitionContract==='NR01_1'});globalThis.FocurveA1=core;
+ const core=new A1Core(env,{limitedProduct11:true,segmentedStorageProfile:env.segmentedStorageProfile??false,p1:true,d1b5:true,nd01:env.documentTransitionContract==='ND01_1',dp01:env.domTransitionContract==='DP01_1',nr01:env.nativeTransitionContract==='NR01_1'});globalThis.FocurveA1=core;if(env.identityObservationTrial===true)core.identityObservationTrial=installIdentityTrial(core);
  const feature=new GuestFeatureCapture(core,env);core.featureCapture=feature;
  const flushFeature=()=>feature.flush().catch(e=>console.error('GUEST_FEATURE_EVENT_UNCONFIRMED',e.message));
  const observeFeature=(stage,d)=>{if(globalThis.FocurveSafetyNavigation?.document(d))return;return feature.observe(stage,{...d,observed_at:Date.now()}).then(()=>{setTimeout(flushFeature,300);setTimeout(flushFeature,1500);}).catch(e=>console.error('GUEST_FEATURE_EVENT_UNCONFIRMED',e.message));};
@@ -5436,5 +6844,5 @@ function installWorker(env){
  core.watchReady=true;core.ready.then(()=>{if(core.enabled)core.tick().catch(()=>{});});return core;
 }
 ;return {installWorker};})();
-modules['execution/document-lifecycle.mjs','execution/document-coordinator.mjs','a1/entry.mjs'].installWorker({experimentalDocumentCoordinator:true,nativeTransitionContract:'NR01_1',documentTransitionContract:'ND01_1',domTransitionContract:'DP01_1',chrome,db:SessionDB,owner:()=>LocalStore.guestContext(),sites:GuestSites,policy:FocurveHostPolicy,access:AccessStore,guardStart:f=>MemberAuthRuntime.guardGuestStart(f)});
+modules['a1/entry.mjs'].installWorker({retainedEffectContinuity:true,identityObservationTrial:true,segmentedStorageProfile:'R11_FINITE_STORAGE_PROFILE_1',experimentalDocumentCoordinator:true,nativeTransitionContract:'NR01_1',documentTransitionContract:'ND01_1',domTransitionContract:'DP01_1',chrome,db:SessionDB,owner:()=>LocalStore.guestContext(),sites:GuestSites,policy:FocurveHostPolicy,access:AccessStore,guardStart:f=>MemberAuthRuntime.guardGuestStart(f)});
 })();

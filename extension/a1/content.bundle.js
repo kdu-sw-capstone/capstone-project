@@ -797,6 +797,11 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                     "NORMAL",
                     "RECOVERY_DIAGNOSTIC"
                   ]
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -856,6 +861,17 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                   "minLength": 1,
                   "maxLength": 36,
                   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "retained_effect_ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -924,6 +940,11 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                   "minLength": 1,
                   "maxLength": 36,
                   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -977,6 +998,7 @@ modules["a1/contract.mjs"]=(()=>{const schema={
         "result_state": {
           "enum": [
             "ADAPTER_READY",
+            "SCAN_PENDING",
             "COVERED",
             "NOT_APPLICABLE",
             "OBSERVING",
@@ -1184,6 +1206,31 @@ modules["a1/contract.mjs"]=(()=>{const schema={
           "minLength": 1,
           "maxLength": 36,
           "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "ledger_discovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": "R18_LEDGER_DISCOVERY_1"
+            },
+            "capacity_ref": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "contract",
+            "capacity_ref"
+          ]
+        },
+        "retained_effect_contract": {
+          "const": "NR_RETAINED_EFFECT_1"
+        },
+        "replay_contract": {
+          "const": "SEQ_FENCED_REPLAY_1"
         }
       },
       "required": [
@@ -1408,6 +1455,34 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                           "items": {
                             "$ref": "#/$defs/ledger_entry"
                           }
+                        },
+                        "segmented_contract": {
+                          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+                        },
+                        "previous_head": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$",
+                              "minLength": 64,
+                              "maxLength": 64
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "next_head": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "minLength": 64,
+                          "maxLength": 64
+                        },
+                        "selection_hash": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "minLength": 64,
+                          "maxLength": 64
                         }
                       },
                       "required": [
@@ -1659,6 +1734,11 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                     "plan_version",
                     "deadline_at"
                   ]
+                },
+                "write_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -1716,6 +1796,7 @@ modules["a1/contract.mjs"]=(()=>{const schema={
           "enum": [
             "UNCONFIRMED",
             "ADAPTER_READY",
+            "SCAN_PENDING",
             "COVERED",
             "NOT_APPLICABLE",
             "OBSERVING",
@@ -1773,6 +1854,18 @@ modules["a1/contract.mjs"]=(()=>{const schema={
               "type": "null"
             }
           ]
+        },
+        "segmented_ledger": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "retained_effect_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "replay_window": {
+          "$ref": "#/$defs/replay_window"
         }
       },
       "required": [
@@ -2598,6 +2691,24 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                   "type": "null"
                 }
               ]
+            },
+            "interval_index": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "contract": {
+                  "const": "BOUNDED_INTERVAL_INDEX_1"
+                },
+                "total_count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "contract",
+                "total_count"
+              ]
             }
           },
           "required": [
@@ -2939,6 +3050,15 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                   "phase"
                 ]
               }
+            },
+            "pending_query_bindings": {
+              "type": "array",
+              "maxItems": 5,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              }
             }
           },
           "required": [
@@ -3163,6 +3283,141 @@ modules["a1/contract.mjs"]=(()=>{const schema={
         },
         "native_resolution_proof": {
           "$ref": "#/$defs/native_resolution_proof"
+        },
+        "segmented_ledger": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "retained_effect_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "retained_effect_pending": {
+          "type": "boolean"
+        },
+        "retained_effect": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "record_kind": {
+              "const": "NR_RETAINED_EFFECT_1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "binding_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "scope_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "proof_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "revalidation_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "boot": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "profile": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "fence_epoch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "native_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "sender_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "transition_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "phase": {
+              "enum": [
+                "ISSUED",
+                "CONFIRMED",
+                "FAILED"
+              ]
+            },
+            "apply_operation_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "policy_deadline_at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "key",
+            "record_kind",
+            "id",
+            "binding_id",
+            "scope_sha256",
+            "proof_version",
+            "revalidation_version",
+            "boot",
+            "profile",
+            "generation",
+            "fence_epoch",
+            "native_hash",
+            "sender_hash",
+            "transition_id",
+            "phase",
+            "apply_operation_id"
+          ]
+        },
+        "replay_window": {
+          "$ref": "#/$defs/replay_window"
         }
       },
       "required": [
@@ -3269,6 +3524,14 @@ modules["a1/contract.mjs"]=(()=>{const schema={
               "type": "null"
             }
           ]
+        },
+        "operation_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "reply_pending": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -3357,6 +3620,48 @@ modules["a1/contract.mjs"]=(()=>{const schema={
               "type": "null"
             }
           ]
+        },
+        "segmented_plan_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+            },
+            "record_key": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1023
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "selection_hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "contract",
+            "record_key",
+            "seq",
+            "head",
+            "selection_hash"
+          ]
+        },
+        "write_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
         }
       },
       "required": [
@@ -3658,6 +3963,9 @@ modules["a1/contract.mjs"]=(()=>{const schema={
                 },
                 {
                   "$ref": "#/$defs/receipt_view"
+                },
+                {
+                  "$ref": "#/$defs/segmented_ledger_view"
                 }
               ]
             }
@@ -3896,6 +4204,296 @@ modules["a1/contract.mjs"]=(()=>{const schema={
           }
         }
       ]
+    },
+    "segmented_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "transactions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "entries",
+        "transactions",
+        "bytes"
+      ]
+    },
+    "segmented_header": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "budget": {
+          "$ref": "#/$defs/segmented_budget"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "head": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selection_hash": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "contract",
+        "budget",
+        "seq",
+        "entries",
+        "bytes",
+        "head",
+        "selection_hash"
+      ]
+    },
+    "segmented_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "record_kind": {
+          "const": "R11_SEGMENTED_PLAN_RECORD"
+        },
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ledger_entry"
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "delta": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ledger_entry"
+          }
+        },
+        "ack_write_id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        },
+        "ack_fingerprint": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "ack_record_version": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        }
+      },
+      "required": [
+        "key",
+        "record_kind",
+        "contract",
+        "scope",
+        "operation_id",
+        "seq",
+        "previous",
+        "current",
+        "digest",
+        "delta",
+        "ack_write_id",
+        "ack_fingerprint",
+        "ack_record_version"
+      ]
+    },
+    "segmented_ledger_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "const": "SEGMENTED_LEDGER"
+        },
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "header": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "segments": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "seq": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1023
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "minLength": 64,
+                "maxLength": 64
+              },
+              "entries": {
+                "type": "array",
+                "maxItems": 512,
+                "items": {
+                  "$ref": "#/$defs/ledger_entry"
+                }
+              }
+            },
+            "required": [
+              "seq",
+              "digest",
+              "entries"
+            ]
+          }
+        },
+        "binding_resolution": {
+          "enum": [
+            "NONE",
+            "RELEASE_VERIFIED",
+            "GONE_NATIVE"
+          ]
+        },
+        "authority_granted": {
+          "const": false
+        },
+        "release_confirmed": {
+          "const": false
+        }
+      },
+      "required": [
+        "view",
+        "contract",
+        "header",
+        "segments",
+        "binding_resolution",
+        "authority_granted",
+        "release_confirmed"
+      ]
+    },
+    "replay_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "SEQ_FENCED_REPLAY_1"
+        },
+        "next_operation_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "operation_floor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "next_write_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "write_floor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "contract",
+        "next_operation_sequence",
+        "operation_floor",
+        "next_write_sequence",
+        "write_floor"
+      ]
     }
   }
 }
@@ -3903,7 +4501,8 @@ modules["a1/contract.mjs"]=(()=>{const schema={
 const VERSION='d06-guest-a1-candidate-2';
 const canonical=v=>JSON.stringify(Array.isArray(v)?v.map(x=>JSON.parse(canonical(x))):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,JSON.parse(canonical(v[k]))])):v);
 const utc=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(Date.parse(v)).toISOString().slice(0,19)===v.slice(0,19);
-function valid(value,definition){
+function valid(value,definition){return validate(value,definition);}
+function validate(value,definition,selectedSchema){
  if(definition==='aggregate'){if(value?.document_transition_contract==='ND01_1'&&value.native_transition_contract!=='NR01_1')return false;if(value?.native_transition?.transition_kind&&(value.document_transition_contract!=='ND01_1'||!value.native_transition.document_set))return false;if(value?.native_transition?.document_set&&!value.native_transition.transition_kind)return false;const d=value?.effect_transition;if(value?.dom_transition_contract==='DP01_1'&&value.native_transition_contract!=='NR01_1')return false;if(value?.session_status==='EFFECT_VERIFYING'&&(value.dom_transition_contract!=='DP01_1'||!d||!['VERIFYING','READY'].includes(d.phase)))return false;if(d&&(value.dom_transition_contract!=='DP01_1'||d.deadline_at<=d.started_at||d.deadline_at-d.started_at>3000||new TextEncoder().encode(JSON.stringify(d)).length>8192))return false;const n=value?.native_transition;if(value?.session_status==='NATIVE_VERIFYING'&&(!n||value.native_transition_contract!=='NR01_1'||['CONFIRMED','FAILED'].includes(n.phase)))return false;if(n&&(value.native_transition_contract!=='NR01_1'||new TextEncoder().encode(JSON.stringify(n)).length>8192||n.deadline_at<=n.started_at||n.deadline_at-n.started_at>5000))return false;}
 
  const match=(v,s)=>{
@@ -3934,7 +4533,7 @@ function valid(value,definition){
   }
   return true;
  };
- return !!(!definition||schema.$defs[definition])&&match(value,definition?schema.$defs[definition]:schema);
+ return !!(!definition||schema.$defs[definition])&&match(value,selectedSchema??(definition?schema.$defs[definition]:schema));
 }
 const same=(a,b)=>canonical(a)===canonical(b);
 async function digest(v){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(v))))).map(x=>x.toString(16).padStart(2,'0')).join('');}
@@ -3973,7 +4572,77 @@ function trialReservations(bindings,profile=null){
 function effectConfirmed(e){return valid(e,'effect')&&e.route_kind==='SHORTS'&&e.viewer_count>0&&e.media_count>0&&e.hidden_viewer_count===e.viewer_count&&e.inert_viewer_count===e.viewer_count&&e.paused_media_count===e.media_count&&e.observer_ready&&e.scan_completed_without_error&&e.error_count===0;}
 function releaseConfirmed(e){return valid(e,'release_evidence')&&e.observer_stopped&&e.timers_cleared&&e.listeners_removed&&e.notice_removed&&e.owned_changes_restored&&e.remaining_owned_changes===0&&e.error_count===0;}
 function workerSender(s,runtime){return !!s&&s.id===runtime.id&&s.url===runtime.getURL('background/service-worker.js')&&s.origin===runtime.getURL('').replace(/\/$/,'')&&!Object.hasOwn(s,'tab');}
-;return {VERSION,canonical,valid,same,digest,fail,preflight,makeGuestSnapshot,makeTrialSnapshot,ref,B5_PROFILE,trialReservations,effectConfirmed,releaseConfirmed,workerSender};})();
+
+function bootstrapRejectedFields(value){const spec=schema.$defs.bootstrap;if(value===null||typeof value!=="object"||Array.isArray(value))return ["$object"];const fields=Object.keys(spec.properties).filter(k=>spec.required.includes(k)&&!Object.hasOwn(value,k)||Object.hasOwn(value,k)&&!validate(value[k],null,spec.properties[k]));if(Object.keys(value).some(k=>!Object.hasOwn(spec.properties,k)))fields.push("$extra");return fields.slice(0,12);}
+const bootstrapSchemaIdentity=()=>digest(schema);
+;return {VERSION,canonical,valid,same,digest,fail,preflight,makeGuestSnapshot,makeTrialSnapshot,ref,B5_PROFILE,trialReservations,effectConfirmed,releaseConfirmed,workerSender,bootstrapRejectedFields,bootstrapSchemaIdentity};})();
+modules["a1/replay-history.mjs"]=(()=>{const {digest,fail,valid,same}=modules["a1/contract.mjs"];
+const REPLAY='SEQ_FENCED_REPLAY_1';
+const text36=v=>typeof v==='string'&&v.length>0&&v.length<=36,positive=v=>Number.isSafeInteger(v)&&v>0;
+function proofShape(p){
+ const g=p.grant;if(!g||!['OPEN','CONFIRMED'].includes(g.phase))return false;
+ const ids=['binding_id','grant_id','token','operation_id','plan_write_id','fence','proof_version'],hashes=['plan_hash','operation_fingerprint','scope_hash','credential_hash','native_hash'],counts=['generation','plan_version'];
+ if(Object.keys(g).length!==ids.length+hashes.length+counts.length+1||!ids.every(k=>text36(g[k]))||!hashes.every(k=>typeof g[k]==='string'&&/^[a-f0-9]{64}$/.test(g[k]))||!counts.every(k=>positive(g[k])))return false;
+ if(!text36(p.transition_id))return false;
+ if(p.phase==='OPEN')return positive(p.anchor_generation)&&positive(p.started_at)&&positive(p.deadline_at)&&p.deadline_at>p.started_at&&p.deadline_at-p.started_at<=3000&&text36(p.boot)&&text36(p.profile)&&(p.base_ledger===null||Array.isArray(p.base_ledger)&&p.base_ledger.every(x=>valid(x,'ledger_entry')))&&Array.isArray(p.delta)&&p.delta.every(x=>valid(x,'ledger_entry'));
+ const effect=valid(p.effect,'effect'),coverage=valid(p.coverage,'coverage');
+ return p.phase==='CONFIRMED'&&positive(p.confirmed_at)&&(effect||p.effect===null)&&(coverage||p.coverage===null)&&(effect||coverage);
+}
+function initializeReplay(binding,enabled){if(enabled)binding.replay_window={contract:REPLAY,next_operation_sequence:1,operation_floor:0,next_write_sequence:1,write_floor:0};return binding;}
+async function sequenceId(scope,kind,sequence){
+ if(!Number.isSafeInteger(sequence)||sequence<1||!['OPERATION','WRITE'].includes(kind))fail('INVALID_SCHEMA');
+ const chars=(await digest({contract:REPLAY,scope,kind,sequence})).slice(0,32).split('');chars[12]='8';chars[16]='a';const h=chars.join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+function admitOperationSequence(binding,message,expectedId){
+ const r=binding.replay_window,p=message.payload;if(!r){if(p.operation_sequence!==undefined)fail('INVALID_SCHEMA');return;}
+ if(p.operation==='RELEASE')return;
+ if(p.operation_id!==expectedId||!Number.isSafeInteger(p.operation_sequence))fail('OPERATION_CONFLICT');
+ if(p.operation_sequence<=r.operation_floor)fail('OPERATION_RESULT_EVICTED');
+ if(p.operation_sequence!==r.next_operation_sequence)fail('OPERATION_CONFLICT');
+ if(r.next_operation_sequence===Number.MAX_SAFE_INTEGER)fail('STORE_CAPACITY');r.next_operation_sequence++;
+}
+function admitWriteSequence(binding,payload,cleanup,expectedId){
+ const r=binding.replay_window;if(!r){if(payload.write_sequence!==undefined)fail('INVALID_SCHEMA');return;}
+ if(cleanup)return;
+ if(payload.write_id!==expectedId||!Number.isSafeInteger(payload.write_sequence))fail('STORE_WRITE_CONFLICT');
+ if(payload.write_sequence<=r.write_floor)fail('STORE_RESULT_EVICTED');
+ if(payload.write_sequence!==r.next_write_sequence)fail('STORE_WRITE_CONFLICT');
+ if(r.next_write_sequence===Number.MAX_SAFE_INTEGER)fail('STORE_CAPACITY');r.next_write_sequence++;
+}
+// Reclaim only completed sequence-fenced normal history. Retired IDs are
+// rejected by their monotonic floor, before any new operation/write admission.
+// Restoration baselines, their ACK records, current actors and cleanup remain.
+function compactReplay(rows,binding,aggregate,tx,{liveWrites=[],extraOperation=null}={}){
+ const r=binding.replay_window;if(!r)return;
+ const b=binding.scope.binding_id,md=tx.objectStore('metadata'),all=extraOperation?[...rows,extraOperation]:rows;
+ const ops=all.filter(x=>x.record_kind==='A1_OPERATION'&&x.binding_id===b),receipts=rows.filter(x=>x.record_kind==='A1_WRITE_RECEIPT'&&x.binding_id===b);
+ // Validate the complete retirement snapshot before issuing any delete or
+ // advancing floors. Damaged evidence is an obligation, never GC material.
+ if(!valid(r,'replay_window'))fail('INVALID_A1_RECORD');
+ for(const op of ops){const p=op.command?.payload;if(!valid(op,'operation')||op.key!=='a1:operation:'+b+':'+op.operation_id||!same(p.scope,binding.scope)||op.scope_epoch!==binding.scope.scope_epoch||p.operation_id!==op.operation_id||p.command_revision!==op.command_revision||op.cleanup_slot!==(p.operation==='RELEASE')||(!op.cleanup_slot&&(!positive(op.operation_sequence)||op.operation_sequence!==p.operation_sequence||op.operation_sequence>=r.next_operation_sequence)))fail('INVALID_A1_RECORD');}
+ for(const receipt of receipts)if(!valid(receipt,'receipt')||receipt.key!=='a1:receipt:'+b+':'+receipt.write_id||receipt.scope_epoch!==binding.scope.scope_epoch||(!receipt.cleanup_slot&&(!positive(receipt.write_sequence)||receipt.write_sequence>=r.next_write_sequence)))fail('INVALID_A1_RECORD');
+ const proofs=rows.filter(x=>x.record_kind==='DOM_EFFECT_PROOF'&&x.binding_id===b);
+ for(const proof of proofs){const g=proof.grant;if(!proofShape(proof)||g.binding_id!==b||proof.session_id!==binding.scope.session_id||proof.key!=='a1:dom:'+g.grant_id+':'+(proof.phase==='OPEN'?'plan':'confirmed'))fail('INVALID_A1_RECORD');}
+ const protectedOps=new Set(),protectedWrites=new Set(liveWrites),protectedGrants=new Set();
+ if(binding.retained_effect?.apply_operation_id)protectedOps.add(binding.retained_effect.apply_operation_id);else for(const op of ops)if(op.command.payload.operation==='APPLY'&&op.command.payload.round_id===binding.evidence_round_id)protectedOps.add(op.operation_id);
+ for(const op of ops)if(op.cleanup_slot||op.reply_pending||!['COMPLETED','RESULT_EVICTED'].includes(op.phase))protectedOps.add(op.operation_id);
+ for(const row of rows){
+  if(row.record_kind==='R11_SEGMENTED_PLAN_RECORD'&&row.scope?.binding_id===b){protectedOps.add(row.operation_id);protectedWrites.add(row.ack_write_id);}
+  if(row.record_kind==='CLEANUP_LEASE'&&row.binding_id===b){protectedOps.add(row.operation_id);for(const id of row.receipt_ids??[])protectedWrites.add(id);}
+ }
+ for(const grant of aggregate.effect_transition?.grants??[])if(grant.binding_id===b){protectedOps.add(grant.operation_id);protectedWrites.add(grant.plan_write_id);protectedGrants.add(grant.grant_id);}
+ const operationFloor=Math.max(r.operation_floor,r.next_operation_sequence-1-64),writeFloor=Math.max(r.write_floor,r.next_write_sequence-1-128);
+ const retainedReceipts=receipts.filter(x=>x.cleanup_slot||protectedWrites.has(x.write_id)||!Number.isSafeInteger(x.write_sequence)||x.write_sequence>writeFloor);
+ for(const receipt of retainedReceipts){const cap=receipt.first_response?.data?.view?.dom_cap;if(cap)protectedGrants.add(cap.grant_id);}
+ for(const op of ops)if(!op.cleanup_slot&&!protectedOps.has(op.operation_id)&&Number.isSafeInteger(op.operation_sequence)&&op.operation_sequence<=operationFloor)md.delete(op.key);
+ for(const receipt of receipts)if(!receipt.cleanup_slot&&!protectedWrites.has(receipt.write_id)&&Number.isSafeInteger(receipt.write_sequence)&&receipt.write_sequence<=writeFloor)md.delete(receipt.key);
+ for(const proof of proofs)if(!protectedGrants.has(proof.grant.grant_id))md.delete(proof.key);
+ r.operation_floor=operationFloor;r.write_floor=writeFloor;md.put(binding);
+}
+
+// Bound the active interval index; preserve every actual interval in its store.
+function linkReplayInterval(aggregate,intervalId,enabled){const links=aggregate.local_links;links.interval_ids.push(intervalId);if(!enabled)return;const prior=links.interval_index?.total_count??links.interval_ids.length-1;if(prior>=Number.MAX_SAFE_INTEGER)fail('STORE_CAPACITY');links.interval_index={contract:'BOUNDED_INTERVAL_INDEX_1',total_count:prior+1};if(links.interval_ids.length>512)links.interval_ids.splice(0,links.interval_ids.length-512);}
+;return {REPLAY,initializeReplay,sequenceId,admitOperationSequence,admitWriteSequence,compactReplay,linkReplayInterval};})();
 modules["a1/domain.mjs"]=(()=>{const {VERSION,valid,same,fail,effectConfirmed,releaseConfirmed}=modules["a1/contract.mjs"];
 const id=()=>crypto.randomUUID();
 const instant=()=>new Date().toISOString();
@@ -4002,8 +4671,213 @@ function aggregate(session,snapshotRef,{boot,profile}){
  const a={record_kind:'A1_AGGREGATE',schema_version:VERSION,key:'a1:aggregate:'+session.session_id,owner_context:session.owner_key,session_id:session.session_id,executor_id:session.executor_id,snapshot_ref:snapshotRef,record_version:id(),session_revision:1,generation:1,boot_epoch:boot,profile_epoch:profile,intent:'APPLY',phase:'PREPARING',session_status:'STARTING',cause:'NONE',r0:[],binding_ids:[],no_target:true,owned_dnr_rule_ids:[],cleanup_pending:false,time:{duration_minutes:session.duration_minutes,target_ms:session.duration_minutes*60000,confirmed_run_ms:0,active_duration_ms:0,overrun_ms:0,remaining_ms:session.duration_minutes*60000,open_interval_id:null,last_trusted_at:null,planned_end_at:null,clock_quality:'VERIFIED'},commit_fence:null,feature_event_collection:'NOT_COLLECTED',cleanup_budget:{operation_capacity:128,write_capacity:256},local_links:{journal_revision:1,journal_action_seq:1,first_started_event_id:null,interval_ids:[],record_status:'PENDING',expires_at:null},end_origin:null,diagnostic_codes:[],desired_revision:1};if(!valid(a,'aggregate'))fail('INVALID_TRANSITION_STATE');return a;
 }
 function binding(a,frame,site){const scope={owner_context:a.owner_context,session_id:a.session_id,executor_id:a.executor_id,snapshot_ref:structuredClone(a.snapshot_ref),session_revision_at_binding:a.session_revision,binding_id:id(),scope_epoch:id(),execution_navigation_id:id(),content_instance_id:id(),tab_id:frame.tabId,frame_id:0,document_id:frame.documentId,target_host:new URL(frame.url).hostname,matched_policy_host:site.canonical_host};const b={record_kind:'A1_BINDING',schema_version:VERSION,key:'a1:binding:'+scope.binding_id,record_version:id(),registration_id:id(),registration_epoch:id(),scope,projection:{snapshot_ref:structuredClone(a.snapshot_ref),site_id:site.site_id,site_version:site.version,access_policy:site.access_policy,feature_code:'YOUTUBE_SHORTS',enabled:true},channel_credential:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join(''),ordinary_authority:'ACTIVE',readiness:'PROVISIONAL',native_lifecycle:'ACTIVE',control_seq:0,apply_closed:false,cleanup_pending:false,cleanup_authorization_id:id(),ledger:[],current_effect:null,current_coverage:null,release_evidence:null,resolution:'NONE',native_resolution_event:null,cleanup_reservation:{allocation_epoch:id(),reserved_operations:32,reserved_writes:64,remaining_operations:32,remaining_writes:64},evidence_generation:null,evidence_round_id:null};if(!valid(b,'binding'))fail('INVALID_SCHEMA');return b;}
-function control(b,a,operation,cleanup=false){const p={protocol_version:VERSION,operation_id:id(),scope:structuredClone(b.scope),command_revision:a.desired_revision,operation};if(operation==='QUERY')p.query_mode=b.ordinary_authority==='ACTIVE'?'NORMAL':'RECOVERY_DIAGNOSTIC';if(operation==='APPLY')Object.assign(p,{control_seq:b.control_seq+1,round_id:id(),projection:structuredClone(b.projection),rule_id:'feature:'+a.snapshot_ref.policy_snapshot_id+':'+b.projection.site_id+':YOUTUBE_SHORTS',cleanup_authorization_id:b.cleanup_authorization_id});if(operation==='RELEASE')Object.assign(p,{release_mode:cleanup?'CLEANUP_ONLY':'NORMAL',control_seq:cleanup?null:b.control_seq+1,applied_binding_id:b.scope.binding_id,cleanup_authorization_id:b.cleanup_authorization_id});const m={request_id:id(),type:'D06_A1_CONTROL',owner_context:a.owner_context,payload:p};if(!valid(m,'control_request'))fail('INVALID_SCHEMA');return m;}
+function control(b,a,operation,cleanup=false){const p={protocol_version:VERSION,operation_id:id(),scope:structuredClone(b.scope),command_revision:a.desired_revision,operation};if(operation==='QUERY')p.query_mode=b.ordinary_authority==='ACTIVE'?'NORMAL':'RECOVERY_DIAGNOSTIC';if(operation==='APPLY')Object.assign(p,{control_seq:b.control_seq+1,round_id:id(),projection:structuredClone(b.projection),rule_id:'feature:'+a.snapshot_ref.policy_snapshot_id+':'+b.projection.site_id+':YOUTUBE_SHORTS',cleanup_authorization_id:b.cleanup_authorization_id});if(operation==='RELEASE')Object.assign(p,{release_mode:cleanup?'CLEANUP_ONLY':'NORMAL',control_seq:cleanup?null:b.control_seq+1,applied_binding_id:b.scope.binding_id,cleanup_authorization_id:b.cleanup_authorization_id});if(operation==='APPLY'&&b.retained_effect_pending&&b.retained_effect_ref)p.retained_effect_ref=b.retained_effect_ref;const m={request_id:id(),type:'D06_A1_CONTROL',owner_context:a.owner_context,payload:p};if(!valid(m,'control_request'))fail('INVALID_SCHEMA');return m;}
 ;return {id,instant,errors,error,coverageConfirmed,proof,closeInterval,saveSession,invalidateAggregate,aggregate,binding,control};})();
+modules["a1/operating-quota.candidate.mjs"]=(()=>{// NOT_ADOPTED, default OFF. No clock, authority issuer or operating limits here.
+const {same,fail,valid}=modules["a1/contract.mjs"];
+const QUOTA='R11_OPERATING_QUOTA_DRAFT_1';
+const dims=['entries','transactions','bytes'],prefix='r11:quota:';
+const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&same(Object.keys(x).sort(),[...keys].sort());
+const vector=x=>exact(x,dims)&&dims.every(k=>Number.isSafeInteger(x[k])&&x[k]>=0);
+const add=(a,b)=>Object.fromEntries(dims.map(k=>{const n=a[k]+b[k];if(!Number.isSafeInteger(n))fail('STORE_CAPACITY');return[k,n];}));
+const zero=()=>({entries:0,transactions:0,bytes:0});
+const charge=r=>{const use=r.settled?r.used:r.budget;const overhead=new TextEncoder().encode(JSON.stringify({...r,used:r.budget,settled:false})).length;return add(use,{entries:0,transactions:1,bytes:overhead});};
+const within=(a,b)=>dims.every(k=>a[k]<=b[k]);
+const quotaKey=b=>prefix+b.scope.binding_id;
+function validSourceReceipt(r,claim){return exact(r,['contract','claim','request_sha256','original_sha256','identity_sha256','policy_sha256','not_before','not_after','revocation_epoch'])&&r.contract==='R11_QUOTA_ADMISSION_DRAFT_1'&&r.claim===claim&&['claim','request_sha256','original_sha256','identity_sha256','policy_sha256'].every(k=>typeof r[k]==='string'&&/^[a-f0-9]{64}$/.test(r[k]))&&Number.isSafeInteger(r.not_before)&&Number.isSafeInteger(r.not_after)&&r.not_after>r.not_before&&typeof r.revocation_epoch==='string'&&/^[a-f0-9]{64}$/.test(r.revocation_epoch);}
+function inspect(rows){
+ const reservations=rows.filter(r=>typeof r?.key==='string'&&r.key.startsWith(prefix));
+ const ids=new Set(),claims=new Set();
+ for(const r of reservations){
+  if(!exact(r,['key','record_kind','contract','scope','claim','policy','budget','used','settled',...(Object.hasOwn(r,'source_receipt')?['source_receipt']:[])])||r.record_kind!=='R11_QUOTA_RESERVATION'||r.contract!==QUOTA||typeof r.claim!=='string'||!r.claim||!valid(r.budget,'segmented_budget')||!vector(r.used)||!within(r.used,r.budget)||typeof r.settled!=='boolean'||!exact(r.policy,['id','global','owner'])||typeof r.policy.id!=='string'||!r.policy.id||!vector(r.policy.global)||!vector(r.policy.owner)||!within(r.budget,r.policy.owner)||!within(r.policy.owner,r.policy.global)||ids.has(r.key)||claims.has(r.claim))fail('STORE_UNCONFIRMED');
+  if(Object.hasOwn(r,'source_receipt')&&!validSourceReceipt(r.source_receipt,r.claim))fail('STORE_UNCONFIRMED');
+  const b=rows.find(x=>x.key==='a1:binding:'+r.scope?.binding_id);
+  if(!b||!same(b.scope,r.scope)||r.key!==quotaKey(b)||!b.segmented_ledger||!same(b.segmented_ledger.budget,r.budget)||!same(r.used,{entries:b.segmented_ledger.entries,transactions:b.segmented_ledger.seq,bytes:b.segmented_ledger.bytes})||r.settled&&(b.resolution==='NONE'||b.cleanup_pending))fail('STORE_UNCONFIRMED');
+  if(r.settled){const a=rows.find(x=>x.key==='a1:aggregate:'+b.scope.session_id);if(!a||!['ENDED','START_FAILED'].includes(a.session_status)||a.cleanup_pending||a.time.open_interval_id||rows.some(x=>x.record_kind==='A1_BINDING'&&x.scope.session_id===b.scope.session_id&&(x.resolution==='NONE'||x.cleanup_pending)))fail('STORE_UNCONFIRMED');}
+  ids.add(r.key);claims.add(r.claim);
+ }
+ // A segmented binding without its allocation is not silently ignored on restart.
+ if(rows.some(b=>b.record_kind==='A1_BINDING'&&b.segmented_ledger&&!reservations.some(r=>r.key===quotaKey(b))))fail('STORE_UNCONFIRMED');
+ if(reservations.length){const policy=reservations[0].policy;let total=zero();const owners=new Map();for(const r of reservations){if(!same(r.policy,policy))fail('STORE_UNCONFIRMED');const charged=charge(r);total=add(total,charged);const own=add(owners.get(r.scope.owner_context)??zero(),charged);if(!within(own,policy.owner))fail('STORE_UNCONFIRMED');owners.set(r.scope.owner_context,own);}if(!within(total,policy.global))fail('STORE_UNCONFIRMED');}
+ return reservations;
+}
+function reserveQuota(rows,b,a,tx,supplier,fenceEpoch,sourceReceipt=null){
+ if(!supplier){if(b.segmented_ledger)fail('UNSUPPORTED_POLICY');return false;}
+ if(!exact(supplier,['request','verify'])||typeof supplier.verify!=='function')fail('UNSUPPORTED_POLICY');
+ const q=structuredClone(supplier.request);
+ if(!exact(q,['contract','claim','scope','policy','budget'])||q.contract!==QUOTA||typeof q.claim!=='string'||!q.claim||!same(q.scope,b.scope)||!valid(q.budget,'segmented_budget')||!exact(q.policy,['id','global','owner'])||typeof q.policy.id!=='string'||!q.policy.id||!vector(q.policy.global)||!vector(q.policy.owner)||!within(q.budget,q.policy.owner)||!within(q.policy.owner,q.policy.global))fail('UNSUPPORTED_POLICY');
+ // Trusted internal admission verifier must authenticate qualification, approval,
+ // deadline, installation and owner from its own original sources. Strict boolean;
+ // Promise, exception, missing provider and a user-supplied truthy value reject.
+ let admitted=false;try{admitted=supplier.verify(structuredClone({request:q,aggregate:a,binding:b,ownerFenceEpoch:fenceEpoch,rows}))===true;}catch{}
+ if(!admitted)fail('UNAUTHORIZED_SENDER');
+ const existing=inspect(rows);if(existing.some(r=>r.claim===q.claim||r.key===quotaKey(b)))fail('IDEMPOTENCY_CONFLICT');
+ // One fixed allocation policy across retained debts. A new policy requires a
+ // separately adopted migration, not opportunistic mixing of larger ceilings.
+ if(existing.some(r=>!same(r.policy,q.policy)))fail('UNSUPPORTED_POLICY');
+ if(sourceReceipt&&!validSourceReceipt(sourceReceipt,q.claim))fail('UNAUTHORIZED_SENDER');
+ const record={key:quotaKey(b),record_kind:'R11_QUOTA_RESERVATION',contract:QUOTA,scope:structuredClone(b.scope),claim:q.claim,policy:structuredClone(q.policy),budget:structuredClone(q.budget),used:zero(),settled:false,...(sourceReceipt?{source_receipt:structuredClone(sourceReceipt)}:{})};
+ let global=zero(),owner=zero();for(const r of existing){const charged=charge(r);global=add(global,charged);if(r.scope.owner_context===b.scope.owner_context)owner=add(owner,charged);}
+ if(!within(add(global,charge(record)),q.policy.global)||!within(add(owner,charge(record)),q.policy.owner))fail('STORE_CAPACITY');
+ if(b.segmented_ledger||b.readiness!=='PROVISIONAL'||b.resolution!=='NONE'||b.cleanup_pending||b.ledger.length)fail('CLEANUP_REQUIRED');
+ b.segmented_ledger={contract:'R11_SEGMENTED_PLAN_CANDIDATE_2',budget:structuredClone(q.budget),seq:0,entries:0,bytes:0,head:null,selection_hash:null};
+ tx.objectStore('metadata').add(record);return true;
+}
+function consumeQuota(rows,b,next,tx,{reuseSelection=false}={}){
+ const reservations=inspect(rows),r=reservations.find(x=>x.key===quotaKey(b));
+ if(!r||r.settled)fail('STORE_UNCONFIRMED');
+ const used={entries:next.entries,transactions:next.seq,bytes:next.bytes};
+ if(reuseSelection){if(!same(used,r.used)||!same(next,b.segmented_ledger))fail('STORE_UNCONFIRMED');return;}
+ if(!vector(used)||!within(used,r.budget)||dims.some(k=>used[k]<r.used[k])||used.transactions!==r.used.transactions+1)fail('STORE_CAPACITY');
+ tx.objectStore('metadata').put({...r,used});
+}
+function settleQuota(rows,a,tx){
+ const reservations=inspect(rows);
+ if(!['ENDED','START_FAILED'].includes(a.session_status)||a.cleanup_pending||a.time.open_interval_id||rows.some(b=>b.record_kind==='A1_BINDING'&&b.scope.session_id===a.session_id&&(b.resolution==='NONE'||b.cleanup_pending)))fail('CLEANUP_REQUIRED');
+ for(const r of reservations.filter(r=>r.scope.session_id===a.session_id&&!r.settled))tx.objectStore('metadata').put({...r,settled:true});
+ // Consumed rows remain charged while original segment/receipt evidence remains.
+}
+;return {QUOTA,quotaKey,validSourceReceipt,reserveQuota,consumeQuota,settleQuota};})();
+modules["a1/admission-producer.candidate.mjs"]=(()=>{const {validSourceReceipt,QUOTA}=modules["a1/operating-quota.candidate.mjs"];
+// DRAFT_NOT_ADOPTED. No production trust key, quota policy or Native issuer.
+// Existing USER_UI_SERVICES_AND_SAFE_STOP grant is never accepted as quota.
+const {canonical,same,digest,fail,valid}=modules["a1/contract.mjs"];
+const slots=new WeakMap(),enc=new TextEncoder(),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const ADMISSION='R11_QUOTA_ADMISSION_DRAFT_1';
+const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&same(Object.keys(x).sort(),[...keys].sort());
+const identities=['installation','launch','profile','executable','extension','native_binding','approval'];
+function identity(x){return exact(x,identities)&&identities.every(k=>hex(x[k]));}
+function live(p,clock,monotonic){const wall=clock(),mono=monotonic();if(!Number.isSafeInteger(wall)||!Number.isFinite(mono)||wall<p.started||mono<p.mono||Math.abs((wall-p.started)-(mono-p.mono))>2000||wall>=p.deadline)fail('REVALIDATION_REQUIRED');return wall;}
+// Only explicit internal attachment enables this source boundary. Public runtime
+// messages, raw IDs and boolean verification callbacks cannot create a ticket.
+const descriptorRecord=(value,keys)=>{if(!value||![Object.prototype,null].includes(Object.getPrototypeOf(value)))fail('UNAUTHORIZED_SENDER');const d=Object.getOwnPropertyDescriptors(value);if(Reflect.ownKeys(d).some(k=>typeof k!=='string')||!same(Object.keys(d).sort(),[...keys].sort())||Object.values(d).some(x=>!Object.hasOwn(x,'value')||!x.enumerable))fail('UNAUTHORIZED_SENDER');return Object.fromEntries(keys.map(k=>[k,d[k].value]));};
+function snapshotJSON(value,depth=0){
+ if(depth>12)fail('UNAUTHORIZED_SENDER');if(value===null||typeof value==='boolean'||typeof value==='string')return value;if(typeof value==='number'&&Number.isFinite(value))return value;
+ if(!value||typeof value!=='object')fail('UNAUTHORIZED_SENDER');
+ if(Array.isArray(value)){const d=Object.getOwnPropertyDescriptors(value);if(Reflect.ownKeys(d).some(k=>typeof k!=='string')||!d.length||!Object.hasOwn(d.length,'value')||Object.keys(d).length!==d.length.value+1)fail('UNAUTHORIZED_SENDER');return Array.from({length:d.length.value},(_,i)=>{if(!d[i]||!Object.hasOwn(d[i],'value')||!d[i].enumerable)fail('UNAUTHORIZED_SENDER');return snapshotJSON(d[i].value,depth+1);});}
+ const d=Object.getOwnPropertyDescriptors(value);if(![Object.prototype,null].includes(Object.getPrototypeOf(value))||Reflect.ownKeys(d).some(k=>typeof k!=='string')||Object.values(d).some(x=>!Object.hasOwn(x,'value')||!x.enumerable))fail('UNAUTHORIZED_SENDER');return Object.fromEntries(Object.entries(d).map(([k,v])=>[k,snapshotJSON(v.value,depth+1)]));
+}
+function bytes(value){
+ if(!value||typeof value!=='object')fail('UNAUTHORIZED_SENDER');
+ if(Object.getPrototypeOf(value)===ArrayBuffer.prototype)return ArrayBuffer.prototype.slice.call(value,0);
+ if(Object.getPrototypeOf(value)===Uint8Array.prototype){const proto=Object.getPrototypeOf(Uint8Array.prototype),buffer=Object.getOwnPropertyDescriptor(proto,'buffer').get.call(value),offset=Object.getOwnPropertyDescriptor(proto,'byteOffset').get.call(value),length=Object.getOwnPropertyDescriptor(proto,'byteLength').get.call(value);return ArrayBuffer.prototype.slice.call(buffer,offset,offset+length);}
+ fail('UNAUTHORIZED_SENDER');
+}
+async function attachAdmissionProducer(store,options={}){
+ if(slots.has(store))fail('UNSUPPORTED_POLICY');
+ const o=descriptorRecord(options,['trustSPKI','expectedIdentity','policy','revocationEpoch','obtain','clock','monotonic']);
+ const spki=bytes(o.trustSPKI),expected=snapshotJSON(o.expectedIdentity),policy=snapshotJSON(o.policy),epoch=o.revocationEpoch;
+ const vector=x=>exact(x,['entries','transactions','bytes'])&&Object.values(x).every(n=>Number.isSafeInteger(n)&&n>0);
+ if(!identity(expected)||!exact(policy,['id','global','owner'])||typeof policy.id!=='string'||!policy.id||!vector(policy.global)||!vector(policy.owner)||Object.keys(policy.owner).some(k=>policy.owner[k]>policy.global[k])||!hex(epoch)||typeof o.obtain!=='function'||typeof o.clock!=='function'||typeof o.monotonic!=='function')fail('UNSUPPORTED_POLICY');
+ const preparing={preparing:true};slots.set(store,preparing);
+ try{const key=await crypto.subtle.importKey('spki',spki,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);if(slots.get(store)!==preparing)fail('UNAUTHORIZED_SENDER');slots.set(store,{key,identity:expected,policy,revocationEpoch:epoch,obtain:o.obtain,clock:o.clock,monotonic:o.monotonic,pending:new Set()});}
+ catch{if(slots.get(store)===preparing)slots.delete(store);fail('UNAUTHORIZED_SENDER');}
+}
+function detachAdmissionProducer(store){slots.delete(store);}
+async function produceQuotaSupplier(store,binding,expectedVersion,fenceEpoch){
+ const source=slots.get(store);if(!source)return null;binding=structuredClone(binding);if(source.preparing)fail('UNAUTHORIZED_SENDER');
+ const a=await store.read('a1:aggregate:'+binding.scope.session_id);
+ if(!a||a.record_version!==expectedVersion||a.intent==='END'||a.owner_context!==binding.scope.owner_context||a.executor_id!==binding.scope.executor_id||!same(a.snapshot_ref,binding.scope.snapshot_ref))fail('STALE_AGGREGATE');
+ const started=source.clock(),mono=source.monotonic();if(!Number.isSafeInteger(started)||!Number.isFinite(mono))fail('REVALIDATION_REQUIRED');
+ const deadline=Math.min(started+5000,a.native_transition&&['VERIFYING','READY'].includes(a.native_transition.phase)?a.native_transition.deadline_at:Infinity);
+ const p={started,mono,deadline},challenge=crypto.randomUUID();live(p,source.clock,source.monotonic);
+ const request={contract:ADMISSION,challenge,identity:source.identity,scope:structuredClone(binding.scope),aggregate_version:expectedVersion,owner_fence_epoch:fenceEpoch,policy_sha256:await digest(source.policy),not_after:deadline};
+ live(p,source.clock,source.monotonic);if(slots.get(store)!==source)fail('UNAUTHORIZED_SENDER');source.pending.add(challenge);
+ let timer,reply;
+ try{
+  try{reply=await Promise.race([Promise.resolve().then(()=>source.obtain(structuredClone(request))),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('REVALIDATION_REQUIRED')),Math.max(0,deadline-source.clock()));})]);}catch{fail('REVALIDATION_REQUIRED');}
+  live(p,source.clock,source.monotonic);if(slots.get(store)!==source||!source.pending.has(challenge))fail('UNAUTHORIZED_SENDER');
+  const fixed=descriptorRecord(reply,['payload','signature']),raw=snapshotJSON(fixed.payload),signature=bytes(fixed.signature);if(enc.encode(canonical(raw)).length>32768)fail('UNAUTHORIZED_SENDER');
+  if(!exact(raw,['contract','request','claim','budget','not_before','not_after','revocation_epoch'])||raw.contract!==ADMISSION||!same(raw.request,request)||!hex(raw.claim)||!Number.isSafeInteger(raw.not_before)||!Number.isSafeInteger(raw.not_after)||raw.not_before>source.clock()||raw.not_after>deadline||raw.not_after<=source.clock()||raw.revocation_epoch!==source.revocationEpoch)fail('UNAUTHORIZED_SENDER');
+  let verified=false;try{verified=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},source.key,signature,enc.encode(canonical(raw)));}catch{}
+  live(p,source.clock,source.monotonic);if(!verified||slots.get(store)!==source)fail('UNAUTHORIZED_SENDER');
+  // No successful receipt persistence outside reserve. Abort/ACK loss/restart
+  // reuse the quota row's immutable claim, not a RAM 'consumed' boolean.
+  const quotaRequest={contract:'R11_OPERATING_QUOTA_DRAFT_1',claim:raw.claim,scope:structuredClone(request.scope),policy:structuredClone(source.policy),budget:structuredClone(raw.budget)};
+  const receipt={contract:ADMISSION,claim:raw.claim,request_sha256:await digest(request),original_sha256:await digest(raw),identity_sha256:await digest(source.identity),policy_sha256:request.policy_sha256,not_before:raw.not_before,not_after:raw.not_after,revocation_epoch:raw.revocation_epoch};
+  live(p,source.clock,source.monotonic);
+  return {supplier:{request:quotaRequest,verify:context=>{
+   try{const now=live(p,source.clock,source.monotonic);return slots.get(store)===source&&now>=raw.not_before&&now<raw.not_after&&same(context.request,quotaRequest)&&same(context.binding.scope,request.scope)&&context.aggregate.record_version===expectedVersion&&context.aggregate.intent!=='END'&&context.ownerFenceEpoch===fenceEpoch&&context.aggregate.owner_context===binding.scope.owner_context&&context.aggregate.executor_id===binding.scope.executor_id&&same(context.aggregate.snapshot_ref,binding.scope.snapshot_ref);}catch{return false;}
+  }},receipt};
+ }finally{clearTimeout(timer);source.pending.delete(challenge);}
+}
+
+async function readAdmissionReceipt(store,bindingId,{ownerContext,fenceEpoch}={}){
+ if(typeof ownerContext!=='string'||!ownerContext||typeof fenceEpoch!=='string'||!fenceEpoch)fail('OWNER_MISMATCH');
+ return store.db.transaction('readonly',(tx,done)=>{const md=tx.objectStore('metadata'),records={},keys=['r11:quota:'+bindingId,'a1:binding:'+bindingId,'a1:owner-fence'];let pending=keys.length;
+  for(const key of keys){const q=md.get(key);q.onsuccess=()=>{records[key]=q.result;if(--pending)return;const row=records[keys[0]],b=records[keys[1]],fence=records[keys[2]];
+   if(!row||row.record_kind!=='R11_QUOTA_RESERVATION'||row.contract!==QUOTA||!b||!valid(b,'binding')||!same(b.scope,row.scope)||row.scope.binding_id!==bindingId||row.scope.owner_context!==ownerContext||!fence||fence.transitioning!==false||fence.owner_context!==ownerContext||fence.epoch!==fenceEpoch||!validSourceReceipt(row.source_receipt,row.claim)){done({error:'STORE_UNCONFIRMED'});return;}
+   done({receipt:structuredClone(row.source_receipt),authority_granted:false});
+  };}
+ }).then(result=>{if(result?.error)fail(result.error);return result;});
+}
+;return {ADMISSION,attachAdmissionProducer,detachAdmissionProducer,produceQuotaSupplier,readAdmissionReceipt};})();
+modules["a1/segmented-plan.candidate.mjs"]=(()=>{const {consumeQuota}=modules["a1/operating-quota.candidate.mjs"];
+// Inactive private protocol candidate. No production import or default activation.
+const {valid,same,digest,fail}=modules["a1/contract.mjs"];
+const {id}=modules["a1/domain.mjs"];
+const SEG='R11_SEGMENTED_PLAN_CANDIDATE_2';
+const segmentKey=b=>'r11:segment:'+b.scope.binding_id+':';
+function admitSegmented(binding,input){
+ if(!input)return;
+ if(!input.budget||!valid(input.budget,'segmented_budget')||input.budget.entries>512&&input.allowExpandedFixture!==true)fail('UNSUPPORTED_POLICY');
+ if(binding.readiness!=='PROVISIONAL'||binding.cleanup_pending||binding.ledger.length||binding.resolution!=='NONE')fail('CLEANUP_REQUIRED');
+ binding.segmented_ledger={contract:SEG,budget:structuredClone(input.budget),seq:0,entries:0,bytes:0,head:null,selection_hash:null};
+}
+const segmentBody=(scope,operation,seq,previous,current)=>({contract:SEG,scope,operation_id:operation,seq,previous,current});
+async function inspectSegmented(rows,b){
+ const mode=b.segmented_ledger;
+ if(!mode||!valid(mode,'segmented_header')||b.ledger.length!==0)fail('INVALID_TRANSITION');
+ if(mode.seq>mode.budget.transactions||mode.entries>mode.budget.entries||mode.bytes>mode.budget.bytes)fail('INVALID_SCHEMA');
+ const prefix=segmentKey(b),stored=rows.filter(r=>r.key.startsWith(prefix)).sort((a,b)=>a.seq-b.seq),known=new Map(),ackWrites=new Set(),ackVersions=new Set();let prior=null;
+ if(stored.length!==mode.seq)fail('STORE_UNCONFIRMED');
+ if(mode.seq===0&&(mode.head!==null||mode.selection_hash!==null||mode.entries!==0||mode.bytes!==0))fail('INVALID_SCHEMA');
+ for(let i=0;i<stored.length;i++){
+  const r=stored[i];if(!valid(r,'segmented_record')||r.key!==prefix+i||r.seq!==i||r.previous!==prior||!same(r.scope,b.scope)||await digest(segmentBody(r.scope,r.operation_id,r.seq,r.previous,r.current))!==r.digest)fail('INVALID_SCHEMA');
+  const delta=[];for(const e of r.current){const old=known.get(e.node_id);if(old&&!same(old,e))fail('OPERATION_CONFLICT');if(!old)delta.push(e);}
+  if(!same(delta,r.delta)||new Set(r.current.map(e=>e.node_id)).size!==r.current.length)fail('INVALID_SCHEMA');for(const e of delta)known.set(e.node_id,e);prior=r.digest;
+  const receipt=rows.find(x=>x.key==='a1:receipt:'+b.scope.binding_id+':'+r.ack_write_id),operation=rows.find(x=>x.key==='a1:operation:'+b.scope.binding_id+':'+r.operation_id);
+  if(!receipt||!valid(receipt,'receipt')||receipt.binding_id!==b.scope.binding_id||receipt.scope_epoch!==b.scope.scope_epoch||receipt.cleanup_slot||receipt.fingerprint!==r.ack_fingerprint||receipt.write_id!==r.ack_write_id||receipt.committed_record_version!==r.ack_record_version||!operation||!valid(operation,'operation')||operation.binding_id!==b.scope.binding_id||operation.command.payload.operation!=='APPLY'||!same(operation.command.payload.scope,b.scope))fail('STORE_UNCONFIRMED');
+  const origin=receipt.segmented_plan_ref;if(!origin||origin.contract!==SEG||origin.record_key!==r.key||origin.seq!==r.seq||origin.head!==r.digest||origin.selection_hash!==await digest(r.current)||ackWrites.has(r.ack_write_id)||ackVersions.has(r.ack_record_version))fail('INVALID_CURRENT_RESPONSE');ackWrites.add(r.ack_write_id);ackVersions.add(r.ack_record_version);
+  if(receipt.first_response){const d=receipt.first_response.data,h=d?.view?.segmented_ledger;if(!h||!same(h.budget,mode.budget)||h.contract!==SEG||h.seq!==i+1||h.entries!==known.size||h.head!==r.digest||h.selection_hash!==origin.selection_hash||d.record_version!==r.ack_record_version||d.write_id!==r.ack_write_id)fail('INVALID_CURRENT_RESPONSE');}
+ }
+ if(known.size!==mode.entries||prior!==mode.head)fail('STORE_UNCONFIRMED');
+ if(mode.seq>0&&mode.selection_hash!==await digest(stored.at(-1).current))fail('INVALID_SCHEMA');
+ const storedBytes=new TextEncoder().encode(JSON.stringify(stored)).length;if(mode.seq&&storedBytes!==mode.bytes)fail('STORE_UNCONFIRMED');
+ return {before:structuredClone(mode),observed:structuredClone(stored),known,receiptsObserved:rows.filter(x=>stored.some(r=>x.key==='a1:receipt:'+b.scope.binding_id+':'+r.ack_write_id||x.key==='a1:operation:'+b.scope.binding_id+':'+r.operation_id)).map(x=>structuredClone(x))};
+}
+async function prepareSegment(rows,b,c,{receiptReplay=false,writeId=null,writeFingerprint=null}={}){
+ const state=await inspectSegmented(rows,b),{before:mode,observed:stored,known}=state,prefix=segmentKey(b);
+ if(c.segmented_contract!==SEG||!receiptReplay&&c.previous_head!==mode.head)fail('INVALID_TRANSITION');
+ // Original immutable A1 write receipt still decides replay after unchanged guards.
+ // Validate retained history, but do not reinterpret an old previous_head as a new append.
+ if(receiptReplay)return {...state,receiptReplay:true};
+ const selection=await digest(c.entries);if(c.selection_hash!==selection)fail('INVALID_CURRENT_RESPONSE');
+ // A selection of already recorded exact originals creates no new restoration debt.
+ // Keep the immutable restoration head/header; this request still has its own ACK
+ // and DOM plan hash, with the same native/owner/DP authorization checks.
+ const delta=[];for(const e of c.entries){const old=known.get(e.node_id);if(old&&!same(old,e))fail('OPERATION_CONFLICT');if(!old)delta.push(e);}
+ if(new Set(c.entries.map(e=>e.node_id)).size!==c.entries.length)fail('STORE_CAPACITY');
+ if(mode.seq>0&&(selection===mode.selection_hash||delta.length===0&&c.next_head===mode.head)){if(c.next_head!==mode.head)fail('INVALID_CURRENT_RESPONSE');return {...state,newRecordVersion:id(),reuseSelection:true,next:structuredClone(mode),planHash:await digest({current:c.entries,head:mode.head})};}
+ if(mode.seq>=mode.budget.transactions)fail('STORE_CAPACITY');
+ if(known.size+delta.length>mode.budget.entries)fail('STORE_CAPACITY');
+ const head=await digest(segmentBody(b.scope,c.operation_id,mode.seq,mode.head,c.entries));
+ if(c.next_head!==head||c.selection_hash!==selection)fail('INVALID_CURRENT_RESPONSE');
+ const newRecordVersion=id();const record={ack_write_id:writeId,ack_fingerprint:writeFingerprint,ack_record_version:newRecordVersion,key:prefix+mode.seq,record_kind:'R11_SEGMENTED_PLAN_RECORD',...segmentBody(b.scope,c.operation_id,mode.seq,mode.head,c.entries),digest:head,delta};
+ if(!valid(record,'segmented_record'))fail('INVALID_SCHEMA');
+ const bytes=new TextEncoder().encode(JSON.stringify([...stored,record])).length;if(bytes>mode.budget.bytes)fail('STORE_CAPACITY');
+ return {...state,newRecordVersion,record,next:{...structuredClone(mode),seq:mode.seq+1,entries:known.size+delta.length,bytes,head,selection_hash:selection},planHash:await digest({current:c.entries,head})};
+}
+function guardSegmentSnapshot(prepared,rows,b){
+ if(!prepared||!same(b.segmented_ledger,prepared.before)||!same(rows.filter(r=>r.key.startsWith(segmentKey(b))).sort((a,b)=>a.seq-b.seq),prepared.observed))fail('STORE_CAS_CONFLICT');
+ if(prepared.receiptsObserved&&!same(rows.filter(x=>prepared.receiptsObserved.some(r=>r.key===x.key)).sort((a,b)=>a.key.localeCompare(b.key)),[...prepared.receiptsObserved].sort((a,b)=>a.key.localeCompare(b.key))))fail('STORE_CAS_CONFLICT');
+}
+function commitSegment(prepared,rows,b,tx){
+ guardSegmentSnapshot(prepared,rows,b);if(prepared.receiptReplay)fail('STORE_UNCONFIRMED');
+ consumeQuota(rows,b,prepared.next,tx,{reuseSelection:prepared.reuseSelection===true});if(prepared.reuseSelection)return;
+ tx.objectStore('metadata').add(structuredClone(prepared.record));b.segmented_ledger=structuredClone(prepared.next);
+}
+;return {SEG,segmentKey,admitSegmented,segmentBody,inspectSegmented,prepareSegment,guardSegmentSnapshot,commitSegment};})();
 modules["a1/p1.mjs"]=(()=>{const {same,fail,digest,valid,workerSender}=modules["a1/contract.mjs"];
 
 // Independent opt-in P1 implementation. No legacy proof synthesis.
@@ -4042,7 +4916,7 @@ function reserveP1(b,rows,md){
 }
 // Diagnostic metadata only: no wire/store/authentication predicate changes.
 const denied=(code,stage,checks)=>{throw new Error(code,{cause:{stage,checks}});};
-const checked=(r,kind)=>{if(!r||r.record_kind!==kind||!validP1(r))denied('UNAUTHORIZED_SENDER','P1_RECORD_GUARD',{record_present:!!r,record_kind_matches:r?.record_kind===kind,record_schema_valid:!!r&&validP1(r)});return r;};
+const checked=(r,kind)=>{if(!r||r.record_kind!==kind||!validP1(r))throw new Error('UNAUTHORIZED_SENDER',{cause:{stage:'P1_RECORD_GUARD',expected_record_kind:kind,checks:{record_present:!!r,record_kind_matches:r?.record_kind===kind,record_schema_valid:!!r&&validP1(r)}}});return r;};
 class P1Native {
  constructor(core){this.core=core;this.pending=new Map();this.live=new Map();this.handoffs=new Map();this.transitionCount=0;}
  routeEligible(a,b,p,nativeHash,fenceEpoch){
@@ -4134,18 +5008,77 @@ class P1Native {
    if(!validP1(lease))fail('INVALID_SCHEMA');tx.objectStore('metadata').put(lease);return lease;
   });return l;
  }
+
+ retainedIdentity(rows,b,p,nativeHash,fenceEpoch){
+  if(this.core.env.retainedEffectContinuity!==true)return null;const r=b.retained_effect;
+  return r?.record_kind==='NR_RETAINED_EFFECT_1'&&r.id===b.retained_effect_ref&&r.binding_id===b.scope.binding_id&&r.scope_sha256===p.scope_sha256&&r.proof_version===p.record_version&&r.boot===this.core.boot&&r.profile===this.core.profile&&r.fence_epoch===fenceEpoch&&r.native_hash===nativeHash&&[r.scope_sha256,r.native_hash,r.sender_hash].every(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x))?r:null;
+ }
+ retainedPolicyCurrent(a,r){
+  if(!r||a.intent==='END'||a.nr_first_failure||a.time.remaining_ms<=0)return false;const trusted=Date.parse(a.time.last_trusted_at),end=a.time.planned_end_at===null?r.policy_deadline_at:Date.parse(a.time.planned_end_at),now=this.core.now();return Number.isFinite(trusted)&&now>=trusted&&now-trusted<=30000&&Number.isFinite(end)&&now<end;
+ }
+ retainedAttestationIdentity(rows,a,b,p,nativeHash,fenceEpoch){
+  if(this.core.env.retainedEffectContinuity!==true||!a||a.intent==='END'||a.nr_first_failure||b.resolution!=='NONE'||b.apply_closed)return null;
+  const r=b.retained_effect,boot=rows.find(x=>x.key===key('NATIVE_BOOT_REVALIDATION',b));
+  if(!this.retainedIdentity(rows,b,p,nativeHash,fenceEpoch)||!validP1(boot)||boot.record_kind!=='NATIVE_BOOT_REVALIDATION'||boot.proof_id!==p.proof_id||r.revalidation_version!==boot?.record_version||boot.owner_context!==p.owner_context||boot.executor_id!==p.executor_id||boot.session_id!==p.session_id||boot.fence_epoch!==fenceEpoch||boot.proof_version!==p.record_version||boot.scope_sha256!==p.scope_sha256||boot.native_url_sha256!==nativeHash||boot.boot!==this.core.boot||boot.profile!==this.core.profile||a.native_transition?.transition_id!==r.transition_id||!['ISSUED','CONFIRMED'].includes(r.phase))return null;
+  return r;
+ }
+ retainedAttestation(rows,a,b,p,nativeHash,fenceEpoch){
+  if(b.ordinary_authority!=='ACTIVE')return null;
+  return this.retainedAttestationIdentity(rows,a,b,p,nativeHash,fenceEpoch);
+ }
+ retainedDomQueryIdentity(rows,a,b,p,nativeHash,fenceEpoch){
+  // Identity for a negative-only, never-begun QUERY handoff. This does not
+  // restore ordinary authority or authorize BEGIN/effect/cleanup writes.
+  if(!a||b.ordinary_authority!=='INACTIVE'||this.core.nrPending(a)||a.native_transition?.phase!=='CONFIRMED'||!this.core.dom?.pending(a))return null;
+  const r=this.retainedAttestationIdentity(rows,a,b,p,nativeHash,fenceEpoch);
+  if(!r||r.phase!=='CONFIRMED'||!this.retainedPolicyCurrent(a,r))return null;
+  this.core.dom.check(a);return r;
+ }
+ retainedProof(rows,a,b,p,nativeHash,fenceEpoch){
+  const r=this.retainedAttestation(rows,a,b,p,nativeHash,fenceEpoch),boot=rows.find(x=>x.key===key('NATIVE_BOOT_REVALIDATION',b));if(!r)return null;
+  if(this.core.nrPending(a)){this.core.nrCheck(a);if(r.generation!==a.generation||boot.generation!==r.generation||a.native_transition.transition_id!==r.transition_id)return null;}
+  else{const domReady=a.session_status==='EFFECT_VERIFYING'&&a.effect_transition?.phase==='READY'&&this.core.dom?.active(a);if(domReady)this.core.dom.check(a);if(a.native_transition?.phase!=='CONFIRMED'||a.session_status!=='RUNNING'&&!domReady||r.phase!=='CONFIRMED'||b.evidence_generation!==a.generation||!this.retainedPolicyCurrent(a,r))return null;}
+  return r;
+ }
+ retainedForeignQueryIdentity(rows,a,b,p,ctx){
+  const c=this.core,n=a?.effect_transition,fence=rows.find(x=>x.key==='a1:owner-fence');
+  if(c.env.retainedEffectContinuity!==true||!valid(a,'aggregate')||!valid(b,'binding')||!validP1(p)||!ctx||a.intent==='END'||a.nr_first_failure||c.nrPending(a)||a.native_transition?.phase!=='CONFIRMED'||a.session_status!=='EFFECT_VERIFYING'||!c.dom?.active(a)||!n||n.anchor_generation!==a.generation||!n.grants.some(g=>g.binding_id!==b.scope.binding_id)||c.dom.grant(a,b)||n.pending_query_bindings?.includes(b.scope.binding_id)||!a.r0.includes(b.scope.binding_id)||b.ordinary_authority!=='ACTIVE'||b.resolution!=='NONE'||b.apply_closed||b.readiness!=='READY'||b.retained_effect_pending!==false||!Number.isSafeInteger(b.evidence_generation)||b.evidence_generation+1!==a.generation)return null;
+  if(!fence||fence.transitioning!==false||fence.owner_context!==a.owner_context||fence.epoch!==ctx.fence_epoch||ctx.binding!==b.key||ctx.aggregate_version!==a.record_version||ctx.generation!==a.generation||ctx.proof_version!==p.record_version||ctx.scope_hash!==p.scope_sha256||ctx.credential_hash!==p.credential_sha256||ctx.boot!==c.boot||!Number.isSafeInteger(ctx.at)||Date.now()<ctx.at||Date.now()-ctx.at>2000||b.scope.owner_context!==a.owner_context||b.scope.executor_id!==a.executor_id||b.scope.session_id!==a.session_id||!same(b.scope.snapshot_ref,a.snapshot_ref)||p.phase!=='ATTESTED'||p.creation_boot!==c.boot||p.profile!==c.profile||p.owner_context!==a.owner_context||p.executor_id!==a.executor_id||p.session_id!==a.session_id||p.tab_id!==b.scope.tab_id||p.frame_id!==0||p.document_id!==b.scope.document_id||p.registration_epoch!==b.registration_epoch||p.content_instance!==b.scope.content_instance_id||p.fence_epoch!==fence.epoch)return null;
+  const r=this.retainedAttestation(rows,a,b,p,ctx.native_hash,fence.epoch);if(!r||r.phase!=='CONFIRMED'||!r.apply_operation_id||!this.retainedPolicyCurrent(a,r))return null;
+  const ap=rows.find(x=>x.key==='a1:operation:'+b.scope.binding_id+':'+r.apply_operation_id);
+  if(!valid(ap,'operation')||ap.phase!=='COMPLETED'||ap.cleanup_slot||ap.binding_id!==b.scope.binding_id||ap.command.owner_context!==a.owner_context||ap.command.payload.operation!=='APPLY'||ap.command.payload.retained_effect_ref!==r.id||!same(ap.command.payload.scope,b.scope)||!valid(ap.first_response,'control_ok')||ap.first_response.status!=='OK'||ap.first_response.data.operation!=='APPLY'||ap.first_response.data.operation_id!==ap.operation_id||!same(ap.first_response.data.scope,b.scope)||!['APPLIED','COVERED','NOT_APPLICABLE'].includes(ap.first_response.data.result_state))return null;
+  c.dom.check(a);return r;
+ }
+ retainedForeignQuery(rows,a,b,p,ctx,m){
+  const r=this.retainedForeignQueryIdentity(rows,a,b,p,ctx);if(!r)return false;const q=m.payload;
+  if(q.action==='READ')return q.selector==='SUMMARY';
+  if(q.action!=='COMMIT'||!['BEGIN_OPERATION','COMPLETE_OPERATION'].includes(q.change.kind))return false;
+  const op=rows.find(x=>x.key==='a1:operation:'+b.scope.binding_id+':'+q.change.operation_id);
+  if(!valid(op,'operation')||op.cleanup_slot||op.binding_id!==b.scope.binding_id||op.scope_epoch!==b.scope.scope_epoch||op.command.owner_context!==a.owner_context||op.command.payload.operation!=='QUERY'||op.command.payload.command_revision!==a.desired_revision||!same(op.command.payload.scope,b.scope)||op.first_response!==null||ctx.query_witness?.operation!==op.operation_id||ctx.query_witness.fingerprint!==op.fingerprint||ctx.query_witness.phase!==op.phase||ctx.query_witness.request!==op.command.request_id)return false;
+  return op.phase===(q.change.kind==='BEGIN_OPERATION'?'ISSUED':'IN_FLIGHT');
+ }
+ retainedQueryPending(rows,a,b,p,ctx,m){
+  const r=this.retainedAttestation(rows,a,b,p,ctx.native_hash,ctx.fence_epoch),n=a.effect_transition,q=m.payload;
+  if(!r||r.phase!=='CONFIRMED'||this.core.nrPending(a)||a.session_status!=='EFFECT_VERIFYING'||!this.core.dom?.pending(a)||!n.pending_query_bindings?.includes(b.scope.binding_id)||this.core.dom.grant(a,b)||n.anchor_generation!==a.generation||!Number.isSafeInteger(b.evidence_generation)||b.evidence_generation+1!==a.generation||!this.retainedPolicyCurrent(a,r))return null;
+  this.core.dom.check(a);const op=rows.find(x=>x.record_kind==='A1_OPERATION'&&x.binding_id===b.scope.binding_id&&x.operation_id===r.apply_operation_id);
+  if(!op||!valid(op,'operation')||op.phase!=='COMPLETED'||op.cleanup_slot||op.command.payload.operation!=='APPLY'||op.command.payload.retained_effect_ref!==r.id||!same(op.command.payload.scope,b.scope)||!valid(op.first_response,'control_ok')||op.first_response.status!=='OK'||op.first_response.data.operation_id!==op.operation_id||op.first_response.data.operation!=='APPLY'||!same(op.first_response.data.scope,b.scope))return null;
+  if(q.action==='READ')return ['SUMMARY','LEDGER'].includes(q.selector)?r:null;
+  return q.action==='COMMIT'&&q.change.kind==='LEDGER_PLAN'&&q.change.operation_id===r.apply_operation_id&&q.dom_cap==null?r:null;
+ }
  async admission(m,s){
   await this.transitionPending;
   const rows=await this.core.registry.requestRows(m),b=rows.find(r=>r.record_kind==='A1_BINDING'&&r.registration_id===m.payload.registration_id),p=b&&rows.find(r=>r.key===key('NATIVE_BINDING_PROOF',b));if(!p)return null;
-  checked(p,'NATIVE_BINDING_PROOF');if(p.phase!=='ATTESTED')denied('UNAUTHORIZED_SENDER','P1_ADMISSION_PROOF',{proof_attested:p.phase==='ATTESTED'});const f=await this.frame(b);
+  checked(p,'NATIVE_BINDING_PROOF');if(p.phase!=='ATTESTED')denied('UNAUTHORIZED_SENDER','P1_ADMISSION_PROOF',{proof_attested:p.phase==='ATTESTED'});
+  let queryWitness=null;if(m.payload.action==='COMMIT'&&['BEGIN_OPERATION','COMPLETE_OPERATION'].includes(m.payload.change?.kind)){const op=await this.core.store.read('a1:operation:'+b.scope.binding_id+':'+m.payload.change.operation_id);if(valid(op,'operation')&&op.command.payload.operation==='QUERY'){const command=structuredClone(op.command);delete command.request_id;queryWitness={operation:op.operation_id,fingerprint:await digest(command),phase:op.phase,request:op.command.request_id};}}
+  const f=await this.frame(b);
   // Keep the original short-circuit order; diagnostics never trigger an extra
   // native/hash/fetch operation after a failed identity check.
   let senderHash,receiverHash;
   const aggregate=rows.find(r=>r.key==='a1:aggregate:'+b.scope.session_id),ownerFence=rows.find(r=>r.key==='a1:owner-fence'),handoff=this.handoffs.get(b.key);
-  const route=this.handoffMatches(handoff,aggregate,b,p,f.url_sha256,ownerFence?.epoch);
-  if(s?.id!==this.core.chrome.runtime.id||s.tab?.id!==p.tab_id||s.frameId!==0||s.documentId!==p.document_id||s.documentLifecycle!=='active'||s.origin!==p.origin||f.origin!==p.origin||(senderHash=await rawHash(s.url??''))!==(route?handoff.sender_hash:p.sender_url_sha256)||(receiverHash=await this.core.receiverDigest())!==p.receiver_sha256)denied('UNAUTHORIZED_SENDER','P1_ADMISSION_SENDER',{extension_id:s?.id===this.core.chrome.runtime.id,tab_id:s?.tab?.id===p.tab_id,top_frame:s?.frameId===0,document_id:s?.documentId===p.document_id,lifecycle_active:s?.documentLifecycle==='active',sender_origin:s?.origin===p.origin,native_origin:f.origin===p.origin,sender_url_comparison_performed:senderHash!==undefined,...(senderHash===undefined?{}:{sender_url_equals_registered:senderHash===p.sender_url_sha256}),receiver_bundle_comparison_performed:receiverHash!==undefined,...(receiverHash===undefined?{}:{receiver_bundle_matches:receiverHash===p.receiver_sha256})});
+  const route=this.handoffMatches(handoff,aggregate,b,p,f.url_sha256,ownerFence?.epoch),retained=this.retainedIdentity(rows,b,p,f.url_sha256,ownerFence?.epoch);
+  if(s?.id!==this.core.chrome.runtime.id||s.tab?.id!==p.tab_id||s.frameId!==0||s.documentId!==p.document_id||s.documentLifecycle!=='active'||s.origin!==p.origin||f.origin!==p.origin||(senderHash=await rawHash(s.url??''))!==(route?handoff.sender_hash:retained?retained.sender_hash:p.sender_url_sha256)||(receiverHash=await this.core.receiverDigest())!==p.receiver_sha256)denied('UNAUTHORIZED_SENDER','P1_ADMISSION_SENDER',{extension_id:s?.id===this.core.chrome.runtime.id,tab_id:s?.tab?.id===p.tab_id,top_frame:s?.frameId===0,document_id:s?.documentId===p.document_id,lifecycle_active:s?.documentLifecycle==='active',sender_origin:s?.origin===p.origin,native_origin:f.origin===p.origin,sender_url_comparison_performed:senderHash!==undefined,...(senderHash===undefined?{}:{sender_url_equals_registered:senderHash===p.sender_url_sha256}),receiver_bundle_comparison_performed:receiverHash!==undefined,...(receiverHash===undefined?{}:{receiver_bundle_matches:receiverHash===p.receiver_sha256})});
   const a=rows.find(r=>r.key==='a1:aggregate:'+b.scope.session_id),fence=rows.find(r=>r.key==='a1:owner-fence');
-  return {f,route_handoff:route?handoff.id:null,binding:b.key,proof_version:p.record_version,scope_hash:await digest(m.payload.scope),credential_hash:await rawHash(m.payload.channel_credential),native_hash:f.url_sha256,at:Date.now(),boot:this.core.boot,aggregate_version:a?.record_version,generation:a?.generation,fence_epoch:fence?.epoch,boot_record_version:rows.find(r=>r.key===key('NATIVE_BOOT_REVALIDATION',b))?.record_version??null,lease_version:rows.find(r=>r.key===key('CLEANUP_LEASE',b))?.record_version??null};
+  return {f,route_handoff:route?handoff.id:null,binding:b.key,proof_version:p.record_version,scope_hash:await digest(m.payload.scope),credential_hash:await rawHash(m.payload.channel_credential),native_hash:f.url_sha256,at:Date.now(),boot:this.core.boot,aggregate_version:a?.record_version,generation:a?.generation,fence_epoch:fence?.epoch,boot_record_version:rows.find(r=>r.key===key('NATIVE_BOOT_REVALIDATION',b))?.record_version??null,lease_version:rows.find(r=>r.key===key('CLEANUP_LEASE',b))?.record_version??null,query_witness:queryWitness};
  }
  interruptedApply(ctx,m,rows,b,a){
   // Negative-only completion by the original live actor. No effect, retry,
@@ -4153,7 +5086,7 @@ class P1Native {
   if(!ctx||a.intent==='END'||!this.core.nrPending(a)||a.nr_first_failure||a.native_transition.boot!==this.core.boot||this.core.now()>=a.native_transition.deadline_at)return false;
   const p=rows.find(r=>r.key===key('NATIVE_BINDING_PROOF',b));
   if(!p||p.creation_boot!==this.core.boot||p.profile!==this.core.profile||b.resolution!=='NONE'||ctx.native_hash===p.native_url_sha256&&b.ordinary_authority==='ACTIVE')return false;
-  const q=m.payload,ops=rows.filter(o=>o.record_kind==='A1_OPERATION'&&o.binding_id===b.scope.binding_id&&o.phase==='IN_FLIGHT'&&!o.first_response&&o.command.payload.operation==='APPLY');
+  if(this.retainedProof(rows,a,b,p,ctx.native_hash,ctx.fence_epoch))return false;const q=m.payload,ops=rows.filter(o=>o.record_kind==='A1_OPERATION'&&o.binding_id===b.scope.binding_id&&o.phase==='IN_FLIGHT'&&!o.first_response&&o.command.payload.operation==='APPLY');
   if(ops.length!==1)return false;const op=ops[0],live=this.live.get('apply:'+op.operation_id);
   if(!live||live.boot!==this.core.boot||live.binding!==b.scope.binding_id||!rows.some(r=>r.record_kind==='A1_WRITE_RECEIPT'&&r.binding_id===b.scope.binding_id&&r.write_id===live.begin&&r.phase==='COMPLETED'&&r.first_response))return false;
   if(q.action==='READ')return q.selector==='SUMMARY';
@@ -4168,10 +5101,17 @@ class P1Native {
   // Exact pair ordinary authority never survives a URL transition, END or boot.
   const requestedOp=q.change?.operation_id&&rows.find(r=>r.record_kind==='A1_OPERATION'&&r.binding_id===b.scope.binding_id&&r.operation_id===q.change.operation_id);
   if(this.core.dom?.guard(ctx,m,rows,b,a,fp))return;
-  if(this.interruptedApply(ctx,m,rows,b,a))return;
+  if(this.interruptedApply(ctx,m,rows,b,a))return;if(this.retainedQueryPending(rows,a,b,p,ctx,m))return;if(this.retainedForeignQuery(rows,a,b,p,ctx,m))return;const retained=this.retainedProof(rows,a,b,p,ctx.native_hash,fence.epoch);if(retained&&requestedOp?.command.payload.operation!=='RELEASE'){if(q.action==='READ')return;if(['LEDGER_PLAN','DOM_CONFIRM','CHECKPOINT'].includes(q.change.kind)&&q.change.operation_id!==retained.apply_operation_id)fail('UNAUTHORIZED_SENDER');if(q.change.kind==='BEGIN_OPERATION'&&requestedOp?.command.payload.operation==='APPLY'&&requestedOp.command.payload.retained_effect_ref!==retained.id)fail('UNAUTHORIZED_SENDER');return;}if(this.core.env.retainedEffectContinuity===true&&b.retained_effect_ref&&b.ordinary_authority==='ACTIVE'&&!b.apply_closed&&a.intent!=='END'&&requestedOp?.command.payload.operation!=='RELEASE')fail('REVALIDATION_REQUIRED');
   // Authenticated status observation only: never grants ledger/effect writes.
   if(q.action==='READ'&&q.selector==='SUMMARY'&&this.core.nrPending(a)&&!a.nr_first_failure&&a.intent!=='END'&&p.creation_boot===this.core.boot&&a.native_transition.boot===this.core.boot&&this.core.now()<a.native_transition.deadline_at&&b.ordinary_authority==='INACTIVE'&&b.apply_closed&&b.resolution==='NONE')return;
   if(requestedOp?.command.payload.operation!=='RELEASE'&&ctx.native_hash===p.native_url_sha256&&b.ordinary_authority==='ACTIVE'&&!b.apply_closed&&a.intent!=='END'&&p.creation_boot===this.core.boot)return;
+  if(q.action==='COMMIT'&&q.change?.kind==='BEGIN_OPERATION'&&requestedOp?.command.payload.operation==='QUERY'&&requestedOp.phase==='ISSUED'&&!requestedOp.first_response&&ctx.native_hash!==p.native_url_sha256&&b.ordinary_authority==='ACTIVE'&&!b.apply_closed&&a.intent!=='END'&&p.creation_boot===this.core.boot)fail('REVALIDATION_REQUIRED');
+  // A current confirmed DOM grant may close ordinary authority before an
+  // already-issued QUERY reaches BEGIN. This denies BEGIN; it grants no write.
+  if(q.action==='COMMIT'&&q.change?.kind==='BEGIN_OPERATION'&&requestedOp?.command.payload.operation==='QUERY'&&requestedOp.phase==='ISSUED'&&!requestedOp.first_response&&this.core.dom?.pending(a)&&b.ordinary_authority==='INACTIVE'&&!b.apply_closed&&b.resolution==='NONE'&&p.creation_boot===this.core.boot&&(ctx.native_hash===p.native_url_sha256||this.retainedDomQueryIdentity(rows,a,b,p,ctx.native_hash,ctx.fence_epoch))){
+   this.core.dom.check(a);const g=this.core.dom.grant(a,b),ap=g&&rows.find(x=>x.record_kind==='A1_OPERATION'&&x.binding_id===b.scope.binding_id&&x.operation_id===g.operation_id),receipt=g&&rows.find(x=>x.key==='a1:receipt:'+b.scope.binding_id+':'+g.plan_write_id);
+   if(['OPEN','CONFIRMED'].includes(g?.phase)&&g.proof_version===p.record_version&&g.native_hash===ctx.native_hash&&g.scope_hash===ctx.scope_hash&&g.credential_hash===ctx.credential_hash&&g.fence===ctx.fence_epoch&&g.generation===a.generation&&ap?.phase==='COMPLETED'&&ap.command.payload.operation==='APPLY'&&ap.fingerprint===g.operation_fingerprint&&receipt?.first_response)fail('REVALIDATION_REQUIRED');
+  }
   checked(l,'CLEANUP_LEASE');const op=rows.find(r=>r.record_kind==='A1_OPERATION'&&r.binding_id===b.scope.binding_id&&r.operation_id===l.operation_id);
   if(l.record_version!==ctx.lease_version||l.proof_id!==p.proof_id||l.proof_version!==p.record_version||l.scope_sha256!==p.scope_sha256||l.owner_context!==p.owner_context||l.executor_id!==p.executor_id||l.session_id!==p.session_id||l.boot!==ctx.boot||l.profile!==p.profile||l.generation!==a.generation||l.fence_epoch!==fence.epoch||l.native_url_sha256!==ctx.native_hash||l.cleanup_authorization_id!==b.cleanup_authorization_id||!op||!valid(op,'operation')||op.fingerprint!==l.command_sha256||op.command.payload.operation!=='RELEASE'||op.command.payload.release_mode!=='CLEANUP_ONLY'||!same(op.command.payload.scope,b.scope)||op.command.payload.cleanup_authorization_id!==b.cleanup_authorization_id||op.command.owner_context!==a.owner_context)denied('UNAUTHORIZED_SENDER','P1_ATOMIC_GUARD',{guard_3:false});
   if(p.creation_boot!==this.core.boot){const r=checked(rows.find(r=>r.key===key('NATIVE_BOOT_REVALIDATION',b)),'NATIVE_BOOT_REVALIDATION');if(r.record_version!==ctx.boot_record_version||r.proof_id!==p.proof_id||r.proof_version!==p.record_version||r.scope_sha256!==p.scope_sha256||r.owner_context!==p.owner_context||r.executor_id!==p.executor_id||r.session_id!==p.session_id||r.boot!==ctx.boot||r.profile!==p.profile||r.generation!==a.generation||r.fence_epoch!==fence.epoch||r.native_url_sha256!==ctx.native_hash)denied('UNAUTHORIZED_SENDER','P1_ATOMIC_GUARD',{guard_4:false});}
@@ -4209,7 +5149,7 @@ class P1Native {
  async transitions(bundle){
   for(const b of bundle.bindings.filter(x=>x.resolution==='NONE'&&x.ordinary_authority==='ACTIVE')){
    const p=await this.core.store.read(key('NATIVE_BINDING_PROOF',b));if(!p)continue;checked(p,'NATIVE_BINDING_PROOF');
-   const f=await this.frame(b);if(p.phase!=='ATTESTED'||f.url_sha256!==p.native_url_sha256){if(p.phase==='ATTESTED'&&await this.core.nrNativeTransition(b,f))return this.core.bundle();await this.core.invalidate('BFCACHE',b.scope.tab_id);return this.core.bundle();}
+   const f=await this.frame(b);if(p.phase==='ATTESTED'&&this.retainedProof(await this.core.registry.rows(),bundle.a,b,p,f.url_sha256,bundle.ownerFenceEpoch))continue;if(p.phase!=='ATTESTED'||f.url_sha256!==p.native_url_sha256){if(p.phase==='ATTESTED'&&await this.core.nrNativeTransition(b,f))return this.core.bundle();await this.core.invalidate('BFCACHE',b.scope.tab_id);return this.core.bundle();}
   }return bundle;
  }
  async refreshExecuting(tabId=null){
@@ -4243,22 +5183,23 @@ async function respondProbe(m,s,runtime,config){
  return runtime.sendMessage({type:'D06_P1_ATTEST',challenge:m.challenge,fingerprint:m.fingerprint,scope:config.scope,registration_id:config.registration_id,registration_epoch:config.registration_epoch,credential:config.channel_credential});
 }
 ;return {P1,rawHash,validP1,reserveP1,P1Native,respondProbe};})();
-modules["a1/client.mjs"]=(()=>{const {VERSION,valid,same,fail}=modules["a1/contract.mjs"];
+modules["a1/client.mjs"]=(()=>{const {REPLAY,sequenceId}=modules["a1/replay-history.mjs"];
+const {VERSION,valid,same,fail}=modules["a1/contract.mjs"];
 const {id}=modules["a1/domain.mjs"];
 class A1Client {
- constructor(runtime,config,{timeout=5000}={}){this.runtime=runtime;this.config=structuredClone(config);this.timeout=timeout;this.recordVersion=null;this.tail=Promise.resolve();}
+ constructor(runtime,config,{timeout=5000}={}){this.runtime=runtime;this.config=structuredClone(config);this.timeout=timeout;this.recordVersion=null;this.tail=Promise.resolve();this.cleanupOperations=new Set();}
  message(action,extra){const c=this.config;return {request_id:id(),type:'D06_A1_STORAGE',owner_context:c.scope.owner_context,payload:{protocol_version:VERSION,action,scope:structuredClone(c.scope),registration_id:c.registration_id,registration_epoch:c.registration_epoch,channel_credential:c.channel_credential,...(this.domCapability?{dom_cap:this.domCapability}:{}),...extra}};}
  async rpc(original){for(let attempt=0;attempt<3;attempt++){
   const m={...structuredClone(original),request_id:id()};let timer,r;
   try{r=await Promise.race([this.runtime.sendMessage(m),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('STORE_UNCONFIRMED')),this.timeout);})]);}catch(e){if(attempt===2)throw e;await new Promise(r=>setTimeout(r,attempt===0?250:1000));continue;}finally{clearTimeout(timer);}
   if(!valid(r,r?.status==='ERROR'?'error':m.payload.action==='READ'?'read_result':'write_result')||r.request_id!==m.request_id)fail('INVALID_CURRENT_RESPONSE');
   if(r.status==='ERROR'){if(r.error.retryable&&attempt<2){await new Promise(r=>setTimeout(r,attempt===0?250:1000));continue;}fail(r.error.code);}
-  const d=r.data,c=this.config;if(d.registration_id!==c.registration_id||d.registration_epoch!==c.registration_epoch||d.action!==m.payload.action||d.write_id!==(m.payload.write_id??null))fail('SCOPE_MISMATCH');this.recordVersion=d.record_version;if(d.view&&Object.hasOwn(d.view,'dom_cap'))this.domCapability=d.view.dom_cap;return d.view;
+  const d=r.data,c=this.config;if(d.registration_id!==c.registration_id||d.registration_epoch!==c.registration_epoch||d.action!==m.payload.action||d.write_id!==(m.payload.write_id??null))fail('SCOPE_MISMATCH');this.recordVersion=d.record_version;if(d.view?.view==='SUMMARY')this.segmentedLedger=structuredClone(d.view.segmented_ledger??null);if(d.view?.view==='SUMMARY'&&this.config.replay_contract===REPLAY)this.replayWindow=structuredClone(d.view.replay_window);if(d.view&&Object.hasOwn(d.view,'dom_cap'))this.domCapability=d.view.dom_cap;return d.view;
  }fail('STORE_UNCONFIRMED');}
  read(selector='SUMMARY',selected_id=null){return this.rpc(this.message('READ',{selector,selected_id}));}
  commit(change){const original=structuredClone(change);const work=this.tail.then(async()=>{
   for(let attempt=0;;attempt++){
-   const summary=await this.read();if(['CHECKPOINT','LEDGER_PLAN'].includes(original.kind)&&summary.view==='SUMMARY'&&summary.lifecycle==='INACTIVE'&&!summary.dom_cap)throw new Error('INACTIVE_SCOPE',{cause:{source:'ROOT_SUMMARY'}});const m=this.message('COMMIT',{write_id:id(),expected_record_version:this.recordVersion,change:structuredClone(original)});
+   const summary=await this.read();if(['CHECKPOINT','LEDGER_PLAN'].includes(original.kind)&&summary.view==='SUMMARY'&&summary.lifecycle==='INACTIVE'&&!summary.dom_cap)throw new Error('INACTIVE_SCOPE',{cause:{source:'ROOT_SUMMARY'}});const replay=this.config.replay_contract===REPLAY&&!this.cleanupOperations.has(original.operation_id);if(replay&&this.replayWindow?.contract!==REPLAY)fail('INVALID_CURRENT_RESPONSE');const sequence=replay?this.replayWindow.next_write_sequence:null;const m=this.message('COMMIT',{write_id:replay?await sequenceId(this.config.scope,'WRITE',sequence):id(),...(replay?{write_sequence:sequence}:{}),expected_record_version:this.recordVersion,change:structuredClone(original)});
    try{return await this.rpc(m);}catch(e){
     // Only a verified CAS rejection is known to have aborted. Re-read once;
     // BEGIN/owner/native/END guards still decide permission in the transaction.
@@ -5270,7 +6211,8 @@ class ChromeA0Store {
 modules["content/changes.mjs"]=(()=>{// Own only the properties we change; preserve unrelated and later page changes.
 class Changes {
   #entries = new Map();
-  hide(element) {
+  hide(element, canApply = () => true) {
+    if (canApply() !== true) return false;
     let entry = this.#entries.get(element);
     if (!entry) {
       entry = { display: element.style.getPropertyValue('display'),
@@ -5286,8 +6228,11 @@ class Changes {
       // Preserve it before the observer re-applies the restriction.
       if (element.inert !== true) entry.inert = element.inert;
     }
+    if (canApply() !== true) return false;
     element.style.setProperty('display', 'none', 'important');
+    if (canApply() !== true) return false;
     element.inert = true;
+    if (canApply() !== true) return false;
     return element.ownerDocument.defaultView.getComputedStyle(element).display === 'none' && element.inert;
   }
   get size() { return this.#entries.size; }
@@ -5314,166 +6259,6 @@ class Changes {
   }
 }
 ;return {Changes};})();
-modules["content/claim-ledger.mjs"]=(()=>{// Document-local effect primitive. The verified caller owns policy selection,
-// durable intent/receipt, native binding, and the Core wire evidence envelope.
-// Sharing this ledger is required when independent options own the same node.
-class ClaimLedger {
-  #document;
-  #entries = new Map();
-  #open = true;
-  #busy = false;
-
-  constructor(document) { this.#document = document; }
-
-  // A lifecycle invalidation never grants a new document authority. Cleanup of
-  // this exact document remains possible after new effects have been closed.
-  suspend() { this.#open = false; }
-
-  hide(claim, element, canApply = () => true) { return this.#acquire(claim, element, ['display', 'inert'], canApply); }
-  conceal(claim, element, canApply = () => true) { return this.#acquire(claim, element, ['opacity', 'inert'], canApply); }
-  grayscale(claim, element, canApply = () => true) { return this.#acquire(claim, element, ['filter'], canApply); }
-
-  #read(element, property) {
-    if (property === 'inert') return { value: element.inert };
-    return { value: element.style.getPropertyValue(property), priority: element.style.getPropertyPriority(property) };
-  }
-
-  #equal(a, b) { return a.value === b.value && a.priority === b.priority; }
-
-  #write(element, property, state) {
-    if (property === 'inert') element.inert = state.value;
-    else if (state.value) element.style.setProperty(property, state.value, state.priority);
-    else element.style.removeProperty(property);
-  }
-
-  #restricted(property, original, filterBase) {
-    if (property === 'inert') return { value: true };
-    if (property === 'display') return { value: 'none', priority: 'important' };
-    if (property === 'opacity') return { value: '0', priority: 'important' };
-    const base = filterBase.trim();
-    return { value: `${base && base !== 'none' ? base + ' ' : ''}grayscale(1)`, priority: 'important' };
-  }
-
-  #apply(element, property, entry, canApply = () => true) {
-    if (element.ownerDocument !== this.#document || canApply() !== true) return false;
-    if (entry.pending?.kind === 'RESTORE') return false;
-    const current = this.#read(element, property);
-    // A page edit is the new baseline; never adopt another claim's owned value.
-    const changed = !entry.pending && entry.written && !this.#equal(current, entry.written);
-    if (changed) entry.original = current;
-    // Preserve the original declaration (including variables) for cleanup, but
-    // compose from its resolved value so `var(--x) -> none` stays valid CSS.
-    // Reuse this baseline while owned to avoid accumulating our own grayscale.
-    if (property === 'filter' && ((!entry.written && !entry.pending) || changed)) {
-      entry.filterBase = this.#document.defaultView.getComputedStyle(element).filter;
-      if (typeof entry.filterBase !== 'string' || !entry.filterBase) return false;
-    }
-    const next = entry.pending?.target ?? this.#restricted(property, entry.original, entry.filterBase);
-    // Record intended ownership before the setter: a setter can mutate then throw.
-    entry.written = next;
-    entry.pending = {kind:'APPLY',target:next};
-    if (canApply() !== true || element.ownerDocument !== this.#document) return false;
-    if (!this.#equal(current, next)) this.#write(element, property, next);
-    if (canApply() !== true || element.ownerDocument !== this.#document) return false;
-    const written = this.#equal(this.#read(element, property), next);
-    const verified = property === 'filter'
-      ? written && /(?:^|\s)grayscale\(1\)$/.test(this.#document.defaultView.getComputedStyle(element).filter)
-      : written;
-    if (verified) entry.pending = null;
-    return verified;
-  }
-
-  #acquire(claim, element, properties, canApply) {
-    if (typeof claim !== 'string' || !claim || claim.length > 256) throw Error('INVALID_CLAIM_ID');
-    if (!this.#open) throw Error('DOCUMENT_EFFECTS_CLOSED');
-    if (element?.ownerDocument !== this.#document) throw Error('FOREIGN_DOCUMENT');
-    // A page setter can synchronously call back into acquire/release. Never
-    // mutate an entry while an outer effect still owns its pending write.
-    if (this.#busy) return false;
-    if (canApply() !== true) return false;
-    let entries = this.#entries.get(element);
-    // Do not add another owner or reapply over an unresolved restoration.
-    if ([...(entries?.values() ?? [])].some(entry => entry.pending?.kind === 'RESTORE')) return false;
-    if (!entries) { entries = new Map(); this.#entries.set(element, entries); }
-    this.#busy = true;
-    try {
-      // Plan ALL properties before effect. This is an in-memory cleanup ledger,
-      // not a replacement for the caller's effect-before-durable-write gate.
-      for (const property of properties) {
-        let entry = entries.get(property);
-        if (!entry) {
-          entry = { original: this.#read(element, property), written: null, claims: new Set() };
-          entries.set(property, entry);
-        }
-        entry.claims.add(claim);
-      }
-      let verified = true;
-      for (const property of properties) {
-        if (canApply() !== true || !this.#apply(element, property, entries.get(property), canApply)) { verified = false; break; }
-      }
-      // Inline values alone do not prove hiding against page/user styles.
-      if (properties.includes('display')) {
-        verified = this.#document.defaultView.getComputedStyle(element).display === 'none' && element.inert === true && verified;
-      }
-      if (properties.includes('opacity')) {
-        verified = this.#document.defaultView.getComputedStyle(element).opacity === '0' && element.inert === true && verified;
-      }
-      return verified;
-    } catch { return false; } finally { this.#busy = false; }
-  }
-
-  release(claim) {
-    if (this.#busy) return {restored:false,remaining_targets:this.inspect(claim).remaining_targets,error_count:0,cleanup_pending:true};
-    this.#busy = true;
-    try {
-    let errors = 0;
-    for (const [element, entries] of this.#entries) {
-      for (const [property, entry] of entries) {
-        if (!entry.claims.has(claim)) continue;
-        // Adoption is not detachment or GONE. No authority to mutate the new
-        // document, including when reasserting another old claim. Retain debt.
-        if (element.ownerDocument !== this.#document) { errors++; continue; }
-        try {
-          if (entry.claims.size > 1) {
-            // Reconcile a page edit while the other owner still needs protection.
-            if (!this.#apply(element, property, entry)) { errors++; continue; }
-            entry.claims.delete(claim);
-          } else {
-            const current = this.#read(element, property);
-            // A detached node is not GONE: attempt restoration and retain failures.
-            // Once a write has begun, an unexpected value may be its partial
-            // result, not a page edit. Keep the immutable goal across retries.
-            // Without separate provenance, pending writes never redefine baseline.
-            const expected = entry.pending?.kind === 'RESTORE' ? entry.pending.target
-              : entry.pending?.kind === 'APPLY' || entry.written && this.#equal(current, entry.written) ? entry.original : current;
-            entry.pending = {kind:'RESTORE',target:expected};
-            if (!this.#equal(current, expected)) this.#write(element, property, expected);
-            if (!this.#equal(this.#read(element, property), expected)) { errors++; continue; }
-            entries.delete(property);
-          }
-        } catch { errors++; }
-      }
-      if (entries.size === 0) this.#entries.delete(element);
-    }
-    const remaining = this.inspect(claim).remaining_targets;
-    return { restored: errors === 0 && remaining === 0, remaining_targets: remaining, error_count: errors };
-    } finally { this.#busy = false; }
-  }
-
-  inspect(claim) {
-    let remaining = 0, properties = 0;
-    for (const entries of this.#entries.values()) {
-      let matched = false;
-      for (const entry of entries.values()) {
-        if (claim === undefined || entry.claims.has(claim)) { matched = true; properties++; }
-      }
-      if (matched) remaining++;
-    }
-    // No DOM references, text, URL, or native/whole-session success assertion.
-    return { remaining_targets: remaining, remaining_properties: properties };
-  }
-}
-;return {ClaimLedger};})();
 modules["content/entry.mjs"]=(()=>{// A route candidate is not an access event. Core must verify explicit navigation,
 // RUNNING, sender/tab/frame, owner and the common navigation_id before recording.
 function featureEntry(href) {
@@ -5516,39 +6301,70 @@ function createShortsNotice(document){
 }
 ;return {restrictionStyles,createShortsNotice};})();
 modules["content/shorts.mjs"]=(()=>{const { createShortsNotice }=modules["ui/restriction.mjs"];
-const { ClaimLedger }=modules["content/claim-ledger.mjs"];
+const { Changes }=modules["content/changes.mjs"];
 const { featureEntry }=modules["content/entry.mjs"];
+
+const SHORTS_CARDS = 'ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, yt-shorts-lockup-view-model, ytd-reel-item-renderer';
+const VIDEO_CARDS = 'yt-lockup-view-model, ytd-rich-item-renderer, ytd-video-renderer, ytd-grid-video-renderer, ytd-playlist-video-renderer';
+const SELECTED_FILTERS = 'yt-chip-cloud-chip-renderer[selected], yt-chip-cloud-chip-renderer.iron-selected, yt-chip-cloud-chip-renderer[aria-selected="true"], [role="tab"][aria-selected="true"], button[aria-pressed="true"], .ytChipShapeChipSelected';
+const GRID_RESULTS = 'ytd-rich-grid-renderer > #contents, ytd-grid-renderer > #items, ytd-reel-shelf-renderer #items, grid-shelf-view-model';
+function cardOwnedChannelByline(link,card,base) {
+  const byline=link.closest('ytd-channel-name');
+  if(!card.matches(`${SHORTS_CARDS}, ${VIDEO_CARDS}`)||!byline||!card.contains(byline))return false;
+  const results=`${SHORTS_CARDS}, ${VIDEO_CARDS}, ytd-channel-renderer, ytd-playlist-renderer, ytd-radio-renderer`;
+  if(card.querySelector(results)||![...card.querySelectorAll('a[href]')].some(a=>a.closest(results)===card&&featureEntry(a.href)==='YOUTUBE_SHORTS'))return false;
+  // A nested result is not this card's byline. Outer shelves/containers never
+  // receive the byline exception, even when they contain only Shorts links.
+  if(link.closest(`${SHORTS_CARDS}, ${VIDEO_CARDS}, ytd-channel-renderer, ytd-playlist-renderer, ytd-radio-renderer`)!==card)return false;
+  try{const u=new URL(link.getAttribute('href'),base);return u.protocol==='https:'&&['youtube.com','www.youtube.com'].includes(u.hostname)&&!u.username&&!u.password&&!u.port&&/^\/(?:@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)\/?$/.test(u.pathname);}catch{return false;}
+}
+function hasOtherResultLink(element,base,{allowCardByline=false}={}) {
+  return [...element.querySelectorAll('a[href]')].some(link => {
+    try {const url=new URL(link.getAttribute('href'),base);return ['http:','https:'].includes(url.protocol)&&featureEntry(link.href)!=='YOUTUBE_SHORTS'&&!(allowCardByline&&cardOwnedChannelByline(link,element,base));}catch{return false;}
+  });
+}
+// One selector is shared by the durable planner and the DOM adapter. It grants
+// no policy authority, and never replaces allowElement's saved-plan check.
+function shortsTargets(document,{includeViewers=true}={}) {
+  const base=document.location.href,path=new URL(base).pathname,elements=new Set();
+  if(path==='/results'||path==='/playlist') {
+    const search=path==='/results';
+    const page=document.querySelector(search?'ytd-search:not([hidden])':'ytd-browse[page-subtype="playlist"]:not([hidden])');
+    if(page&&[...page.querySelectorAll(SELECTED_FILTERS)].some(filter=>/^(shorts|쇼츠)$/i.test((filter.getAttribute('aria-label')||filter.textContent).trim()))) {
+      const results=search?'ytd-item-section-renderer > #contents':'ytd-playlist-video-list-renderer #contents';
+      for(const element of page.querySelectorAll(`${results}, ${GRID_RESULTS}`)) {
+        if(!element.querySelector(SELECTED_FILTERS)&&!hasOtherResultLink(element,base)&&[...element.querySelectorAll('a[href]')].some(link=>featureEntry(link.href)==='YOUTUBE_SHORTS'))elements.add(element);
+      }
+    }
+  }
+  for(const element of document.querySelectorAll(`ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts], ${SHORTS_CARDS}`))if(!hasOtherResultLink(element,base,{allowCardByline:element.matches(SHORTS_CARDS)}))elements.add(element);
+  for(const anchor of document.querySelectorAll('a[href]')) {
+    if(featureEntry(anchor.href)!=='YOUTUBE_SHORTS')continue;
+    const card=anchor.closest(`${SHORTS_CARDS}, ${VIDEO_CARDS}`);
+    elements.add(card&&!hasOtherResultLink(card,base,{allowCardByline:true})?card:anchor);
+  }
+  if(includeViewers&&featureEntry(base)==='YOUTUBE_SHORTS')for(const viewer of document.querySelectorAll('ytd-shorts'))elements.add(viewer);
+  return elements;
+}
 
 // DOM adapter only: no policy selection, session state or access event generation.
 class ShortsControl {
-  constructor(document, {ledger = new ClaimLedger(document)} = {}) {
-    if (!(ledger instanceof ClaimLedger)) throw Error('SHARED_LEDGER_REQUIRED');
+  constructor(document) {
     this.document = document;
-    // The trusted composer must pass the same ledger to all overlapping adapters.
-    // This claim is local effect ownership, never a Core authority or wire ID.
-    const claim = 'shorts:' + globalThis.crypto.randomUUID();
-    this.changes = {
-      hide: element => ledger.hide(claim, element),
-      restore: () => ledger.release(claim).restored,
-      get size() { return ledger.inspect(claim).remaining_targets; },
-    };
+    this.changes = new Changes();
     this.onPlay = event => {
-      if (this.active && featureEntry(document.location.href) === 'YOUTUBE_SHORTS' &&
+      if (this.active && this.canApply?.() !== false && featureEntry(document.location.href) === 'YOUTUBE_SHORTS' &&
           event.target.matches?.('video, audio') && event.target.closest('ytd-shorts')) event.target.pause();
     };
   }
-  apply({allowElement=null}={}) {
+  apply({allowElement=null,canApply=()=>true}={}) {
+    if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed:0,...(allowElement?{deferred:0}:{})};
+    this.canApply=canApply;
     this.active = true;
     this.document.addEventListener('play', this.onPlay, true);
     const direct = featureEntry(this.document.location.href) === 'YOUTUBE_SHORTS';
-    const elements = new Set(this.document.querySelectorAll('ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts]'));
-    // URL parsing covers relative, absolute and protocol-relative links without
-    // accidentally hiding watch links that only mention Shorts in a query.
-    for (const anchor of this.document.querySelectorAll('a[href]')) {
-      if (featureEntry(anchor.href) === 'YOUTUBE_SHORTS') elements.add(anchor);
-    }
+    const elements = shortsTargets(this.document);
     const viewers = direct ? [...this.document.querySelectorAll('ytd-shorts')] : [];
-    viewers.forEach(viewer => elements.add(viewer));
     let changed = 0, deferred = 0, status = elements.size ? 'SUPPORTED' : 'FAILED';
     let failure=elements.size?null:'TARGET_MISSING';
     const reject=code=>{status='FAILED';failure??=code;};
@@ -5556,21 +6372,26 @@ class ShortsControl {
     for (const element of elements) {
       // A ledger-backed adapter can defer a node which appeared after its
       // durable plan. Direct legacy callers retain the existing default.
+      if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
       if(allowElement&&!allowElement(element)){deferred++;reject('UNPLANNED_NODE');continue;}
       try {
-        if (this.changes.hide(element)) changed++; else reject('NODE_HIDE_UNCONFIRMED');
+        if (this.changes.hide(element,canApply)) changed++; else reject('NODE_HIDE_UNCONFIRMED');
+        if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
         if (direct && element.matches('ytd-shorts')) {
           for (const video of element.querySelectorAll('video, audio')) {
+            if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
             video.pause();
             if (!video.paused) reject('MEDIA_PAUSE_UNCONFIRMED');
           }
         }
       } catch { reject('NODE_APPLY_EXCEPTION'); }
     }
+    if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
     if (direct) {
       if (!viewers.length) reject('VIEWER_MISSING');
       if (!this.notice?.isConnected) {
         this.notice = createShortsNotice(this.document);
+        if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
         this.document.documentElement.append(this.notice);
       }
       const view=this.document.defaultView,rect=this.notice.getBoundingClientRect(),style=view.getComputedStyle(this.notice);
@@ -5582,15 +6403,16 @@ class ShortsControl {
       if(style.pointerEvents==='none')reject('NOTICE_NOT_INTERACTIVE');
       if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0||!['width','height','left','top','right','bottom'].every(key=>Number.isFinite(rect[key])))reject('NOTICE_VIEWPORT_UNCONFIRMED');
       else if(rect.width<width||rect.height<height||rect.left>0||rect.top>0||rect.right<width||rect.bottom<height)reject('NOTICE_VIEWPORT_NOT_COVERED');
+      if(canApply()!==true)return {feature:'shorts',status:'FAILED',changed,...(allowElement?{deferred}:{})};
       this.notice.updateRestrictionState(viewers.length > 0 && status !== 'FAILED');
       if(failure)this.lastApplyFailure={code:failure,viewport_width:Number.isFinite(width)?width:null,viewport_height:Number.isFinite(height)?height:null,notice_width:Number.isFinite(rect.width)?rect.width:null,notice_height:Number.isFinite(rect.height)?rect.height:null,notice_left:Number.isFinite(rect.left)?rect.left:null,notice_top:Number.isFinite(rect.top)?rect.top:null,notice_right:Number.isFinite(rect.right)?rect.right:null,notice_bottom:Number.isFinite(rect.bottom)?rect.bottom:null};
     } else { this.notice?.remove(); this.notice = null; }
     if(failure&&!this.lastApplyFailure)this.lastApplyFailure={code:failure};
     return {feature:'shorts',status,changed,...(allowElement?{deferred}:{})};
   }
+  suspend() {this.active=false;this.document.removeEventListener('play',this.onPlay,true);}
   release() {
-    this.active = false;
-    this.document.removeEventListener('play',this.onPlay,true);
+    this.suspend();
     this.notice?.remove(); this.notice = null;
     const changed = this.changes.size > 0;
     const restored = this.changes.restore();
@@ -5604,46 +6426,59 @@ class ShortsControl {
     return restored;
   }
 }
-;return {ShortsControl};})();
-modules["a0/shorts-effect.mjs"]=(()=>{const { ShortsControl }=modules["content/shorts.mjs"];
+;return {shortsTargets,ShortsControl};})();
+modules["a0/shorts-effect.mjs"]=(()=>{const { ShortsControl, shortsTargets }=modules["content/shorts.mjs"];
 const { featureEntry }=modules["content/entry.mjs"];
 const { confirmedEffect }=modules["a0/contract.mjs"];
 class A0ShortsEffect {
- constructor(document,{deadline=3000,preserveOnFailure=false,ledger}={}){this.document=document;this.window=document.defaultView;this.control=new ShortsControl(document,{ledger});this.deadline=deadline;this.preserveOnFailure=preserveOnFailure;this.epoch=0;this.nodeIds=new WeakMap();this.nextId=0;this.plans=new Map();}
+ constructor(document,{deadline=3000,preserveOnFailure=false}={}){this.document=document;this.window=document.defaultView;this.control=new ShortsControl(document);this.deadline=deadline;this.preserveOnFailure=preserveOnFailure;this.epoch=0;this.nodeIds=new WeakMap();this.nextId=0;this.plans=new Map();}
  id(element){if(!this.nodeIds.has(element))this.nodeIds.set(element,++this.nextId);return this.nodeIds.get(element);}
  plan(){
   // Plan only nodes that ShortsControl.apply can mutate on this route.
   // Keep all previous plans: route changes never erase restoration baselines.
-  const elements=new Set(this.document.querySelectorAll('ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts]'));
-  if(featureEntry(this.document.location.href)==='YOUTUBE_SHORTS')for(const viewer of this.document.querySelectorAll('ytd-shorts'))elements.add(viewer);
-  for(const a of this.document.querySelectorAll('a[href]'))if(featureEntry(a.href)==='YOUTUBE_SHORTS')elements.add(a);
+  const elements=shortsTargets(this.document);
+  if(this.segmentedCandidate){const selected=[],additions=new Map();for(const el of elements){const id=this.id(el),entry=this.plans.get(id)??{node_id:id,display:el.style.getPropertyValue('display'),priority:el.style.getPropertyPriority('display'),inert:el.inert};if(selected.length<512&&(!this.acknowledgedPlan?.has(id)||el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important'||el.inert!==true))selected.push(entry);if(!this.plans.has(id))additions.set(id,entry);}if(this.plans.size+additions.size>this.segmentedCandidate.budget.entries)throw Error('STORE_CAPACITY');for(const [id,entry]of additions)this.plans.set(id,entry);if(selected.length===0&&this.acknowledgedSelection?.length){const current=new Set([...elements].map(el=>this.nodeIds.get(el)));return this.acknowledgedSelection.filter(entry=>current.has(entry.node_id));}return selected;}
   for(const el of elements){const id=this.id(el);if(!this.plans.has(id))this.plans.set(id,{node_id:id,display:el.style.getPropertyValue('display'),priority:el.style.getPropertyPriority('display'),inert:el.inert});}
   return [...this.plans.values()];
+ }
+ restorationMatchesCandidate(entries){
+  const same=(a,b)=>a&&b&&a.node_id===b.node_id&&a.display===b.display&&a.priority===b.priority&&a.inert===b.inert,ids=new Set(entries.map(e=>e.node_id));
+  return ids.size===entries.length&&entries.every(e=>same(this.plans.get(e.node_id),e))&&this.control.changes.snapshot().every(e=>ids.has(this.nodeIds.get(e.element)));
  }
  evidence(){
   const e={route_kind:featureEntry(this.document.location.href)==='YOUTUBE_SHORTS'?'SHORTS':'OTHER',viewer_count:0,hidden_viewer_count:0,inert_viewer_count:0,media_count:0,paused_media_count:0,error_count:this.errors??0,observer_ready:!!this.observer&&this.running===true,scan_completed_without_error:!this.scanning&&!this.queuedScans};
   try{for(const v of this.document.querySelectorAll('ytd-shorts')){e.viewer_count++;if(this.window.getComputedStyle(v).display==='none')e.hidden_viewer_count++;if(v.inert===true)e.inert_viewer_count++;for(const m of v.querySelectorAll('video, audio')){e.media_count++;if(m.paused===true)e.paused_media_count++;}}}catch{e.error_count++;e.scan_completed_without_error=false;}
   return e;
  }
+ holdScans(){
+  const epoch=this.epoch;this.scanHolds=(this.scanHolds??0)+1;let released=false;return ()=>{if(released)return;released=true;this.scanHolds--;if(this.scanHolds===0&&this.deferredRefresh){this.deferredRefresh=false;if(this.running&&this.epoch===epoch)this.refresh();}};
+ }
  async start(saveLedger){
-  const epoch=++this.epoch;this.running=true;this.errors=0;this.queuedScans=0;this.startedURL=this.document.location.href;let initializing=true,startupTimedOut=false;const end=Date.now()+this.deadline;
+  const epoch=++this.epoch;if(this.segmentedCandidate){this.acknowledgedPlan=new Set();this.acknowledgedSelection=[];}this.running=true;this.errors=0;this.firstScanFailure=null;this.queuedScans=0;this.startedURL=this.document.location.href;let initializing=true,startupTimedOut=false;const end=Date.now()+this.deadline;
   this.observer=new this.window.MutationObserver(()=>{if(this.running&&!this.scanning)this.refresh();});
   this.scan=async()=>{
    if(!this.running||epoch!==this.epoch)return;
    this.scanning=true;this.observer.disconnect();
-   let deferred=false;
-   try{if(initializing&&Date.now()>=end){startupTimedOut=true;this.stopEpoch();return;}const plan=this.plan();await saveLedger(plan);if(!this.running||epoch!==this.epoch)return;if(initializing&&Date.now()>=end){startupTimedOut=true;this.stopEpoch();return;}const durable=new Set(plan.map(x=>x.node_id)),result=this.control.apply({allowElement:element=>durable.has(this.nodeIds.get(element))});deferred=result.deferred>0;const evidence=this.evidence();if(!deferred&&result.status==='FAILED'&&evidence.route_kind==='SHORTS'&&evidence.viewer_count>0&&evidence.media_count>0){this.errors++;try{console.error('FOCURVE_SHORTS_APPLY_REJECTED',JSON.stringify(this.control.lastApplyFailure));}catch{}}}
-   catch(error){console.error('FOCURVE_EFFECT_SCAN_FAILED',/^[A-Z_]{1,64}$/.test(error?.message??'')?error.message:'UNCONFIRMED');this.errors++;this.stopEpoch();if(!this.preserveOnFailure)this.control.release();}
-   finally{this.scanning=false;if(this.running&&epoch===this.epoch){this.observer.observe(this.document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','inert','href','is-shorts']});if(deferred)this.refresh();}}
+   let deferred=false,boundary='PLAN';
+   try{if(initializing&&Date.now()>=end){startupTimedOut=true;this.stopEpoch();return;}const plan=this.plan();boundary='LEDGER_PLAN';await saveLedger(plan);if(!this.running||epoch!==this.epoch)return;if(initializing&&Date.now()>=end){startupTimedOut=true;this.stopEpoch();return;}boundary='APPLY';const durable=new Set(plan.map(x=>x.node_id));if(this.segmentedCandidate){for(const id of durable)this.acknowledgedPlan.add(id);this.acknowledgedSelection=structuredClone(plan);}const admitted=element=>{const id=this.nodeIds.get(element);return durable.has(id)||this.segmentedCandidate&&this.acknowledgedPlan.has(id)&&element.style.getPropertyValue('display')==='none'&&element.style.getPropertyPriority('display')==='important'&&element.inert===true;},result=this.control.apply({canApply:()=>this.running&&epoch===this.epoch,allowElement:element=>this.running&&epoch===this.epoch&&admitted(element)});if(!this.running||epoch!==this.epoch)return;boundary='EVIDENCE';deferred=result.deferred>0||[...shortsTargets(this.document)].some(element=>!admitted(element));const evidence=this.evidence();if(!deferred&&result.status==='FAILED'&&evidence.route_kind==='SHORTS'&&evidence.viewer_count>0&&evidence.media_count>0){this.errors++;try{console.error('FOCURVE_SHORTS_APPLY_REJECTED',JSON.stringify(this.control.lastApplyFailure));}catch{}}}
+   catch(error){
+    // Evidence only: reserve the first bounded projection before any async sink.
+    let code='SCAN_UNCONFIRMED';try{const message=error?.message;if(new Set(['INVALID_SCHEMA','UNAUTHORIZED_SENDER','SCOPE_MISMATCH','OWNER_MISMATCH','GENERATION_CHANGED','REVALIDATION_REQUIRED','STORE_UNCONFIRMED','STORE_CAPACITY','STORE_CAS_CONFLICT','STORE_UNKNOWN_OPERATION','STORE_WRITE_CONFLICT','INACTIVE_SCOPE','INVALID_TRANSITION','INVALID_CURRENT_RESPONSE','INVALID_EFFECT_EVIDENCE','CLEANUP_REQUIRED']).has(message))code=message;}catch{}
+    let at=null;try{const now=Date.now();if(Number.isSafeInteger(now)&&now>=0)at=now;}catch{}
+    const first=!this.firstScanFailure;if(first)this.firstScanFailure=Object.freeze({stage:boundary,code,at_epoch_ms:at});
+    this.errors++;this.stopEpoch();if(!this.preserveOnFailure)this.control.release();
+    if(first){try{console.error('FOCURVE_EFFECT_SCAN_FAILED',JSON.stringify({...this.firstScanFailure,context_status:'PARTIAL'}));}catch{}try{Promise.resolve(this.onScanFailure?.(this.firstScanFailure)).catch(()=>{});}catch{}}
+   }
+   finally{this.scanning=false;if(this.running&&epoch===this.epoch){this.observer.observe(this.document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','inert','href','is-shorts','aria-label','page-subtype','selected','aria-selected','aria-pressed','class','hidden','role']});if(deferred)this.refresh();}}
   };
-  this.refresh=()=>{this.queuedScans++;this.pending=this.pending.then(()=>{this.queuedScans--;return this.scan();}).catch(()=>{this.errors++;});};this.pending=Promise.resolve();
+  this.refresh=()=>{if(this.scanHolds>0){this.deferredRefresh=true;return;}this.queuedScans++;this.pending=this.pending.then(()=>{this.queuedScans--;return this.scan();}).catch(()=>{this.errors++;});};this.pending=Promise.resolve();
   this.observer.observe(this.document.documentElement,{childList:true,subtree:true});this.refresh();
   for(let pending;;){pending=this.pending;await pending;if(pending===this.pending||!this.running)break;}
   initializing=false;if(startupTimedOut)return {result_state:'TIMED_OUT',evidence:this.evidence()};
   while(this.running&&epoch===this.epoch){const evidence=this.evidence();if(evidence.error_count)return {result_state:'APPLY_FAILED',evidence};if(evidence.route_kind==='OTHER')return {result_state:'NOT_APPLICABLE',evidence};if(confirmedEffect(evidence))return {result_state:'APPLIED',evidence};if(Date.now()>=end)return {result_state:'TIMED_OUT',evidence};await new Promise(resolve=>{this.waitResolve=resolve;this.timer=this.window.setTimeout(resolve,30);});}
   return {result_state:'APPLY_FAILED',evidence:this.evidence()};
  }
- stopEpoch(){this.epoch++;this.running=false;this.observer?.disconnect();this.window.clearTimeout(this.timer);this.waitResolve?.();this.waitResolve=null;}
+ stopEpoch(){this.epoch++;this.running=false;this.control.suspend();this.observer?.disconnect();this.window.clearTimeout(this.timer);this.waitResolve?.();this.waitResolve=null;}
  async release(){
   this.stopEpoch();await this.pending;let restored=false,error_count=0;
   try{restored=this.control.release();}catch{error_count++;}
@@ -5653,34 +6488,261 @@ class A0ShortsEffect {
  }
 }
 ;return {A0ShortsEffect};})();
-modules["a1/content.mjs"]=(()=>{const {VERSION,valid,same,digest,effectConfirmed,releaseConfirmed,workerSender,fail}=modules["a1/contract.mjs"];
+modules["a1/identity-observer.mjs"]=(()=>{// Offline candidate only. No product install, DOM writes, transport or policy authority.
+const {shortsTargets}=modules["content/shorts.mjs"];
+function observeIdentity(document){
+ const w=document.defaultView,token=crypto.randomUUID(),ids=new WeakMap(),baseline=new Map(),events=[];let seq=0,closed=false,incomplete=null;const maxNodes=2048,maxSamples=128;let firstSignal=null,subscriber=null,subscriptionUsed=false;
+ function deliver(){const callback=subscriber;if(!callback||!firstSignal||closed)return;subscriber=null;try{const result=callback(firstSignal);Promise.resolve(result).catch(()=>{});}catch{}}
+ function subscribeFirstExposure(target,callback){if(closed||target!==document||typeof callback!=='function'||subscriptionUsed)throw Error('SIGNAL_SUBSCRIPTION_INVALID');subscriptionUsed=true;subscriber=callback;deliver();return ()=>{subscriber=null;};}
+ const id=e=>{if(!ids.has(e))ids.set(e,++seq);return ids.get(e);};
+ const state=e=>({id:id(e),connected:e.isConnected,display:e.style.getPropertyValue('display'),priority:e.style.getPropertyPriority('display'),inert:e.inert===true,computedDisplay:w.getComputedStyle(e).display,computedVisibility:w.getComputedStyle(e).visibility});
+ const restricted=s=>s.computedDisplay==='none'&&s.inert;
+ const visible=s=>s.connected&&s.computedDisplay!=='none'&&!['hidden','collapse'].includes(s.computedVisibility);
+ const targets=[...shortsTargets(document)];if(!targets.length||targets.length>maxNodes)incomplete='BASELINE_UNAVAILABLE';
+ if(!incomplete)for(const e of targets){const s=state(e);baseline.set(e,s);if(!restricted(s))incomplete='BASELINE_NOT_FULLY_RESTRICTED';}
+ function sample(kind){if(closed)return;if(events.length>=maxSamples){incomplete='SAMPLE_LIMIT';stop();return;}const current=[...shortsTargets(document)];if(current.length+baseline.size>maxNodes){incomplete='NODE_LIMIT';stop();return;}
+  const currentSet=new Set(current),old=[...baseline].map(([e,b])=>({...state(e),baseline:b,currentTarget:currentSet.has(e)}));const unseen=current.filter(e=>!baseline.has(e)).map(state);
+  const lost=old.filter(s=>visible(s)),fresh=unseen.filter(s=>visible(s));events.push({n:events.length,kind,wall:Date.now(),mono:w.performance.now(),old,unseen,classification:incomplete?'UNOBSERVABLE':lost.length&&fresh.length?'MIXED':lost.length?'BASELINE_OBJECT_VISIBLE':fresh.length?'NONBASELINE_OBJECT_VISIBLE':'NO_OBSERVED_EXPOSURE'});
+  const observed=events.at(-1);if(!firstSignal&&['BASELINE_OBJECT_VISIBLE','NONBASELINE_OBJECT_VISIBLE','MIXED'].includes(observed.classification)){firstSignal=Object.freeze({document,kind:'FIRST_EXPOSURE',at:observed.wall,classification:observed.classification,observationToken:token,sampleIndex:observed.n,authorityGranted:false,meaning:'COMPUTED_DOM_CANDIDATE_ONLY_NOT_PAINT_OWNERSHIP_OR_PRODUCT_FAILURE'});deliver();}
+ }
+ const observer=new w.MutationObserver(()=>sample('MUTATION'));const event=e=>sample('EVENT_'+e.type);const names=['popstate','hashchange','pagehide','yt-navigate-start','yt-navigate-finish'];const installed=[];let navigation=null,navInstalled=false,observerDetached=false;
+ const detach=()=>{if(!observerDetached)try{observer.disconnect();observerDetached=true;}catch{}for(let i=installed.length-1;i>=0;i--)try{w.removeEventListener(installed[i],event,true);installed.splice(i,1);}catch{}if(navInstalled)try{navigation.removeEventListener('currententrychange',event);navInstalled=false;}catch{}return !observerDetached||installed.length>0||navInstalled;};
+ const setupFailure=error=>{closed=true;const cleanupPending=detach();if(cleanupPending){const failure=new Error('OBSERVATION_SETUP_CLEANUP_PENDING',{cause:error});failure.retryCleanup=stop;throw failure;}throw error;};
+ try{observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['style','inert','hidden','class','href','selected','aria-selected','aria-pressed']});for(const n of names){w.addEventListener(n,event,true);installed.push(n);}navigation=w.navigation;if(navigation){navigation.addEventListener('currententrychange',event);navInstalled=true;}}catch(error){setupFailure(error);}
+ function stop(){closed=true;subscriber=null;const cleanupPending=detach();return {token,incomplete,cleanupPending,baselineCount:baseline.size,events,limits:'Object identity is local to this document/observer. Not ownership, original pre-effect attributes, actual paint, trusted receiver epoch or RELEASE causality. Document destruction/missed callback can be unobservable. No automatic cross-process binding.'};}
+ try{sample('BASELINE');}catch(error){setupFailure(error);}return Object.freeze({sample:()=>sample('READ'),stop,subscribeFirstExposure});
+}
+;return {observeIdentity};})();
+modules["a1/identity-connection.mjs"]=(()=>{// Inactive lifecycle connection only. No browser discovery, transport, DOM or policy writes.
+// The exact reviewed observer and an official same-document first-exposure source
+// must be supplied. A missing source is a refusal, never an inferred success.
+function connectIdentity({document, observeIdentity, confirmBaseline, subscribeFirstExposure, saveOnce}) {
+  if (!document || typeof observeIdentity !== 'function' || typeof confirmBaseline !== 'function' ||
+      typeof subscribeFirstExposure !== 'function' || typeof saveOnce !== 'function') throw Error('CONNECTION_INPUT_MISSING');
+  const baseline = confirmBaseline(document);
+  if (baseline?.document !== document || baseline?.restricted !== true || typeof baseline?.evidenceId !== 'string' || !baseline.evidenceId) throw Error('BASELINE_CONFIRMATION_REQUIRED');
+  let observer, unsubscribe, sourceRetryCleanup, stopResult, pending = false, setupFailed = false, finishPromise;
+  let resolveDone; const done = new Promise(resolve => {resolveDone = resolve;});
+  const isAsync = value => {
+    if (typeof value?.then !== 'function') return false;
+    // Only synchronous detach is supported. Never discard an unresolved cleanup
+    // handle or allow an unsupported rejected Promise to escape as unhandled.
+    Promise.resolve(value).catch(() => {}); return true;
+  };
+  function detachSignal() {
+    if (unsubscribe) { try { if(isAsync(unsubscribe())) pending=true; else unsubscribe=null; } catch { pending = true; } }
+    if (sourceRetryCleanup) {try {const state=sourceRetryCleanup(); if(!isAsync(state)&&state?.cleanupPending===false) sourceRetryCleanup=null; else pending=true;} catch {pending=true;}}
+  }
+  function cleanup() {
+    pending = false; detachSignal();
+    if (observer) {try {stopResult = observer.stop(); pending ||= stopResult.cleanupPending === true;} catch {pending = true;}}
+    return {cleanupPending: pending, observer: stopResult ?? null};
+  }
+  function finish(signal) {
+    if (finishPromise) return finishPromise;
+    // Scheduling a microtask also handles a source that signals during registration.
+    finishPromise = Promise.resolve().then(async () => {
+      if (setupFailed) {const result = {storage:'NOT_ATTEMPTED',status:'SETUP_FAILED'}; resolveDone(result); return result;}
+      const matching = signal?.document === document && signal?.kind === 'FIRST_EXPOSURE';
+      const cleaned = cleanup();
+      // Materialize one immutable JSON result before asynchronous storage.
+      const receipt = JSON.parse(JSON.stringify({contract:'FOCURVE_IDENTITY_STOP_RESULT_1',
+        status: !cleaned.observer ? 'OBSERVER_STOP_UNCONFIRMED' : matching ? 'STOPPED_AT_SUPPLIED_FIRST_EXPOSURE' : 'STOP_SIGNAL_UNCONFIRMED',
+        baselineEvidenceId: baseline.evidenceId, signalAt: Number.isFinite(signal?.at) ? signal.at : null,
+        cleanupPending: cleaned.cleanupPending, result: cleaned.observer}));
+      let storage = 'SAVED';
+      try {await saveOnce(receipt);} catch {storage = 'SAVE_FAILED';}
+      const result = {storage, receipt}; resolveDone(result); return result;
+    }).catch(() => {const result = {storage:'NOT_ATTEMPTED',status:'RESULT_MATERIALIZATION_FAILED',cleanupPending:true}; resolveDone(result); return result;});
+    return finishPromise;
+  }
+  try {
+    observer = observeIdentity(document);
+    unsubscribe = subscribeFirstExposure(document, finish);
+    if (typeof unsubscribe !== 'function') throw Error('STOP_SOURCE_CLEANUP_REQUIRED');
+  } catch (error) {
+    setupFailed = true;
+    if (!observer && typeof error?.retryCleanup === 'function') observer = {stop:error.retryCleanup};
+    else if (observer && typeof error?.retryCleanup === 'function') sourceRetryCleanup = error.retryCleanup;
+    // Do not leave a scheduled finish writing a success-shaped receipt after setup failure.
+    const state = cleanup();
+    if (state.cleanupPending) {const failure = new Error('CONNECTION_SETUP_CLEANUP_PENDING', {cause:error}); failure.retryCleanup = cleanup; throw failure;}
+    throw error;
+  }
+  return Object.freeze({done, stop:finish, retryCleanup:cleanup});
+}
+;return {connectIdentity};})();
+modules["a1/trial-identity-content.mjs"]=(()=>{// DRAFT_NOT_ADOPTED: isolated test receiver only. No policy/ACK/RELEASE authority.
+const {observeIdentity}=modules["a1/identity-observer.mjs"];
+const {connectIdentity}=modules["a1/identity-connection.mjs"];
+const {digest,same}=modules["a1/contract.mjs"];
+function createContentIdentity(receiver){
+ const document=receiver.document,config=receiver.config;let connection=null,binding=null,receipt=null,setupCleanup=null,used=false,unobservable=null,terminal=false,arming=false,cleanupState=null,cleanupAttempts=0,stopCleanupRequested=false;
+ const matches=q=>q&&q.registration_id===config.registration_id&&q.registration_epoch===config.registration_epoch&&q.channel_credential===config.channel_credential&&same(q.scope,config.scope);
+ const auth=q=>{if(!matches(q)||binding&&q.nonce!==binding.nonce)throw Error('IDENTITY_OBSERVATION_SCOPE_MISMATCH');};
+ const projection=()=>{
+  if(!receipt)return {status:used&&!unobservable?'PENDING':'UNOBSERVABLE',reason:unobservable??(used?'NO_STOP_RESULT':'BASELINE_NOT_ARMED'),nonce:binding?.nonce??null,baselineEvidenceId:binding?.baselineEvidenceId??null,cleanupPending:!!setupCleanup,authorityGranted:false};
+  const r=receipt.result,first=r?.events?.find(e=>['BASELINE_OBJECT_VISIBLE','NONBASELINE_OBJECT_VISIBLE','MIXED'].includes(e.classification));
+  return {status:receipt.status==='STOPPED_AT_SUPPLIED_FIRST_EXPOSURE'&&first?'COMPUTED_DOM_CANDIDATE':'UNOBSERVABLE',authorityGranted:false,
+   nonce:binding.nonce,baselineEvidenceId:binding.baselineEvidenceId,cleanupPending:cleanupState?.cleanupPending??receipt.cleanupPending===true,initialCleanupPending:receipt.cleanupPending===true,cleanupAttempts,
+   observation:r?{token:r.token,incomplete:r.incomplete,baselineCount:r.baselineCount,
+    first:first?{n:first.n,kind:first.kind,wall:first.wall,mono:first.mono,classification:first.classification,oldCount:first.old.length,unseenCount:first.unseen.length,
+      old:first.old.slice(0,8),unseen:first.unseen.slice(0,8),detailsTruncated:first.old.length>8||first.unseen.length>8}:null,
+    limits:r.limits}:null};
+ };
+ async function arm(q){auth(q);if(terminal)return {status:'UNOBSERVABLE',reason:'TERMINATED_BEFORE_ARM',authorityGranted:false};if(used||arming)return {status:'ALREADY_USED',authorityGranted:false};arming=true;
+ try{
+  const response=receiver.identityApplyResponse;
+  if(receiver.inactive||receiver.disposed||receiver.p1Attested!==true||!receiver.registered||!response||response.status!=='OK'||response.data.operation!=='APPLY'||
+    response.data.operation_id!==q.operation_id||receiver.lastApply?.operation_id!==q.operation_id||!['APPLIED','COVERED'].includes(response.data.result_state)||
+    q.baselineKind!=='ROOT_VERIFIED_STORED_APPLY'||typeof q.nonce!=='string'||!q.nonce||q.responseHash!==await digest(response))return {status:'UNOBSERVABLE',reason:'BASELINE_POLICY_PROOF_UNAVAILABLE',authorityGranted:false};
+  if(terminal||receiver.inactive||receiver.disposed||receiver.identityApplyResponse!==response)return {status:'UNOBSERVABLE',reason:'BASELINE_CHANGED',authorityGranted:false};
+  used=true;binding=Object.freeze({nonce:q.nonce,baselineEvidenceId:await digest({scope:config.scope,registration_epoch:config.registration_epoch,operation_id:q.operation_id,responseHash:q.responseHash,nonce:q.nonce})});
+  if(terminal||receiver.inactive||receiver.disposed||receiver.identityApplyResponse!==response||!['APPLIED','COVERED'].includes(receiver.outcome().result_state)){unobservable='BASELINE_CHANGED';return projection();}
+  let handle;
+  try{connection=connectIdentity({document,observeIdentity:d=>(handle=observeIdentity(d)),subscribeFirstExposure:(d,notify)=>handle.subscribeFirstExposure(d,notify),
+    confirmBaseline:d=>({document:d,restricted:true,evidenceId:binding.baselineEvidenceId}),
+    saveOnce:async value=>{receipt=JSON.parse(JSON.stringify(value));}});
+   return {status:'ARMED',nonce:binding.nonce,baselineEvidenceId:binding.baselineEvidenceId,authorityGranted:false};
+  }catch(e){unobservable='OBSERVER_SETUP_FAILED';setupCleanup=typeof e?.retryCleanup==='function'?e.retryCleanup:null;return projection();}
+ }finally{arming=false;}
+ }
+ async function take(q){auth(q);if(q.terminal===true){terminal=true;unobservable??='SCOPE_STOP';if(connection&&!receipt)await connection.stop({document,kind:'SCOPE_STOP'});}return projection();}
+ function retry(){if(cleanupAttempts>=2)return cleanupState??{cleanupPending:!!setupCleanup,authorityGranted:false};cleanupAttempts++;try{const result=setupCleanup?setupCleanup():connection?connection.retryCleanup():{cleanupPending:false};if(result?.cleanupPending===false)setupCleanup=null;cleanupState={cleanupPending:result?.cleanupPending!==false,authorityGranted:false};}catch{cleanupState={cleanupPending:true,authorityGranted:false};}return cleanupState;}
+ function stop(){terminal=true;unobservable??='SCOPE_STOP';if(stopCleanupRequested)return;stopCleanupRequested=true;if(connection&&!receipt)connection.stop({document,kind:'SCOPE_STOP'}).then(retry,()=>{});else retry();}
+ function cleanup(q){auth(q);return retry();}
+ return Object.freeze({arm,take,stop,cleanup});
+}
+;return {createContentIdentity};})();
+modules["a1/shorts-effect-lifecycle.mjs"]=(()=>{const {A0ShortsEffect}=modules["a0/shorts-effect.mjs"];
+const {shortsTargets}=modules["content/shorts.mjs"];
+const {confirmedEffect}=modules["a0/contract.mjs"];
+class ShortsEffectLifecycle extends A0ShortsEffect {
+ constructor(document,options={}){super(document,options);this.pending=Promise.resolve();this.phase='IDLE';this.refresh=this.refresh.bind(this);}
+ // A run owns its observer, queue, holds and callbacks. Outgoing work may
+ // finish persistence, but cannot scan/apply or resume the next run.
+ current(run){return this.run===run&&this.running===true&&run.epoch===this.epoch;}
+ observe(run){if(this.current(run))run.observer.observe(this.document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','inert','href','is-shorts','aria-label','page-subtype','selected','aria-selected','aria-pressed','class','hidden','role']});}
+ sync(run){if(this.run!==run)return;this.scanHolds=run.holds;this.deferredRefresh=run.dirty&&run.holds>0;this.queuedScans=run.dirty&&!run.holds&&!this.scanning?1:0;}
+ holdScans(){
+  const run=this.run;if(!run)return ()=>{};run.holds++;this.sync(run);if(this.current(run)&&!this.scanning)this.phase='HELD';let released=false;
+  return ()=>{if(released)return;released=true;run.holds--;if(!this.current(run))return;this.sync(run);if(!run.holds)this.schedule(run);};
+ }
+ refresh(){const run=this.run;if(!run||!this.current(run))return;run.dirty=true;this.sync(run);this.schedule(run);}
+ requestCheckpoint(){const run=this.run;if(!run||!this.current(run))return;run.checkpoint=true;run.checkpointForce=true;this.schedule(run);}
+ schedule(run){
+  if(!this.current(run)||run.holds||run.pump||!run.dirty&&!run.checkpoint)return;
+  const task=Promise.resolve().then(()=>this.drain(run));run.pump=task;this.pending=task;
+  // drain owns all failures. Its settlement only schedules work for this run.
+  task.then(()=>{if(run.pump===task)run.pump=null;if(this.current(run)){this.sync(run);this.schedule(run);}},()=>{});
+ }
+ async drain(run){
+  try{
+   while(this.current(run)&&!run.holds&&(run.dirty||run.checkpoint)){
+    if(run.dirty){
+     run.dirty=false;this.scanning=true;this.queuedScans=0;this.phase='PLANNING';run.observer.disconnect();let boundary='PLAN';
+     try{
+      if(run.initializing&&Date.now()>=run.deadline){run.timedOut=true;this.stopEpoch();break;}
+      const plan=this.plan();boundary='LEDGER_PLAN';await run.saveLedger(plan);
+      if(!this.current(run))break;
+      if(run.initializing&&Date.now()>=run.deadline){run.timedOut=true;this.stopEpoch();break;}
+      boundary='APPLY';this.phase='APPLYING';const durable=new Set(plan.map(x=>x.node_id));
+      if(this.segmentedCandidate){for(const id of durable)this.acknowledgedPlan.add(id);this.acknowledgedSelection=structuredClone(plan);}
+      const admitted=element=>{const id=this.nodeIds.get(element);return durable.has(id)||this.segmentedCandidate&&this.acknowledgedPlan.has(id)&&element.style.getPropertyValue('display')==='none'&&element.style.getPropertyPriority('display')==='important'&&element.inert===true;};
+      const result=this.control.apply({canApply:()=>this.current(run),allowElement:element=>this.current(run)&&admitted(element)});
+      if(!this.current(run))break;boundary='EVIDENCE';
+      if(result.deferred>0||[...shortsTargets(this.document)].some(element=>!admitted(element)))run.dirty=true;
+      const evidence=this.evidence();if(!run.dirty&&result.status==='FAILED'&&evidence.route_kind==='SHORTS'&&evidence.viewer_count>0&&evidence.media_count>0){this.errors++;try{console.error('FOCURVE_SHORTS_APPLY_REJECTED',JSON.stringify(this.control.lastApplyFailure));}catch{}}
+     }catch(error){this.scanFailed(run,boundary,error);}
+     finally{if(this.run===run){this.scanning=false;this.sync(run);this.observe(run);}}
+     if(!this.current(run))break;run.checkpoint=true;
+    }
+    // A single post-scan checkpoint, never a wrapper around mutable pending.
+    if(!run.dirty&&!run.holds&&run.checkpoint){run.checkpoint=false;const force=run.checkpointForce===true;run.checkpointForce=false;this.phase='VERIFYING';await this.onSettled?.(force);}
+   }
+  }catch(error){this.scanFailed(run,'EVIDENCE',error);}
+  finally{if(this.current(run)){this.phase=run.holds?'HELD':'OBSERVING';this.sync(run);}}
+ }
+ scanFailed(run,boundary,error){
+  if(!this.current(run))return;let code='SCAN_UNCONFIRMED';try{const message=error?.message;if(new Set(['INVALID_SCHEMA','UNAUTHORIZED_SENDER','SCOPE_MISMATCH','OWNER_MISMATCH','GENERATION_CHANGED','REVALIDATION_REQUIRED','STORE_UNCONFIRMED','STORE_CAPACITY','STORE_CAS_CONFLICT','STORE_UNKNOWN_OPERATION','STORE_WRITE_CONFLICT','INACTIVE_SCOPE','INVALID_TRANSITION','INVALID_CURRENT_RESPONSE','INVALID_EFFECT_EVIDENCE','CLEANUP_REQUIRED']).has(message))code=message;}catch{}
+  let at=null;try{const now=Date.now();if(Number.isSafeInteger(now)&&now>=0)at=now;}catch{}
+  const first=!this.firstScanFailure;if(first)this.firstScanFailure=Object.freeze({stage:boundary,code,at_epoch_ms:at});this.errors++;this.stopEpoch();if(!this.preserveOnFailure)this.control.release();
+  if(first){try{console.error('FOCURVE_EFFECT_SCAN_FAILED',JSON.stringify({...this.firstScanFailure,context_status:'PARTIAL'}));}catch{}try{Promise.resolve(this.onScanFailure?.(this.firstScanFailure)).catch(()=>{});}catch{}}
+ }
+ async start(saveLedger){
+  this.stopEpoch();const startEpoch=this.epoch;await this.pending;if(this.epoch!==startEpoch)return {result_state:'APPLY_FAILED',evidence:this.evidence()};const epoch=++this.epoch;
+  if(this.segmentedCandidate){this.acknowledgedPlan??=new Set();this.acknowledgedSelection??=[];}
+  const run={epoch,saveLedger,deadline:Date.now()+this.deadline,initializing:true,timedOut:false,dirty:false,holds:0,pump:null,checkpoint:false,checkpointForce:false,observer:null};
+  this.run=run;this.running=true;this.errors=0;this.firstScanFailure=null;this.scanning=false;this.queuedScans=0;this.scanHolds=0;this.deferredRefresh=false;this.startedURL=this.document.location.href;this.phase='STARTING';this.onSettled=null;
+  run.observer=new this.window.MutationObserver(()=>{if(this.current(run))this.refresh();});this.observer=run.observer;this.observe(run);this.refresh();
+  for(let pending;;){pending=this.pending;await pending;if(pending===this.pending||!this.current(run))break;}
+  run.initializing=false;if(run.timedOut)return {result_state:'TIMED_OUT',evidence:this.evidence()};
+  while(this.current(run)){const evidence=this.evidence();if(evidence.error_count)return {result_state:'APPLY_FAILED',evidence};if(evidence.route_kind==='OTHER')return {result_state:'NOT_APPLICABLE',evidence};if(confirmedEffect(evidence))return {result_state:'APPLIED',evidence};if(Date.now()>=run.deadline)return {result_state:'TIMED_OUT',evidence};await new Promise(resolve=>{this.waitResolve=resolve;this.timer=this.window.setTimeout(resolve,30);});}
+  return {result_state:'APPLY_FAILED',evidence:this.evidence()};
+ }
+ stopEpoch(){
+  this.epoch++;this.running=false;this.phase='SUSPENDED';const run=this.run;if(run){run.dirty=false;run.checkpoint=false;run.observer?.disconnect();}this.queuedScans=0;this.deferredRefresh=false;this.onSettled=null;this.control.suspend();this.observer?.disconnect();this.window.clearTimeout(this.timer);this.waitResolve?.();this.waitResolve=null;
+ }
+ async release(){
+  this.stopEpoch();await this.pending;this.phase='RESTORING';let restored=false,error_count=0;try{restored=this.control.release();}catch{error_count++;}const remaining=this.control.changes.size;if(restored&&remaining===0){this.acknowledgedPlan?.clear();this.acknowledgedSelection=[];this.acknowledgedScope=null;}if(!restored)error_count++;this.phase=restored&&remaining===0?'CLOSED':'SUSPENDED';return {observer_stopped:!this.running,timers_cleared:!this.running,listeners_removed:this.control.active===false,notice_removed:!this.control.notice?.isConnected,owned_changes_restored:restored&&remaining===0,remaining_owned_changes:remaining,error_count};
+ }
+}
+;return {ShortsEffectLifecycle};})();
+modules["a1/content.mjs"]=(()=>{const {REPLAY}=modules["a1/replay-history.mjs"];
+const {createContentIdentity}=modules["a1/trial-identity-content.mjs"];
+const {bootstrapRejectedFields,bootstrapSchemaIdentity}=modules["a1/contract.mjs"];
+const {SEG,segmentBody}=modules["a1/segmented-plan.candidate.mjs"];
+const {VERSION,valid,same,digest,effectConfirmed,releaseConfirmed,workerSender,fail}=modules["a1/contract.mjs"];
 const {error,instant,coverageConfirmed}=modules["a1/domain.mjs"];
 const {respondProbe}=modules["a1/p1.mjs"];
 const {A1Client}=modules["a1/client.mjs"];
-const {A0ShortsEffect}=modules["a0/shorts-effect.mjs"];
+const {ShortsEffectLifecycle}=modules["a1/shorts-effect-lifecycle.mjs"];
 const {featureEntry}=modules["content/entry.mjs"];
+const {shortsTargets}=modules["content/shorts.mjs"];
 class A1Content {
- constructor(config,runtime,document,{client=new A1Client(runtime,config),effect=new A0ShortsEffect(document,{preserveOnFailure:true})}={}){
-  if(!valid(config,'bootstrap'))fail('INVALID_SCHEMA');this.config=structuredClone(config);this.runtime=runtime;this.document=document;this.client=client;this.effect=effect;this.tail=Promise.resolve();this.inactive=false;this.disposed=false;this.registered=false;this.lastApply=null;this.pending=0;this.fingerprints=new Map();
+ constructor(config,runtime,document,{client=new A1Client(runtime,config),effect=new ShortsEffectLifecycle(document,{preserveOnFailure:true}),identityTrial=false}={}){
+  if(!valid(config,'bootstrap'))throw new Error('INVALID_SCHEMA',{cause:{rejected_fields:bootstrapRejectedFields(config),schema_sha256:bootstrapSchemaIdentity()}});this.config=structuredClone(config);this.runtime=runtime;this.document=document;this.client=client;this.effect=effect;this.tail=Promise.resolve();this.inactive=false;this.disposed=false;this.registered=false;this.lastApply=null;this.pending=0;this.fingerprints=new Map();this.fingerprintSequences=new Map();if(identityTrial===true)this.identityObservation=createContentIdentity(this);
  }
  // GENERAL coverage must measure the GENERAL ShortsControl.apply target set.
  // YouTube retains its old ytd-shorts subtree after leaving the viewer. The
  // SHORTS outcome separately verifies viewers/media when the route is Shorts.
- coverage(){try{const elements=[...new Set([...this.document.querySelectorAll('ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts]'),...[...this.document.querySelectorAll('a[href]')].filter(a=>featureEntry(a.href)==='YOUTUBE_SHORTS')])];return {route_kind:'GENERAL',candidate_count:elements.length,hidden_candidate_count:elements.filter(x=>this.document.defaultView.getComputedStyle(x).display==='none').length,inert_candidate_count:elements.filter(x=>x.inert===true).length,observer_ready:this.effect.running===true&&!!this.effect.observer,scan_completed_without_error:!this.effect.scanning&&!this.effect.queuedScans,error_count:this.effect.errors??0};}catch{return {route_kind:'GENERAL',candidate_count:0,hidden_candidate_count:0,inert_candidate_count:0,observer_ready:false,scan_completed_without_error:false,error_count:1};}}
+ coverage(){try{const elements=[...shortsTargets(this.document,{includeViewers:false})];return {route_kind:'GENERAL',candidate_count:elements.length,hidden_candidate_count:elements.filter(x=>this.document.defaultView.getComputedStyle(x).display==='none').length,inert_candidate_count:elements.filter(x=>x.inert===true).length,observer_ready:this.effect.running===true&&!!this.effect.observer,scan_completed_without_error:!this.effect.scanning&&!this.effect.queuedScans,error_count:this.effect.errors??0};}catch{return {route_kind:'GENERAL',candidate_count:0,hidden_candidate_count:0,inert_candidate_count:0,observer_ready:false,scan_completed_without_error:false,error_count:1};}}
  outcome(){const effect=this.effect.evidence();if(effect.route_kind==='SHORTS')return {result_state:effectConfirmed(effect)?'APPLIED':'UNCONFIRMED',effect_evidence:effect,coverage_evidence:null};const coverage=this.coverage();return {result_state:coverageConfirmed(coverage)?coverage.candidate_count?'COVERED':'NOT_APPLICABLE':'UNCONFIRMED',effect_evidence:null,coverage_evidence:coverage};}
- scope(m){const p=m.payload,c=this.config;if(!same(p.scope,c.scope)||m.owner_context!==c.scope.owner_context)fail('SCOPE_MISMATCH');if(p.operation==='APPLY'&&(!same(p.projection,c.projection)||p.cleanup_authorization_id!==c.cleanup_authorization_id||p.rule_id!==c.rule_id))fail('SCOPE_MISMATCH');if(p.operation==='RELEASE'&&(p.applied_binding_id!==c.scope.binding_id||p.cleanup_authorization_id!==c.cleanup_authorization_id))fail('SCOPE_MISMATCH');if(this.inactive&&p.operation!=='RELEASE'&&p.query_mode!=='RECOVERY_DIAGNOSTIC')fail('INACTIVE_SCOPE');}
- async handle(m,s){if(!valid(m,'control_request'))return error(m?.request_id??crypto.randomUUID(),'INVALID_SCHEMA');if(!workerSender(s,this.runtime))return error(m.request_id,'UNAUTHORIZED_SENDER');
+ scope(m){const p=m.payload,c=this.config;if(!same(p.scope,c.scope)||m.owner_context!==c.scope.owner_context)fail('SCOPE_MISMATCH');if(p.operation==='APPLY'&&(!same(p.projection,c.projection)||p.cleanup_authorization_id!==c.cleanup_authorization_id||p.rule_id!==c.rule_id))fail('SCOPE_MISMATCH');if(p.operation==='RELEASE'&&(p.applied_binding_id!==c.scope.binding_id||p.cleanup_authorization_id!==c.cleanup_authorization_id))fail('SCOPE_MISMATCH');if(this.inactive&&!(p.operation==='APPLY'&&p.retained_effect_ref&&this.config.retained_effect_contract==='NR_RETAINED_EFFECT_1'&&this.retainedHold===true)&&p.operation!=='RELEASE'&&p.query_mode!=='RECOVERY_DIAGNOSTIC')fail('INACTIVE_SCOPE');}
+ async handle(m,s){if(m?.type==='D06_A1_RETAIN_HOLD'){if(this.config.retained_effect_contract!=='NR_RETAINED_EFFECT_1'||!workerSender(s,this.runtime)||!same(m.payload?.scope,this.config.scope)||!this.registered)return {status:'REJECTED'};this.retainedHold=true;this.inactive=true;this.cancelQueryGate();this.document.defaultView.clearInterval(this.heartbeat);this.heartbeat=null;this.effect.stopEpoch();await this.tail;await this.effect.pending;return {status:'RETAINED',scope:structuredClone(this.config.scope)};}if(m?.type==='D06_A1_QUERY_ABORTED'){const n=this.negativeQueryAck;if(workerSender(s,this.runtime)&&n&&m.request_id===n.request&&m.payload?.operation_id===n.operation&&same(m.payload.scope,this.config.scope)&&this.effect.epoch===n.epoch){this.negativeQueryAck=null;this.effect.stopEpoch();return {status:'ABORTED'};}const g=this.queryScanGate;if(workerSender(s,this.runtime)&&g&&m.request_id===g.request&&m.payload?.operation_id===g.operation&&same(m.payload.scope,this.config.scope)){this.cancelQueryGate();return {status:'ABORTED'};}return {status:'REJECTED'};}if(m?.type==='D06_A1_QUERY_VERIFIED')return this.acknowledgeQuery(m,s);if(!valid(m,'control_request'))return error(m?.request_id??crypto.randomUUID(),'INVALID_SCHEMA');if(!workerSender(s,this.runtime))return error(m.request_id,'UNAUTHORIZED_SENDER');
   const cleanup=m.payload.operation==='RELEASE';if(this.pending>=(cleanup?40:32))return error(m.request_id,'STORE_CAPACITY');this.pending++;
   const work=this.tail.then(()=>this.perform(m));this.tail=work.catch(()=>{});try{return await work;}catch(e){return error(m.request_id,e.message);}finally{this.pending--;}
  }
- async perform(m){this.scope(m);const p=m.payload,original=structuredClone(m);delete original.request_id;const fp=await digest(original),old=this.fingerprints.get(p.operation_id);if(old&&old!==fp)return error(m.request_id,'OPERATION_CONFLICT');if(!old&&this.fingerprints.size>=288)return error(m.request_id,'STORE_CAPACITY');this.fingerprints.set(p.operation_id,fp);
+ async acknowledgeQuery(m,s){
+  const g=this.queryScanGate,p=m?.payload;
+  if(!workerSender(s,this.runtime)||!g||!p||Object.keys(m).sort().join(',')!=='payload,request_id,type'||Object.keys(p).sort().join(',')!=='dp,operation_id,response_sha256,scope'||m.request_id!==g.request||p.operation_id!==g.operation||!same(p.scope,this.config.scope)||this.inactive||this.disposed||this.effect.epoch!==g.epoch)return {status:'REJECTED'};
+  if(g.unbegunDom===true&&(!g.domAtBegin||!same(g.domAtBegin,this.client.domCapability)||p.dp?.transition_id!==g.domAtBegin.transition_id||p.dp?.deadline_at!==g.domAtBegin.deadline_at))return {status:'REJECTED'};const pending=g.unbegunDom===true||g.response?.data?.result_state==='SCAN_PENDING';if(pending?(!p.dp||Object.keys(p.dp).sort().join(',')!=='deadline_at,generation,transition_id'||!Number.isSafeInteger(p.dp.deadline_at)||!Number.isSafeInteger(p.dp.generation)||p.dp.generation<1||typeof p.dp.transition_id!=='string'||Date.now()>=p.dp.deadline_at):p.dp!==null)return {status:'REJECTED'};const hash=await digest(g.response);if(this.queryScanGate!==g||this.inactive||this.disposed||this.effect.epoch!==g.epoch||hash!==p.response_sha256||pending&&Date.now()>=p.dp.deadline_at)return {status:'REJECTED'};
+  clearTimeout(g.timer);this.queryScanGate=null;this.queryResumePlan=g.unbegunDom===true||g.response.data?.result_state==='SCAN_PENDING';if(g.unbegunDom===true){this.negativeQueryAck={request:g.request,operation:g.operation,epoch:g.epoch};this.effect.refresh();}g.release();return {status:'VERIFIED',request_id:g.request,operation_id:g.operation,response_sha256:hash,dp:structuredClone(p.dp)};
+ }
+ cancelQueryGate(){const g=this.queryScanGate;this.queryScanGate=null;if(g){clearTimeout(g.timer);this.effect.stopEpoch();g.release();}}
+ async perform(m){
+  this.negativeQueryAck=null;
+  if(m.payload.operation==='RELEASE'){this.identityObservation?.stop();this.cancelQueryGate();}
+  if(m.payload.operation!=='QUERY'||typeof this.effect.holdScans!=='function')return this.performControl(m);
+  if(this.queryScanGate)fail('STORE_UNCONFIRMED');
+  const g={request:m.request_id,operation:m.payload.operation_id,epoch:this.effect.epoch,started:Date.now(),release:this.effect.holdScans(),response:null};this.queryScanGate=g;
+  try{for(let pending;this.effect.running&&(pending=this.effect.pending);){await pending;if(pending===this.effect.pending)break;}const r=await this.performControl(m);if(this.queryScanGate!==g||this.effect.epoch!==g.epoch)fail('INACTIVE_SCOPE');g.response=structuredClone(r);return r;}catch(e){if(g.beginFailure===e&&e.message==='REVALIDATION_REQUIRED'&&this.queryScanGate===g&&this.effect.epoch===g.epoch&&!this.inactive&&!this.disposed){g.unbegunDom=true;g.domAtBegin=structuredClone(this.client.domCapability);g.response=error(m.request_id,'REVALIDATION_REQUIRED');const deadline=Math.min(g.started+5000,g.domAtBegin?.deadline_at??g.started);g.timer=setTimeout(()=>{if(this.queryScanGate===g)this.cancelQueryGate();},Math.max(0,deadline-Date.now()));return structuredClone(g.response);}this.cancelQueryGate();throw e;}
+ }
+ async performControl(m){this.scope(m);const p=m.payload;if(p.operation==='RELEASE')this.client.cleanupOperations.add(p.operation_id);if(this.config.replay_contract===REPLAY){const floor=this.client.replayWindow?.operation_floor??0;for(const [id,seq]of this.fingerprintSequences)if(seq<=floor){this.fingerprintSequences.delete(id);this.fingerprints.delete(id);}}const original=structuredClone(m);delete original.request_id;const fp=await digest(original),old=this.fingerprints.get(p.operation_id);if(old&&old!==fp)return error(m.request_id,'OPERATION_CONFLICT');if(!old&&this.fingerprints.size>=288)return error(m.request_id,'STORE_CAPACITY');this.fingerprints.set(p.operation_id,fp);if(this.config.replay_contract===REPLAY&&p.operation_sequence!==undefined)this.fingerprintSequences.set(p.operation_id,p.operation_sequence);
   if(old){let stored;try{stored=await this.client.read('OPERATION',p.operation_id);}catch(e){if(e.message!=='STORE_UNCONFIRMED')throw e;}
    if(stored?.phase==='RESULT_EVICTED')return error(m.request_id,'OPERATION_RESULT_EVICTED');if(stored?.first_response)return {...structuredClone(stored.first_response),request_id:m.request_id};if(['IN_FLIGHT','IN_DOUBT'].includes(stored?.phase))return error(m.request_id,'STORE_UNCONFIRMED');
    // No result does not authorize effects. BEGIN below must atomically prove
    // the original operation is still ISSUED; IN_FLIGHT/IN_DOUBT cannot restart.
   }
-  const summary=await this.client.read();
-  try{await this.client.commit({kind:'BEGIN_OPERATION',operation_id:p.operation_id});}catch(e){if(e.message!=='OPERATION_CONFLICT')throw e;const stored=await this.client.read('OPERATION',p.operation_id);if(stored.phase==='RESULT_EVICTED')return error(m.request_id,'OPERATION_RESULT_EVICTED');if(stored.first_response)return {...structuredClone(stored.first_response),request_id:m.request_id};return error(m.request_id,'STORE_UNCONFIRMED');}
+  const retainedHref=this.document.location.href,retainedEpoch=this.effect.epoch;
+  // Only the current serialized, sender/schema/scope-checked retained APPLY
+  // owns this pre-BEGIN SUMMARY wait. This is not a grant or a stored result.
+  const retainedRead=p.operation==='APPLY'&&p.retained_effect_ref&&this.config.retained_effect_contract==='NR_RETAINED_EFFECT_1'&&this.retainedHold===true?Object.freeze({command:m,request:m.request_id,operation:p.operation_id,ref:p.retained_effect_ref,config:this.config,scope:structuredClone(this.config.scope),registration:this.config.registration_id,registrationEpoch:this.config.registration_epoch,credential:this.config.channel_credential,epoch:retainedEpoch,href:retainedHref}):null;
+  let summary;if(retainedRead)this.retainedSummaryRead=retainedRead;
+  try{summary=await this.client.read();}finally{if(this.retainedSummaryRead===retainedRead)this.retainedSummaryRead=null;}
+  const retained=p.operation==='APPLY'&&p.retained_effect_ref&&this.config.retained_effect_contract==='NR_RETAINED_EFFECT_1'&&this.retainedHold===true;if(p.retained_effect_ref&&(!retained||summary.retained_effect_ref!==p.retained_effect_ref||summary.lifecycle!=='ACTIVE'||summary.readiness!=='READY'))fail('UNAUTHORIZED_SENDER');if(retained){if(this.disposed||this.effect.epoch!==retainedEpoch||this.document.location.href!==retainedHref)fail('REVALIDATION_REQUIRED');this.rebindRetainedRoute?.(retainedHref);this.inactive=false;}
+  if(this.config.ledger_discovery){const h=summary.segmented_ledger;if(!h||!valid(h,'segmented_header')||this.config.ledger_discovery.capacity_ref!==await digest({contract:'R18_LEDGER_DISCOVERY_1',binding_id:this.config.scope.binding_id,registration_epoch:this.config.registration_epoch,budget:h.budget}))fail('SCOPE_MISMATCH');if(this.segmentedBudget&&!same(this.segmentedBudget,h.budget))fail('GENERATION_CHANGED');this.segmentedBudget=structuredClone(h.budget);this.effect.segmentedCandidate={budget:{entries:h.budget.entries}};}
+  try{await this.client.commit({kind:'BEGIN_OPERATION',operation_id:p.operation_id});}catch(e){if(e.message!=='OPERATION_CONFLICT'){if(p.operation==='QUERY'&&e.message==='REVALIDATION_REQUIRED'&&this.queryScanGate?.operation===p.operation_id&&this.queryScanGate.request===m.request_id)this.queryScanGate.beginFailure=e;throw e;}const stored=await this.client.read('OPERATION',p.operation_id);if(stored.phase==='RESULT_EVICTED')return error(m.request_id,'OPERATION_RESULT_EVICTED');if(stored.first_response)return {...structuredClone(stored.first_response),request_id:m.request_id};return error(m.request_id,'STORE_UNCONFIRMED');}
   const data={protocol_version:VERSION,family:'CONTROL',operation_id:p.operation_id,operation:p.operation,scope:structuredClone(this.config.scope),result_state:'ADAPTER_READY',effect_evidence:null,coverage_evidence:null,release_evidence:null,observed_at:instant()};
   let response;
   try{
@@ -5689,59 +6751,107 @@ class A1Content {
     // ledger/DOM work is still in flight. No effect is authorized here; the
     // original BEGIN, native guards and Root dispatch deadline remain.
     for(let pending;this.effect.running&&(pending=this.effect.pending);){await pending;if(pending===this.effect.pending)break;}
-    if(this.effect.running)Object.assign(data,this.outcome());else if(this.registered)data.result_state='UNCONFIRMED';
+    if(this.effect.running&&this.effect.deferredRefresh)data.result_state='SCAN_PENDING';else if(this.effect.running)Object.assign(data,this.outcome());else if(this.registered)data.result_state='UNCONFIRMED';
    }else if(p.operation==='APPLY'){
-    if(this.registered||this.inactive)fail('CLEANUP_REQUIRED');this.registered=true;this.lastApply=p;
+    if(this.registered&&!retained||this.inactive)fail('CLEANUP_REQUIRED');this.registered=true;this.lastApply=p;
+    // Pin this APPLY context now; a later QUERY/END cannot relabel its scan failure.
+    const scanRefs=Object.freeze({owner:p.scope.owner_context,executor:p.scope.executor_id,session:p.scope.session_id,snapshot:p.scope.snapshot_ref.policy_snapshot_id,binding:p.scope.binding_id,document:p.scope.document_id,operation:p.operation_id,request:m.request_id});
+    this.effect.onScanFailure=failure=>{
+     // Diagnostic delivery cannot delay the existing negative state notification.
+     void this.reportScanFailure(failure,scanRefs);
+     if(failure.code==='STORE_CAPACITY'&&this.lastApply===p&&!this.disposed)return this.invalidate('EFFECT_FAILURE');
+    };
+    if(this.config.ledger_discovery&&!same(this.effect.acknowledgedScope,this.config.scope)){this.effect.acknowledgedScope=structuredClone(this.config.scope);this.effect.acknowledgedPlan=new Set();this.effect.acknowledgedSelection=[];}
     let confirmedLedger=null;const result=await this.effect.start(async ledger=>{
-     if(confirmedLedger!==null&&same(ledger,confirmedLedger))return;const view=await this.client.commit({kind:'LEDGER_PLAN',operation_id:p.operation_id,entries:ledger});if(view.dom_cap&&(view.dom_cap.plan_hash!==await digest(ledger)||Date.now()>=view.dom_cap.deadline_at))fail('UNAUTHORIZED_SENDER');confirmedLedger=structuredClone(ledger);
+     if(!this.queryResumePlan&&confirmedLedger!==null&&same(ledger,confirmedLedger))return;let extra={},expectedStoredSelection=null;if(this.config.ledger_discovery){await this.client.read();const h=this.client.segmentedLedger;if(!h||h.contract!==SEG||!same(h.budget,this.segmentedBudget))fail('SCOPE_MISMATCH');const selection=await digest(ledger),known=same(this.effect.acknowledgedScope,this.config.scope)&&ledger.every(e=>this.effect.acknowledgedPlan?.has(e.node_id)&&same(this.effect.plans?.get(e.node_id),e)),reuse=h.seq>0&&(h.selection_hash===selection||known);expectedStoredSelection=reuse?h.selection_hash:selection;extra={segmented_contract:SEG,previous_head:h.head,selection_hash:selection,next_head:reuse?h.head:await digest(segmentBody(this.config.scope,p.operation_id,h.seq,h.head,ledger))};}
+     const view=await this.client.commit({kind:'LEDGER_PLAN',operation_id:p.operation_id,entries:ledger,...extra});if(this.config.ledger_discovery&&(!view.segmented_ledger||view.segmented_ledger.head!==extra.next_head||view.segmented_ledger.selection_hash!==expectedStoredSelection))fail('INVALID_CURRENT_RESPONSE');const expectedHash=this.config.ledger_discovery?await digest({current:ledger,head:extra.next_head}):await digest(ledger);if(view.dom_cap&&(view.dom_cap.plan_hash!==expectedHash||Date.now()>=view.dom_cap.deadline_at))fail('UNAUTHORIZED_SENDER');
+     if(this.config.ledger_discovery){const fresh=await this.client.read();if(!fresh.segmented_ledger||fresh.segmented_ledger.head!==extra.next_head||fresh.segmented_ledger.selection_hash!==expectedStoredSelection||fresh.lifecycle!=='ACTIVE'&&!fresh.dom_cap)fail('INACTIVE_SCOPE');if(view.dom_cap&&(!same(fresh.dom_cap,view.dom_cap)||Date.now()>=view.dom_cap.deadline_at))fail('GENERATION_CHANGED');}
+     confirmedLedger=structuredClone(ledger);this.queryResumePlan=false;
      // Query evidence is fresh; the observer never produces Feature access Events.
     });Object.assign(data,this.outcome());if(result.result_state==='TIMED_OUT')data.result_state='TIMED_OUT';if(result.result_state==='APPLY_FAILED')data.result_state='FAILED';
    }else{
+    if(this.config.ledger_discovery){const debt=await this.client.read('LEDGER');if(!valid(debt,'segmented_ledger_view')||!same(debt.header,summary.segmented_ledger))fail('INVALID_CURRENT_RESPONSE');const entries=debt.segments.flatMap(s=>s.entries);if(entries.length!==debt.header.entries||!this.effect.restorationMatchesCandidate(entries))fail('CLEANUP_REQUIRED');}
     this.inactive=true;this.document.defaultView.clearInterval(this.heartbeat);this.heartbeat=null;const e=await this.effect.release();data.release_evidence=e;data.result_state=releaseConfirmed(e)?'RELEASED':'RELEASE_FAILED';
    }
    data.observed_at=instant();response={request_id:m.request_id,status:'OK',data,error:null};if(!valid(response,'control_ok'))fail('INVALID_CURRENT_RESPONSE');
   }catch(e){this.inactive=true;this.document.defaultView.clearInterval(this.heartbeat);this.heartbeat=null;this.effect.stopEpoch();/* Failed QUERY/APPLY or result persistence does not authorize RELEASE. Preserve owned changes and report failure to Root. */response=error(m.request_id,e.message);}
-  if(p.operation==='APPLY'){const completionView=await this.client.read();if(completionView.lifecycle==='INACTIVE'){this.inactive=true;this.effect.stopEpoch();response=error(m.request_id,'REVALIDATION_REQUIRED');}}
-  try{await this.client.commit({kind:'COMPLETE_OPERATION',operation_id:p.operation_id,response});}catch(e){this.inactive=true;this.document.defaultView.clearInterval(this.heartbeat);this.heartbeat=null;this.effect.stopEpoch();/* Failed QUERY/APPLY or result persistence does not authorize RELEASE. Preserve owned changes and report failure to Root. */throw e;}
-  if(p.operation==='APPLY'&&this.effect.refresh){let confirmedOutcome=response.status==='OK'?{result_state:response.data.result_state,effect_evidence:response.data.effect_evidence,coverage_evidence:response.data.coverage_evidence}:null;let confirmedDomCapability=null;this.checkpoint=async(force=false)=>{if(this.inactive||this.effect.scanning||this.effect.queuedScans)return;if(!this.effect.running){await this.invalidate('STORE_UNCONFIRMED');return;}const o=this.outcome();const cap=this.client.domCapability,needsDomConfirmation=!!cap&&!same(cap,confirmedDomCapability);if(cap&&!needsDomConfirmation)return;// A replacement player can be durably planned before its media arrives.
-     // Keep observing within the original Root grant; never confirm provisional
-     // evidence, renew its deadline, or suppress a real hide/pause/scan failure.
-     const e=o.effect_evidence;
-     if(needsDomConfirmation&&Date.now()<cap.deadline_at&&o.result_state==='UNCONFIRMED'&&valid(e,'effect')&&e.route_kind==='SHORTS'&&e.media_count===0&&e.paused_media_count===0&&e.hidden_viewer_count===e.viewer_count&&e.inert_viewer_count===e.viewer_count&&e.observer_ready&&e.scan_completed_without_error&&e.error_count===0)return;
-     if(!force&&!needsDomConfirmation&&same(o,confirmedOutcome))return;try{await this.client.commit({kind:needsDomConfirmation?'DOM_CONFIRM':'CHECKPOINT',...(needsDomConfirmation?{dom_cap:cap}:{}),operation_id:p.operation_id,round_id:p.round_id,effect_evidence:o.effect_evidence,coverage_evidence:o.coverage_evidence,observed_at:instant()});confirmedOutcome=structuredClone(o);if(needsDomConfirmation)confirmedDomCapability=structuredClone(cap);}catch(error){if(this.p1Attested===true&&error?.message==='INACTIVE_SCOPE'&&error.cause?.source==='ROOT_SUMMARY'){this.inactive=true;this.document.defaultView.clearInterval(this.heartbeat);this.heartbeat=null;this.effect.stopEpoch();return;}console.error('FOCURVE_EFFECT_CHECKPOINT_FAILED',/^[A-Z_]{1,64}$/.test(error?.message??'')?error.message:'UNCONFIRMED');await this.invalidate('STORE_UNCONFIRMED');this.effect.stopEpoch();/* Failure grants no release authority; retain owned changes. */}};const refresh=this.effect.refresh;this.effect.refresh=()=>{refresh();this.effect.pending=this.effect.pending.then(this.checkpoint);};this.heartbeat=this.document.defaultView.setInterval(()=>{this.effect.pending=this.effect.pending.then(()=>this.checkpoint(true));},30000);}
+  if(p.operation==='APPLY'){
+   try{const completionView=await this.client.read();if(completionView.lifecycle==='INACTIVE')fail('REVALIDATION_REQUIRED');}
+   catch(e){
+    this.inactive=true;this.document.defaultView.clearInterval(this.heartbeat);this.heartbeat=null;this.effect.stopEpoch();
+    const readFailure=error(m.request_id,e.message);
+    // Preserve the first effect failure; a later read never grants success or RELEASE.
+    this.completionFailure={primary:response.status==='ERROR'?response.error.code:readFailure.error.code,secondary:response.status==='ERROR'?readFailure.error.code:null};
+    if(response.status==='OK')response=readFailure;
+   }
+  }
+  try{await this.client.commit({kind:'COMPLETE_OPERATION',operation_id:p.operation_id,response});}catch(e){this.inactive=true;this.document.defaultView.clearInterval(this.heartbeat);this.heartbeat=null;this.effect.stopEpoch();/* Result persistence remains unconfirmed; retain the selected first failure separately. */if(response.status==='ERROR'){this.completionFailure={primary:response.error.code,secondary:this.completionFailure?.secondary??null,commit:error(m.request_id,e.message).error.code};}throw e;}
+  if(this.identityObservation&&p.operation==='APPLY'&&response.status==='OK'&&!this.inactive)this.identityApplyResponse=Object.freeze(structuredClone(response));
+  if(p.operation==='APPLY'&&response.status==='OK'&&!this.inactive&&this.effect.refresh){if(retained)this.retainedHold=false;let confirmedOutcome=response.status==='OK'?{result_state:response.data.result_state,effect_evidence:response.data.effect_evidence,coverage_evidence:response.data.coverage_evidence}:null;let confirmedDomCapability=null;this.checkpoint=async(force=false)=>{if(this.queryScanGate)return;if(this.inactive||this.effect.scanning||this.effect.queuedScans)return;if(!this.effect.running){await this.invalidate('STORE_UNCONFIRMED');return;}const o=this.outcome();const cap=this.client.domCapability,needsDomConfirmation=!!cap&&!same(cap,confirmedDomCapability);if(cap&&!needsDomConfirmation)return;if(!force&&!needsDomConfirmation&&same(o,confirmedOutcome))return;try{await this.client.commit({kind:needsDomConfirmation?'DOM_CONFIRM':'CHECKPOINT',...(needsDomConfirmation?{dom_cap:cap}:{}),operation_id:p.operation_id,round_id:p.round_id,effect_evidence:o.effect_evidence,coverage_evidence:o.coverage_evidence,observed_at:instant()});confirmedOutcome=structuredClone(o);if(needsDomConfirmation)confirmedDomCapability=structuredClone(cap);}catch(error){if(this.p1Attested===true&&error?.message==='INACTIVE_SCOPE'&&error.cause?.source==='ROOT_SUMMARY'){this.inactive=true;this.document.defaultView.clearInterval(this.heartbeat);this.heartbeat=null;this.effect.stopEpoch();return;}console.error('FOCURVE_EFFECT_CHECKPOINT_FAILED',/^[A-Z_]{1,64}$/.test(error?.message??'')?error.message:'UNCONFIRMED');await this.invalidate('STORE_UNCONFIRMED');this.effect.stopEpoch();/* Failure grants no release authority; retain owned changes. */}};this.effect.onSettled=force=>this.checkpoint(force===true);this.heartbeat=this.document.defaultView.setInterval(()=>this.effect.requestCheckpoint(),30000);}
   return response;
  }
- async invalidate(reason='PAGEHIDE'){this.inactive=true;this.document.defaultView.clearInterval(this.heartbeat);this.effect.stopEpoch();
+ sameURLRetainedReplace(event,registeredHref){
+  const g=this.retainedSummaryRead,c=this.config,nav=this.document.defaultView.navigation;
+  if(!g||this.disposed||this.retainedHold!==true||c.retained_effect_contract!=='NR_RETAINED_EFFECT_1'||g.config!==c||g.epoch!==this.effect.epoch||g.href!==registeredHref||g.registration!==c.registration_id||g.registrationEpoch!==c.registration_epoch||g.credential!==c.channel_credential||!same(g.scope,c.scope))return false;
+  const m=g.command,p=m.payload;
+  if(m.request_id!==g.request||p.operation!=='APPLY'||p.operation_id!==g.operation||p.retained_effect_ref!==g.ref||m.owner_context!==c.scope.owner_context||!same(p.scope,g.scope))return false;
+  // Select only a trusted Navigation API no-URL state replacement. Different
+  // URL/receiver/epoch, push/traverse/popstate/hash/pagehide still invalidate.
+  return event?.isTrusted===true&&event.type==='currententrychange'&&event.currentTarget===nav&&event.navigationType==='replace'&&event.from?.url===registeredHref&&nav?.currentEntry?.url===registeredHref&&this.document.location.href===registeredHref;
+ }
+ async reportScanFailure(failure,refs){
+  // Reuse the existing Console collection path. No wire/storage/effect mutation.
+  try{const entries=Object.entries(refs).filter(([,v])=>typeof v==='string'&&v.length>0&&v.length<=128);if(entries.length!==8)return;
+   const pairs=await Promise.all(entries.map(async([k,v])=>[k,Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('FOCURVE_SHORTS_REF_1:'+k+':'+v))),x=>x.toString(16).padStart(2,'0')).join('')]));
+   console.error('FOCURVE_EFFECT_SCAN_FAILED',JSON.stringify({...failure,context_status:'BOUND',refs:Object.fromEntries(pairs)}));
+  }catch{} // A diagnostic sink never changes the selected failure or cleanup debt.
+ }
+ async invalidate(reason='PAGEHIDE'){this.identityObservation?.stop();this.cancelQueryGate();this.inactive=true;this.document.defaultView.clearInterval(this.heartbeat);this.effect.stopEpoch();
   // An attested P1 receiver has no ordinary storage authority after native URL
   // transition. Suspend locally, retaining all owned changes and durable data;
   // only Root's original scoped RELEASE/ACK may discharge restoration.
   if(this.p1Attested===true&&['ROUTE_CHANGED','PAGEHIDE'].includes(reason))return;
   try{await this.client.commit({kind:'INVALIDATE',reason});}catch{/* Core native invalidation preserves obligations if this response is lost. */}}
- dispose(){if(this.effect.control.changes.size)fail('CLEANUP_REQUIRED');this.disposed=true;this.document.defaultView.clearInterval(this.heartbeat);this.effect.stopEpoch();this.removeListeners?.();}
+ dispose(){if(this.effect.control.changes.size)fail('CLEANUP_REQUIRED');this.identityObservation?.stop();this.disposed=true;this.document.defaultView.clearInterval(this.heartbeat);this.effect.stopEpoch();this.removeListeners?.();}
 }
-function installA1(config,chrome,document){
+function installA1(config,chrome,document,{identityTrial=false}={}){
  if(globalThis!==globalThis.top||document.location.protocol!=='https:'||!['youtube.com','www.youtube.com'].includes(document.location.hostname))fail('UNSUPPORTED_POLICY');
- if(!valid(config,'bootstrap'))fail('INVALID_SCHEMA');
+ if(!valid(config,'bootstrap'))throw new Error('INVALID_SCHEMA',{cause:{rejected_fields:bootstrapRejectedFields(config),schema_sha256:bootstrapSchemaIdentity()}});
  const old=globalThis.__focurveA1Content;if(old){if(!old.canReplace())fail('CLEANUP_REQUIRED');old.dispose();}
- const instance=new A1Content(config,chrome.runtime,document),listener=(m,s,reply)=>{if(m?.type==='D06_P1_PROBE'){respondProbe(m,s,chrome.runtime,instance.config).then(result=>{if(result?.status==='ATTESTED')instance.p1Attested=true;reply(result);},()=>reply({status:'REJECTED'}));return true;}if(m?.type!=='D06_A1_CONTROL')return;instance.handle(m,s).then(reply);return true;};chrome.runtime.onMessage.addListener(listener);
- const registeredHref=document.location.href;
+ const instance=new A1Content(config,chrome.runtime,document,{identityTrial}),listener=(m,s,reply)=>{if(m?.type==='D06_P1_PROBE'){respondProbe(m,s,chrome.runtime,instance.config).then(result=>{if(result?.status==='ATTESTED')instance.p1Attested=true;reply(result);},()=>reply({status:'REJECTED'}));return true;}if(!['D06_A1_CONTROL','D06_A1_QUERY_VERIFIED','D06_A1_QUERY_ABORTED','D06_A1_RETAIN_HOLD'].includes(m?.type))return;instance.handle(m,s).then(reply);return true;};chrome.runtime.onMessage.addListener(listener);
+ let registeredHref=document.location.href;const routeClock=document.defaultView.performance;
+ let registeredAt=routeClock?.now?.();const registeredOrigin=routeClock?.timeOrigin;instance.rebindRetainedRoute=expected=>{if(document.location.href!==expected)fail('REVALIDATION_REQUIRED');registeredHref=expected;registeredAt=routeClock?.now?.();};
+ const registeredDocument=instance.config.scope.document_id,registeredInstance=instance.config.scope.content_instance_id;
+ const predatesReceiver=e=>{
+  // A browser event created before this attested receiver's registration belongs
+  // to the outgoing local epoch, even if delivery was delayed until after APPLY.
+  // This is negative event selection, never a grant or a same-URL exemption.
+  try{const now=routeClock?.now?.();
+  return e?.isTrusted===true&&['popstate','hashchange','currententrychange'].includes(e.type)&&
+   Number.isFinite(registeredOrigin)&&routeClock.timeOrigin===registeredOrigin&&
+   Number.isFinite(registeredAt)&&registeredAt>0&&Number.isFinite(now)&&now>=registeredAt&&
+   Number.isFinite(e.timeStamp)&&e.timeStamp>=0&&e.timeStamp<registeredAt&&
+   document.location.href===registeredHref&&!instance.inactive&&!instance.disposed&&
+   instance.config.scope.document_id===registeredDocument&&instance.config.scope.content_instance_id===registeredInstance;}catch{return false;}
+ };
  const pagehide=()=>instance.invalidate('PAGEHIDE'),route=e=>{
+  if(predatesReceiver(e))return;
   // YouTube can finish the already registered navigation after bootstrap.
   // This notification grants no authority; actual/native navigation still invalidates.
   if(e?.type==='yt-navigate-finish'&&document.location.href===registeredHref)return;
   // Replacing only history state has no new URL/scope. Keep the existing
   // observer alive; DOM changes still use the ordinary ledger/checkpoint path.
   // Actual URL changes, traverse/push, pagehide, inactive epochs remain fenced.
-  if(e?.type==='currententrychange'&&e.navigationType==='replace'&&e.from?.url===registeredHref&&document.location.href===registeredHref&&!instance.inactive&&instance.effect.running)return;
+  if(e?.type==='currententrychange'&&e.navigationType==='replace'&&e.from?.url===registeredHref&&document.location.href===registeredHref&&(!instance.inactive&&instance.effect.running||instance.sameURLRetainedReplace(e,registeredHref)))return;
   instance.invalidate('ROUTE_CHANGED');
  };document.defaultView.addEventListener('pagehide',pagehide);
  for(const name of ['popstate','hashchange','yt-navigate-finish'])document.defaultView.addEventListener(name,route);
  document.defaultView.navigation?.addEventListener('currententrychange',route);
  instance.removeListeners=()=>{chrome.runtime.onMessage.removeListener(listener);document.defaultView.removeEventListener('pagehide',pagehide);for(const name of ['popstate','hashchange','yt-navigate-finish'])document.defaultView.removeEventListener(name,route);document.defaultView.navigation?.removeEventListener('currententrychange',route);};
  // No receiver, bootstrap, private channel credential, runtime or ledger escapes this closure.
- const facade=Object.freeze({instance:config.scope.content_instance_id,canReplace:()=>instance.inactive&&instance.effect.control.changes.size===0,invalidate:()=>instance.invalidate(),dispose:()=>instance.dispose()});
+ const facade=Object.freeze({...(identityTrial===true?{identityObservation:instance.identityObservation}:{}),instance:config.scope.content_instance_id,canReplace:()=>instance.inactive&&instance.effect.control.changes.size===0,invalidate:()=>instance.invalidate(),dispose:()=>instance.dispose()});
  Object.defineProperty(globalThis,'__focurveA1Content',{value:facade,writable:false,configurable:true});return config.scope.content_instance_id;
 }
 ;return {A1Content,installA1};})();
-const prior=Object.getOwnPropertyDescriptor(globalThis,'__focurveA1Install');if(prior&&!prior.configurable)throw Error('REVALIDATION_REQUIRED');Object.defineProperty(globalThis,'__focurveA1Install',{value:c=>modules['a1/content.mjs'].installA1(c,chrome,document),configurable:true});
+const prior=Object.getOwnPropertyDescriptor(globalThis,'__focurveA1Install');if(prior&&!prior.configurable)throw Error('REVALIDATION_REQUIRED');Object.defineProperty(globalThis,'__focurveA1Install',{value:c=>modules['a1/content.mjs'].installA1(c,chrome,document,{identityTrial:true}),configurable:true});
 })();

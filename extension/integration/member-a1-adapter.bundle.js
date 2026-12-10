@@ -62,7 +62,8 @@ modules["member-a1/contract.mjs"]=(()=>{const schema={
         "snapshot_format": {
           "enum": [
             "1.1",
-            "1.2"
+            "1.2",
+            "1.3"
           ]
         },
         "snapshot_sha256": {
@@ -145,6 +146,7 @@ modules["member-a1/contract.mjs"]=(()=>{const schema={
             "RECORD"
           ]
         },
+        "block_timing": {"enum": ["FOCUS","ALWAYS"]},
         "feature_policies": {
           "type": "array",
           "maxItems": 6,
@@ -363,7 +365,8 @@ modules["member-a1/contract.mjs"]=(()=>{const schema={
         "format_version": {
           "enum": [
             "1.1",
-            "1.2"
+            "1.2",
+            "1.3"
           ]
         },
         "site_match_strategy": {
@@ -1185,6 +1188,9 @@ modules["member-a1/contract.mjs"]=(()=>{const schema={
           "minLength": 1,
           "maxLength": 36,
           "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "segmented_ledger": {
+          "$ref": "#/$defs/segmented_header"
         }
       },
       "required": [
@@ -1409,6 +1415,34 @@ modules["member-a1/contract.mjs"]=(()=>{const schema={
                           "items": {
                             "$ref": "#/$defs/ledger_entry"
                           }
+                        },
+                        "segmented_contract": {
+                          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+                        },
+                        "previous_head": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$",
+                              "minLength": 64,
+                              "maxLength": 64
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "next_head": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "minLength": 64,
+                          "maxLength": 64
+                        },
+                        "selection_hash": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "minLength": 64,
+                          "maxLength": 64
                         }
                       },
                       "required": [
@@ -1774,6 +1808,9 @@ modules["member-a1/contract.mjs"]=(()=>{const schema={
               "type": "null"
             }
           ]
+        },
+        "segmented_ledger": {
+          "$ref": "#/$defs/segmented_header"
         }
       },
       "required": [
@@ -3164,6 +3201,9 @@ modules["member-a1/contract.mjs"]=(()=>{const schema={
         },
         "native_resolution_proof": {
           "$ref": "#/$defs/native_resolution_proof"
+        },
+        "segmented_ledger": {
+          "$ref": "#/$defs/segmented_header"
         }
       },
       "required": [
@@ -3357,6 +3397,43 @@ modules["member-a1/contract.mjs"]=(()=>{const schema={
             {
               "type": "null"
             }
+          ]
+        },
+        "segmented_plan_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+            },
+            "record_key": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1023
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "selection_hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "contract",
+            "record_key",
+            "seq",
+            "head",
+            "selection_hash"
           ]
         }
       },
@@ -3659,6 +3736,9 @@ modules["member-a1/contract.mjs"]=(()=>{const schema={
                 },
                 {
                   "$ref": "#/$defs/receipt_view"
+                },
+                {
+                  "$ref": "#/$defs/segmented_ledger_view"
                 }
               ]
             }
@@ -3854,6 +3934,2005 @@ modules["member-a1/contract.mjs"]=(()=>{const schema={
           }
         }
       }
+    },
+    "ig01_candidate_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "owner_context": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 42,
+          "pattern": "^MEMBER:[1-9][0-9]{0,19}$"
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "snapshot_ref": {
+          "$ref": "#/$defs/snapshot_ref"
+        },
+        "session_revision_at_binding": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "binding_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "scope_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "execution_navigation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "content_instance_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "tab_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "frame_id": {
+          "const": 0
+        },
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "target_host": {
+          "enum": [
+            "instagram.com",
+            "www.instagram.com"
+          ]
+        },
+        "matched_policy_host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "pattern": "^(?![0-9.]+$)(?=.+\\.)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$"
+        }
+      },
+      "required": [
+        "owner_context",
+        "session_id",
+        "executor_id",
+        "snapshot_ref",
+        "session_revision_at_binding",
+        "binding_id",
+        "scope_epoch",
+        "execution_navigation_id",
+        "content_instance_id",
+        "tab_id",
+        "frame_id",
+        "document_id",
+        "target_host",
+        "matched_policy_host"
+      ]
+    },
+    "ig01_candidate_projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_ref": {
+          "$ref": "#/$defs/snapshot_ref"
+        },
+        "site_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,19}$",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "site_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "access_policy": {
+          "enum": [
+            "ALLOW",
+            "RECORD"
+          ]
+        },
+        "feature_code": {
+          "const": "INSTAGRAM_STORIES"
+        },
+        "enabled": {
+          "const": true
+        },
+        "profile_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "semantic_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "snapshot_ref",
+        "site_id",
+        "site_version",
+        "access_policy",
+        "feature_code",
+        "enabled",
+        "profile_sha256",
+        "semantic_sha256"
+      ]
+    },
+    "ig01_candidate_original": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "feature_id": {
+          "const": "IG-01"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "scan_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "binding_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scope": {
+          "$ref": "#/$defs/ig01_candidate_scope"
+        },
+        "profile_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "semantic_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "feature_id",
+        "operation_id",
+        "scan_id",
+        "owner_binding_id",
+        "binding_id",
+        "generation",
+        "scope",
+        "profile_sha256",
+        "semantic_sha256"
+      ]
+    },
+    "ig01_candidate_control": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "type": {
+          "const": "D06_MEMBER_A1_CONTROL"
+        },
+        "owner_context": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 42,
+          "pattern": "^MEMBER:[1-9][0-9]{0,19}$"
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-member-a1-1"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "scope": {
+                  "$ref": "#/$defs/ig01_candidate_scope"
+                },
+                "command_revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "operation": {
+                  "const": "APPLY"
+                },
+                "control_seq": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "round_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "projection": {
+                  "$ref": "#/$defs/ig01_candidate_projection"
+                },
+                "rule_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "cleanup_authorization_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              },
+              "required": [
+                "protocol_version",
+                "operation_id",
+                "scope",
+                "command_revision",
+                "operation",
+                "control_seq",
+                "round_id",
+                "projection",
+                "rule_id",
+                "cleanup_authorization_id"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-member-a1-1"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "scope": {
+                  "$ref": "#/$defs/ig01_candidate_scope"
+                },
+                "command_revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "operation": {
+                  "const": "RELEASE"
+                },
+                "release_mode": {
+                  "enum": [
+                    "NORMAL",
+                    "CLEANUP_ONLY"
+                  ]
+                },
+                "control_seq": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "applied_binding_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "cleanup_authorization_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "applied_operation_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              },
+              "required": [
+                "protocol_version",
+                "operation_id",
+                "scope",
+                "command_revision",
+                "operation",
+                "release_mode",
+                "control_seq",
+                "applied_binding_id",
+                "cleanup_authorization_id",
+                "applied_operation_id"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "request_id",
+        "type",
+        "owner_context",
+        "payload"
+      ]
+    },
+    "ig01_candidate_storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "type": {
+          "const": "D06_MEMBER_A1_STORAGE"
+        },
+        "owner_context": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 42,
+          "pattern": "^MEMBER:[1-9][0-9]{0,19}$"
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-member-a1-1"
+                },
+                "action": {
+                  "const": "READ"
+                },
+                "scope": {
+                  "$ref": "#/$defs/ig01_candidate_scope"
+                },
+                "registration_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "registration_epoch": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "channel_credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^(?!0{64}$)[0-9a-f]{64}$"
+                },
+                "candidate_revision": {
+                  "const": "IG01_A1_DRAFT_1"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "selector": {
+                  "enum": [
+                    "IG01_ORIGINAL",
+                    "IG01_CONTROL"
+                  ]
+                }
+              },
+              "required": [
+                "protocol_version",
+                "action",
+                "scope",
+                "registration_id",
+                "registration_epoch",
+                "channel_credential",
+                "candidate_revision",
+                "operation_id",
+                "selector"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-member-a1-1"
+                },
+                "action": {
+                  "const": "COMMIT"
+                },
+                "scope": {
+                  "$ref": "#/$defs/ig01_candidate_scope"
+                },
+                "registration_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "registration_epoch": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "channel_credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^(?!0{64}$)[0-9a-f]{64}$"
+                },
+                "candidate_revision": {
+                  "const": "IG01_A1_DRAFT_1"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "write_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "change": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "IG01_INITIAL_RESERVE"
+                        },
+                        "initial_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 36,
+                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                        },
+                        "resources": {
+                          "type": "object",
+                          "maxProperties": 32,
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "initial_id",
+                        "resources"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "IG01_PAUSE_RESERVE"
+                        },
+                        "input": {
+                          "type": "object",
+                          "maxProperties": 32,
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "input"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "IG01_PAUSE_DISPATCH"
+                        },
+                        "input": {
+                          "type": "object",
+                          "maxProperties": 32,
+                          "additionalProperties": true
+                        },
+                        "receipt": {
+                          "type": "object",
+                          "maxProperties": 32,
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "input",
+                        "receipt"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "IG01_INITIAL_OBSERVATION"
+                        },
+                        "observation": {
+                          "type": "object",
+                          "maxProperties": 32,
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "observation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "IG01_PAUSE_OBSERVATION"
+                        },
+                        "input": {
+                          "type": "object",
+                          "maxProperties": 32,
+                          "additionalProperties": true
+                        },
+                        "observation": {
+                          "type": "object",
+                          "maxProperties": 32,
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "input",
+                        "observation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "IG01_BEGIN_OPERATION"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "IG01_COMPLETE_OPERATION"
+                        },
+                        "local_state": {
+                          "enum": [
+                            "LISTENER_STARTED",
+                            "PARTIAL_FAILURE",
+                            "RELEASE_OBSERVED",
+                            "UNCONFIRMED"
+                          ]
+                        },
+                        "observation_ref": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256
+                                },
+                                "sha256": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "sha256"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "failure": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/error"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "local_state",
+                        "observation_ref",
+                        "failure"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "protocol_version",
+                "action",
+                "scope",
+                "registration_id",
+                "registration_epoch",
+                "channel_credential",
+                "candidate_revision",
+                "operation_id",
+                "write_id",
+                "change"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "request_id",
+        "type",
+        "owner_context",
+        "payload"
+      ]
+    },
+    "ig01_candidate_original_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "const": "IG01_ORIGINAL"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "command": {
+          "$ref": "#/$defs/ig01_candidate_control"
+        },
+        "original": {
+          "$ref": "#/$defs/ig01_candidate_original"
+        },
+        "command_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "original_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "view",
+        "operation_id",
+        "command",
+        "original",
+        "command_sha256",
+        "original_sha256"
+      ]
+    },
+    "ig01_candidate_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "status": {
+          "const": "OK"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protocol_version": {
+              "const": "d06-member-a1-1"
+            },
+            "candidate_revision": {
+              "const": "IG01_A1_DRAFT_1"
+            },
+            "family": {
+              "const": "STORAGE"
+            },
+            "registration_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "registration_epoch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "action": {
+              "enum": [
+                "READ",
+                "COMMIT"
+              ]
+            },
+            "write_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "view": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/ig01_candidate_original_view"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "view": {
+                      "const": "IG01_LOCAL_RESULT"
+                    },
+                    "operation_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 36,
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                    },
+                    "kind": {
+                      "enum": [
+                        "IG01_INITIAL_RESERVE",
+                        "IG01_PAUSE_RESERVE",
+                        "IG01_PAUSE_DISPATCH",
+                        "IG01_INITIAL_OBSERVATION",
+                        "IG01_PAUSE_OBSERVATION"
+                      ]
+                    },
+                    "result": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "view",
+                    "operation_id",
+                    "kind",
+                    "result"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/ig01_candidate_control_view"
+                }
+              ]
+            }
+          },
+          "required": [
+            "protocol_version",
+            "candidate_revision",
+            "family",
+            "registration_id",
+            "registration_epoch",
+            "action",
+            "write_id",
+            "view"
+          ]
+        },
+        "error": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "error"
+      ]
+    },
+    "ig01_candidate_control_ok": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "status": {
+          "const": "OK"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protocol_version": {
+              "const": "d06-member-a1-1"
+            },
+            "candidate_revision": {
+              "const": "IG01_A1_DRAFT_1"
+            },
+            "family": {
+              "const": "CONTROL"
+            },
+            "operation_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "operation": {
+              "enum": [
+                "APPLY",
+                "RELEASE"
+              ]
+            },
+            "scope": {
+              "$ref": "#/$defs/ig01_candidate_scope"
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "result_state": {
+              "const": "UNCONFIRMED"
+            },
+            "local_state": {
+              "enum": [
+                "LISTENER_STARTED",
+                "PARTIAL_FAILURE",
+                "RELEASE_OBSERVED",
+                "UNCONFIRMED"
+              ]
+            },
+            "cleanup_pending": {
+              "const": true
+            },
+            "effect_verified": {
+              "const": false
+            },
+            "release_verified": {
+              "const": false
+            },
+            "observation_ref": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "sha256"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "protocol_version",
+            "candidate_revision",
+            "family",
+            "operation_id",
+            "operation",
+            "scope",
+            "generation",
+            "result_state",
+            "local_state",
+            "cleanup_pending",
+            "effect_verified",
+            "release_verified",
+            "observation_ref"
+          ]
+        },
+        "error": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "error"
+      ]
+    },
+    "ig01_candidate_control_response": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ig01_candidate_control_ok"
+        },
+        {
+          "$ref": "#/$defs/error"
+        }
+      ]
+    },
+    "ig01_candidate_control_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "const": "IG01_CONTROL_JOURNAL"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "phase": {
+          "enum": [
+            "IN_FLIGHT",
+            "COMPLETED",
+            "RESULT_EVICTED"
+          ]
+        },
+        "cleanup_pending": {
+          "const": true
+        },
+        "first_response": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ig01_candidate_control_response"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "view",
+        "operation_id",
+        "phase",
+        "cleanup_pending",
+        "first_response"
+      ]
+    },
+    "ig01_candidate_control_journal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^a1:ig01-control:",
+          "maxLength": 256
+        },
+        "record_kind": {
+          "const": "A1_IG01_CONTROL_JOURNAL"
+        },
+        "original_key": {
+          "type": "string",
+          "pattern": "^a1:operation:",
+          "maxLength": 256
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "command_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "original_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "phase": {
+          "enum": [
+            "IN_FLIGHT",
+            "COMPLETED",
+            "RESULT_EVICTED"
+          ]
+        },
+        "begin_fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "cleanup_pending": {
+          "const": true
+        },
+        "first_response": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ig01_candidate_control_response"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completion_original": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "IG01_COMPLETE_OPERATION"
+            },
+            "local_state": {
+              "enum": [
+                "LISTENER_STARTED",
+                "PARTIAL_FAILURE",
+                "RELEASE_OBSERVED",
+                "UNCONFIRMED"
+              ]
+            },
+            "observation_ref": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "sha256"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "failure": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/error"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "local_state",
+            "observation_ref",
+            "failure"
+          ]
+        },
+        "completion_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "completion_sequence": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "key",
+        "record_kind",
+        "original_key",
+        "operation_id",
+        "command_sha256",
+        "original_sha256",
+        "phase",
+        "begin_fingerprint",
+        "cleanup_pending",
+        "first_response"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "IN_FLIGHT"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "first_response": {
+                "type": "null"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "completion_original"
+                  ]
+                },
+                {
+                  "required": [
+                    "completion_sha256"
+                  ]
+                },
+                {
+                  "required": [
+                    "completion_sequence"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "completion_original",
+              "completion_sha256",
+              "completion_sequence"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "COMPLETED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "first_response": {
+                "$ref": "#/$defs/ig01_candidate_control_response"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "first_response": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ig01_cleanup_observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "local_state": {
+          "enum": [
+            "RELEASE_OBSERVED",
+            "PARTIAL_FAILURE",
+            "UNCONFIRMED"
+          ]
+        },
+        "failure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/error"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "local_only": {
+              "const": true
+            },
+            "restored": {
+              "type": "boolean"
+            },
+            "remaining_targets": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "error_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cleanup_pending": {
+              "const": true
+            }
+          },
+          "required": [
+            "local_only",
+            "restored",
+            "remaining_targets",
+            "error_count",
+            "cleanup_pending"
+          ]
+        }
+      },
+      "required": [
+        "local_state",
+        "failure",
+        "result"
+      ]
+    },
+    "ig01_cleanup_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^amvp:ig01-media-cleanup:",
+          "maxLength": 256
+        },
+        "record_kind": {
+          "const": "IG01_CLEANUP_OBSERVATION_CANDIDATE"
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "purpose": {
+              "const": "IG01_LOCAL_CLEANUP_OBSERVATION"
+            },
+            "original": {
+              "$ref": "#/$defs/ig01_candidate_original"
+            },
+            "issued": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "release_original": {
+              "$ref": "#/$defs/ig01_candidate_original"
+            },
+            "release_issued": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "scope_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "grant_ref": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^a1:p1:CLEANUP_LEASE:",
+                  "maxLength": 256
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "key",
+                "sha256"
+              ]
+            },
+            "grant_original": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "observation": {
+              "$ref": "#/$defs/ig01_cleanup_observation"
+            }
+          },
+          "required": [
+            "purpose",
+            "original",
+            "issued",
+            "release_original",
+            "release_issued",
+            "scope_sha256",
+            "grant_ref",
+            "grant_original",
+            "observation"
+          ]
+        },
+        "input_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "observations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "original": {
+                "$ref": "#/$defs/ig01_cleanup_observation"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "report_status": {
+                "const": "UNMAPPED_LOCAL_ONLY"
+              }
+            },
+            "required": [
+              "original",
+              "sha256",
+              "report_status"
+            ]
+          }
+        },
+        "cleanup_pending": {
+          "const": true
+        },
+        "release_verified": {
+          "const": false
+        }
+      },
+      "required": [
+        "key",
+        "record_kind",
+        "input",
+        "input_sha256",
+        "observations",
+        "cleanup_pending",
+        "release_verified"
+      ]
+    },
+    "ig01_cleanup_storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "type": {
+          "const": "D06_MEMBER_A1_STORAGE"
+        },
+        "owner_context": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 42,
+          "pattern": "^MEMBER:[1-9][0-9]{0,19}$"
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-member-a1-1"
+                },
+                "action": {
+                  "const": "READ"
+                },
+                "scope": {
+                  "$ref": "#/$defs/ig01_candidate_scope"
+                },
+                "registration_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "registration_epoch": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "channel_credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^(?!0{64}$)[0-9a-f]{64}$"
+                },
+                "candidate_revision": {
+                  "const": "IG01_A1_DRAFT_1"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "selector": {
+                  "const": "IG01_CLEANUP"
+                }
+              },
+              "required": [
+                "protocol_version",
+                "action",
+                "scope",
+                "registration_id",
+                "registration_epoch",
+                "channel_credential",
+                "candidate_revision",
+                "operation_id",
+                "selector"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-member-a1-1"
+                },
+                "action": {
+                  "const": "COMMIT"
+                },
+                "scope": {
+                  "$ref": "#/$defs/ig01_candidate_scope"
+                },
+                "registration_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "registration_epoch": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "channel_credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^(?!0{64}$)[0-9a-f]{64}$"
+                },
+                "candidate_revision": {
+                  "const": "IG01_A1_DRAFT_1"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "write_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "change": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "IG01_CLEANUP_OBSERVATION"
+                    },
+                    "observation": {
+                      "$ref": "#/$defs/ig01_cleanup_observation"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "observation"
+                  ]
+                }
+              },
+              "required": [
+                "protocol_version",
+                "action",
+                "scope",
+                "registration_id",
+                "registration_epoch",
+                "channel_credential",
+                "candidate_revision",
+                "operation_id",
+                "write_id",
+                "change"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "request_id",
+        "type",
+        "owner_context",
+        "payload"
+      ]
+    },
+    "ig01_cleanup_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "const": "IG01_CLEANUP_OBSERVATION"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "applied_operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "release_original_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "applied_original_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "observation_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "string",
+              "pattern": "^amvp:ig01-media-cleanup:",
+              "maxLength": 256
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "key",
+            "sha256"
+          ]
+        },
+        "observation": {
+          "$ref": "#/$defs/ig01_cleanup_observation"
+        },
+        "cleanup_pending": {
+          "const": true
+        },
+        "release_verified": {
+          "const": false
+        }
+      },
+      "required": [
+        "view",
+        "operation_id",
+        "applied_operation_id",
+        "release_original_sha256",
+        "applied_original_sha256",
+        "observation_ref",
+        "observation",
+        "cleanup_pending",
+        "release_verified"
+      ]
+    },
+    "ig01_cleanup_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "status": {
+          "const": "OK"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protocol_version": {
+              "const": "d06-member-a1-1"
+            },
+            "candidate_revision": {
+              "const": "IG01_A1_DRAFT_1"
+            },
+            "family": {
+              "const": "STORAGE"
+            },
+            "registration_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "registration_epoch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "action": {
+              "enum": [
+                "READ",
+                "COMMIT"
+              ]
+            },
+            "write_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "view": {
+              "$ref": "#/$defs/ig01_cleanup_view"
+            }
+          },
+          "required": [
+            "protocol_version",
+            "candidate_revision",
+            "family",
+            "registration_id",
+            "registration_epoch",
+            "action",
+            "write_id",
+            "view"
+          ]
+        },
+        "error": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "error"
+      ]
+    },
+    "segmented_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "transactions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "entries",
+        "transactions",
+        "bytes"
+      ]
+    },
+    "segmented_header": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "budget": {
+          "$ref": "#/$defs/segmented_budget"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "head": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selection_hash": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "contract",
+        "budget",
+        "seq",
+        "entries",
+        "bytes",
+        "head",
+        "selection_hash"
+      ]
+    },
+    "segmented_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "record_kind": {
+          "const": "R11_SEGMENTED_PLAN_RECORD"
+        },
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ledger_entry"
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "delta": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ledger_entry"
+          }
+        },
+        "ack_write_id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        },
+        "ack_fingerprint": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "ack_record_version": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        }
+      },
+      "required": [
+        "key",
+        "record_kind",
+        "contract",
+        "scope",
+        "operation_id",
+        "seq",
+        "previous",
+        "current",
+        "digest",
+        "delta",
+        "ack_write_id",
+        "ack_fingerprint",
+        "ack_record_version"
+      ]
+    },
+    "segmented_ledger_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "const": "SEGMENTED_LEDGER"
+        },
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "header": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "segments": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "seq": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1023
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "minLength": 64,
+                "maxLength": 64
+              },
+              "entries": {
+                "type": "array",
+                "maxItems": 512,
+                "items": {
+                  "$ref": "#/$defs/ledger_entry"
+                }
+              }
+            },
+            "required": [
+              "seq",
+              "digest",
+              "entries"
+            ]
+          }
+        },
+        "binding_resolution": {
+          "enum": [
+            "NONE",
+            "RELEASE_VERIFIED",
+            "GONE_NATIVE"
+          ]
+        },
+        "authority_granted": {
+          "const": false
+        },
+        "release_confirmed": {
+          "const": false
+        }
+      },
+      "required": [
+        "view",
+        "contract",
+        "header",
+        "segments",
+        "binding_resolution",
+        "authority_granted",
+        "release_confirmed"
+      ]
     }
   }
 }
@@ -3897,11 +5976,12 @@ function valid(value,definition){
 const same=(a,b)=>canonical(a)===canonical(b);
 async function digest(v){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(v))))).map(x=>x.toString(16).padStart(2,'0')).join('');}
 const fail=code=>{throw Error(code);};
-function preflight(snapshot,hostPolicy,{isolatedTrial=false,limitedProduct11=false,newlyGenerated=false}={}){
+function preflight(snapshot,hostPolicy,{isolatedTrial=false,limitedProduct11=false,newlyGenerated=false,browserSiteTiming=false}={}){
+ if(snapshot?.format_version==='1.3'&&!browserSiteTiming)fail('SNAPSHOT_ISSUANCE_OFF');
  if(!valid(snapshot,'member_snapshot'))fail('INVALID_SNAPSHOT');
  hostPolicy.validateSnapshot(snapshot,false);
  if(typeof snapshot.owner_user_id!=='string'||!/^[1-9][0-9]{0,19}$/.test(snapshot.owner_user_id))fail('OWNER_MISMATCH');
- if(newlyGenerated&&(!(isolatedTrial||limitedProduct11)||!['1.1','1.2'].includes(snapshot.format_version)))fail('SNAPSHOT_ISSUANCE_OFF');
+ if(newlyGenerated&&(!(isolatedTrial||limitedProduct11)||!['1.1','1.2',...(browserSiteTiming?['1.3']:[])].includes(snapshot.format_version)))fail('SNAPSHOT_ISSUANCE_OFF');
  if(Object.values(snapshot.content_policy).some(x=>x&&typeof x==='object'&&x.enabled))fail('FEATURE_NOT_IMPLEMENTED');
  const shorts=snapshot.sites.some(x=>x.feature_policies.some(f=>f.enabled));
  // U06 approved: Core arbitrates RECORD vs confirmed FEATURE; failures never fall back to RECORD.
@@ -3972,22 +6052,5182 @@ function authorizeCommand(command,session,identity,now=Date.now()){
 function authorizeContinuation(command,session,identity,bundle,now=Date.now()){
  const local=bundle?.state?.session,a=bundle?.a,admission=local?.member_admission;
  const states=['RUNNING','NATIVE_VERIFYING','EFFECT_VERIFYING'];
- if(command?.type!=='APPLY_POLICY'||!local||!a||!states.includes(a.session_status)||!states.includes(session?.execution_status)||a.intent==='END'||a.nr_first_failure||session.first_nr_failure||session.first_dp_failure||a.native_transition?.phase==='FAILED'||a.effect_transition?.phase==='FAILED'||!equal(admission?.command,command)||local.session_id!==command.session_id||a.session_id!==command.session_id||!Number.isFinite(ms(local.started_at))||!Number.isFinite(ms(session.started_at))||ms(local.started_at)>ms(command.execute_before)||ms(session.started_at)>ms(command.execute_before)||ms(local.started_at)<ms(command.created_at)-60000||ms(session.started_at)<ms(command.created_at)-60000)throw Error('MEMBER_CONTINUATION_REJECTED');
+ const canRestoreSiteRules=a?.session_status==='UNKNOWN'&&a.intent==='RECOVER'&&
+  ['WORKER_RECREATED','PROCESS_STATE_LOST'].includes(a.cause)&&session?.execution_status==='RUNNING'&&
+  a.no_target===true&&Array.isArray(bundle.bindings)&&bundle.bindings.length===0&&
+  !command?.native_transition_contract&&!command?.dom_transition_contract&&!command?.document_transition_contract&&
+  bundle.state.journal?.desired==='APPLIED'&&ms(local?.planned_end_at)>now&&
+  (session.planned_end_at==null||ms(session.planned_end_at)>now);
+ if(command?.type!=='APPLY_POLICY'||!local||!a||(!states.includes(a.session_status)&&!canRestoreSiteRules)||!states.includes(session?.execution_status)||a.intent==='END'||a.nr_first_failure||session.first_nr_failure||session.first_dp_failure||a.native_transition?.phase==='FAILED'||a.effect_transition?.phase==='FAILED'||!equal(admission?.command,command)||local.session_id!==command.session_id||a.session_id!==command.session_id||!Number.isFinite(ms(local.started_at))||!Number.isFinite(ms(session.started_at))||ms(local.started_at)>ms(command.execute_before)||ms(session.started_at)>ms(command.execute_before)||ms(local.started_at)<ms(command.created_at)-60000||ms(session.started_at)<ms(command.created_at)-60000)throw Error('MEMBER_CONTINUATION_REJECTED');
  return validateCommand(command,session,identity,now,true);
 }
 ;return {MODE,uuid,equal,validateReport,mergeIntervals,authorizeCommand,authorizeContinuation};})();
-modules["integration/member-a1-adapter.mjs"]=(()=>{const {MODE,uuid,validateReport,authorizeCommand,authorizeContinuation,equal}=modules["member-a1/protocol.mjs"];
+modules["a1/contract.mjs"]=(()=>{const schema={
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:focurve:d06:guest-a1:candidate-2",
+  "title": "A1 candidate-2; APPROVAL PENDING; no native execution",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/guest_snapshot"
+    },
+    {
+      "$ref": "#/$defs/bootstrap"
+    },
+    {
+      "$ref": "#/$defs/control_request"
+    },
+    {
+      "$ref": "#/$defs/control_ok"
+    },
+    {
+      "$ref": "#/$defs/error"
+    },
+    {
+      "$ref": "#/$defs/storage_request"
+    },
+    {
+      "$ref": "#/$defs/storage_ok"
+    },
+    {
+      "$ref": "#/$defs/ui_request"
+    },
+    {
+      "$ref": "#/$defs/ui_ok"
+    },
+    {
+      "$ref": "#/$defs/aggregate"
+    },
+    {
+      "$ref": "#/$defs/binding"
+    },
+    {
+      "$ref": "#/$defs/operation"
+    },
+    {
+      "$ref": "#/$defs/receipt"
+    },
+    {
+      "$ref": "#/$defs/current_pointer"
+    }
+  ],
+  "$defs": {
+    "snapshot_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "policy_snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "snapshot_format": {
+          "enum": [
+            "1.1",
+            "1.2"
+          ]
+        },
+        "snapshot_sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "policy_snapshot_id",
+        "snapshot_format",
+        "snapshot_sha256",
+        "source_version"
+      ]
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "feature_code": {
+          "enum": [
+            "YOUTUBE_SHORTS",
+            "YOUTUBE_RECOMMENDATIONS",
+            "YOUTUBE_COMMENTS",
+            "YOUTUBE_AUTOPLAY",
+            "INSTAGRAM_REELS",
+            "INSTAGRAM_RECOMMENDATIONS"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "feature_code",
+        "enabled"
+      ]
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "canonical_host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "pattern": "^(?![0-9.]+$)(?=.+\\.)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "include_subdomains": {
+          "type": "boolean"
+        },
+        "purpose": {
+          "enum": [
+            "FOCUS",
+            "DISTRACTION",
+            "GENERAL"
+          ]
+        },
+        "access_policy": {
+          "enum": [
+            "ALLOW",
+            "BLOCK",
+            "RECORD"
+          ]
+        },
+        "feature_policies": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/feature"
+          }
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "created_at": {
+          "type": "string",
+          "format": "a1-utc-instant"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "a1-utc-instant"
+        },
+        "deleted_at": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "site_id",
+        "canonical_host",
+        "display_name",
+        "include_subdomains",
+        "purpose",
+        "access_policy",
+        "feature_policies",
+        "version",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "host_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "pattern": "^(?![0-9.]+$)(?=.+\\.)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$"
+        },
+        "include_subdomains": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "host",
+        "include_subdomains"
+      ]
+    },
+    "keyword_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "scopes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "TITLE",
+              "URL",
+              "BODY"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "scopes"
+      ]
+    },
+    "content_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "keywords": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "rules": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "$ref": "#/$defs/keyword_rule"
+              }
+            },
+            "exceptions": {
+              "type": "array",
+              "maxItems": 500,
+              "items": {
+                "$ref": "#/$defs/host_entry"
+              }
+            }
+          },
+          "required": [
+            "enabled",
+            "rules",
+            "exceptions"
+          ]
+        },
+        "adult_domains": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "custom_hosts": {
+              "type": "array",
+              "maxItems": 500,
+              "items": {
+                "$ref": "#/$defs/host_entry"
+              }
+            },
+            "exceptions": {
+              "type": "array",
+              "maxItems": 500,
+              "items": {
+                "$ref": "#/$defs/host_entry"
+              }
+            }
+          },
+          "required": [
+            "enabled",
+            "custom_hosts",
+            "exceptions"
+          ]
+        },
+        "image_blur": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "sensitivity": {
+              "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH"
+              ]
+            },
+            "strength": {
+              "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH"
+              ]
+            }
+          },
+          "required": [
+            "enabled",
+            "sensitivity",
+            "strength"
+          ]
+        },
+        "usage_tracking": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "keywords",
+        "adult_domains",
+        "image_blur",
+        "usage_tracking"
+      ]
+    },
+    "guest_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "policy_snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "format_version": {
+          "enum": [
+            "1.1",
+            "1.2"
+          ]
+        },
+        "site_match_strategy": {
+          "anyOf": [
+            {
+              "const": "MOST_SPECIFIC_HOST"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "owner_user_id": {
+          "type": "null"
+        },
+        "executor_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "a1-utc-instant"
+        },
+        "source_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sites": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/site"
+          }
+        },
+        "content_policy": {
+          "$ref": "#/$defs/content_policy"
+        },
+        "catalog_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model_profile_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "policy_snapshot_id",
+        "format_version",
+        "owner_user_id",
+        "executor_id",
+        "created_at",
+        "source_version",
+        "sites",
+        "content_policy"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "owner_context": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 42,
+          "pattern": "^GUEST:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "snapshot_ref": {
+          "$ref": "#/$defs/snapshot_ref"
+        },
+        "session_revision_at_binding": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "binding_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "scope_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "execution_navigation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "content_instance_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "tab_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "frame_id": {
+          "const": 0
+        },
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "target_host": {
+          "enum": [
+            "youtube.com",
+            "www.youtube.com"
+          ]
+        },
+        "matched_policy_host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "pattern": "^(?![0-9.]+$)(?=.+\\.)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$"
+        }
+      },
+      "required": [
+        "owner_context",
+        "session_id",
+        "executor_id",
+        "snapshot_ref",
+        "session_revision_at_binding",
+        "binding_id",
+        "scope_epoch",
+        "execution_navigation_id",
+        "content_instance_id",
+        "tab_id",
+        "frame_id",
+        "document_id",
+        "target_host",
+        "matched_policy_host"
+      ]
+    },
+    "projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_ref": {
+          "$ref": "#/$defs/snapshot_ref"
+        },
+        "site_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "site_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "access_policy": {
+          "enum": [
+            "ALLOW",
+            "RECORD"
+          ]
+        },
+        "feature_code": {
+          "const": "YOUTUBE_SHORTS"
+        },
+        "enabled": {
+          "const": true
+        }
+      },
+      "required": [
+        "snapshot_ref",
+        "site_id",
+        "site_version",
+        "access_policy",
+        "feature_code",
+        "enabled"
+      ]
+    },
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "route_kind": {
+          "const": "SHORTS"
+        },
+        "viewer_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "hidden_viewer_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "inert_viewer_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "media_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "paused_media_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "observer_ready": {
+          "type": "boolean"
+        },
+        "scan_completed_without_error": {
+          "type": "boolean"
+        },
+        "error_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "route_kind",
+        "viewer_count",
+        "hidden_viewer_count",
+        "inert_viewer_count",
+        "media_count",
+        "paused_media_count",
+        "observer_ready",
+        "scan_completed_without_error",
+        "error_count"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "route_kind": {
+          "const": "GENERAL"
+        },
+        "candidate_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "hidden_candidate_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "inert_candidate_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "observer_ready": {
+          "type": "boolean"
+        },
+        "scan_completed_without_error": {
+          "type": "boolean"
+        },
+        "error_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "route_kind",
+        "candidate_count",
+        "hidden_candidate_count",
+        "inert_candidate_count",
+        "observer_ready",
+        "scan_completed_without_error",
+        "error_count"
+      ]
+    },
+    "release_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "observer_stopped": {
+          "type": "boolean"
+        },
+        "timers_cleared": {
+          "type": "boolean"
+        },
+        "listeners_removed": {
+          "type": "boolean"
+        },
+        "notice_removed": {
+          "type": "boolean"
+        },
+        "owned_changes_restored": {
+          "type": "boolean"
+        },
+        "remaining_owned_changes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "error_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "observer_stopped",
+        "timers_cleared",
+        "listeners_removed",
+        "notice_removed",
+        "owned_changes_restored",
+        "remaining_owned_changes",
+        "error_count"
+      ]
+    },
+    "ledger_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "node_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "display": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "priority": {
+          "enum": [
+            "",
+            "important"
+          ]
+        },
+        "inert": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "node_id",
+        "display",
+        "priority",
+        "inert"
+      ]
+    },
+    "control_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "type": {
+          "const": "D06_A1_CONTROL"
+        },
+        "owner_context": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 42,
+          "pattern": "^GUEST:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-guest-a1-candidate-2"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "scope": {
+                  "$ref": "#/$defs/scope"
+                },
+                "command_revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "operation": {
+                  "const": "QUERY"
+                },
+                "query_mode": {
+                  "enum": [
+                    "NORMAL",
+                    "RECOVERY_DIAGNOSTIC"
+                  ]
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "protocol_version",
+                "operation_id",
+                "scope",
+                "command_revision",
+                "operation",
+                "query_mode"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-guest-a1-candidate-2"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "scope": {
+                  "$ref": "#/$defs/scope"
+                },
+                "command_revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "operation": {
+                  "const": "APPLY"
+                },
+                "control_seq": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "round_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "projection": {
+                  "$ref": "#/$defs/projection"
+                },
+                "rule_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "cleanup_authorization_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "retained_effect_ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "protocol_version",
+                "operation_id",
+                "scope",
+                "command_revision",
+                "operation",
+                "control_seq",
+                "round_id",
+                "projection",
+                "rule_id",
+                "cleanup_authorization_id"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-guest-a1-candidate-2"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "scope": {
+                  "$ref": "#/$defs/scope"
+                },
+                "command_revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "operation": {
+                  "const": "RELEASE"
+                },
+                "release_mode": {
+                  "enum": [
+                    "NORMAL",
+                    "CLEANUP_ONLY"
+                  ]
+                },
+                "control_seq": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "applied_binding_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "cleanup_authorization_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "operation_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "protocol_version",
+                "operation_id",
+                "scope",
+                "command_revision",
+                "operation",
+                "release_mode",
+                "control_seq",
+                "applied_binding_id",
+                "cleanup_authorization_id"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "request_id",
+        "type",
+        "owner_context",
+        "payload"
+      ]
+    },
+    "control_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol_version": {
+          "const": "d06-guest-a1-candidate-2"
+        },
+        "family": {
+          "const": "CONTROL"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "operation": {
+          "enum": [
+            "QUERY",
+            "APPLY",
+            "RELEASE"
+          ]
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "result_state": {
+          "enum": [
+            "ADAPTER_READY",
+            "SCAN_PENDING",
+            "COVERED",
+            "NOT_APPLICABLE",
+            "OBSERVING",
+            "APPLIED",
+            "FAILED",
+            "TIMED_OUT",
+            "UNCONFIRMED",
+            "RELEASED",
+            "RELEASE_FAILED"
+          ]
+        },
+        "effect_evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/effect"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coverage_evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/coverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "release_evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/release_evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "a1-utc-instant"
+        }
+      },
+      "required": [
+        "protocol_version",
+        "family",
+        "operation_id",
+        "operation",
+        "scope",
+        "result_state",
+        "effect_evidence",
+        "coverage_evidence",
+        "release_evidence",
+        "observed_at"
+      ]
+    },
+    "control_ok": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "status": {
+          "const": "OK"
+        },
+        "data": {
+          "$ref": "#/$defs/control_data"
+        },
+        "error": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "error"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "status": {
+          "const": "ERROR"
+        },
+        "data": {
+          "type": "null"
+        },
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protocol_version": {
+              "const": "d06-guest-a1-candidate-2"
+            },
+            "code": {
+              "enum": [
+                "INVALID_SCHEMA",
+                "UNAUTHORIZED_SENDER",
+                "SCOPE_MISMATCH",
+                "OWNER_MISMATCH",
+                "STALE_SESSION_REVISION",
+                "OPERATION_CONFLICT",
+                "OPERATION_RESULT_EVICTED",
+                "STORE_RESULT_EVICTED",
+                "STORE_CAS_CONFLICT",
+                "STORE_UNCONFIRMED",
+                "STORE_CAPACITY",
+                "INACTIVE_SCOPE",
+                "CLEANUP_REQUIRED",
+                "INVALID_SNAPSHOT",
+                "UNSUPPORTED_POLICY",
+                "POLICY_COMBINATION_PENDING_B",
+                "INVALID_TRANSITION",
+                "SESSION_ACTIVE",
+                "SESSION_NOT_FOUND",
+                "GENERATION_CHANGED",
+                "REVALIDATION_REQUIRED",
+                "INVALID_CURRENT_RESPONSE",
+                "STALE_CONTROL",
+                "STORE_UNKNOWN_OPERATION",
+                "STORE_UNKNOWN_WRITE",
+                "STORE_WRITE_CONFLICT",
+                "INVALID_EFFECT_EVIDENCE",
+                "INVALID_RELEASE_EVIDENCE",
+                "RUNNING_GATE_DENIED",
+                "INVALID_TRANSITION_STATE",
+                "SNAPSHOT_ISSUANCE_DISABLED",
+                "CLEANUP_BUDGET_EXHAUSTED"
+              ]
+            },
+            "retryable": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "protocol_version",
+            "code",
+            "retryable"
+          ]
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "error"
+      ]
+    },
+    "bootstrap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bootstrap_kind": {
+          "const": "WORKER_NATIVE_INJECTION"
+        },
+        "protocol_version": {
+          "const": "d06-guest-a1-candidate-2"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "registration_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "registration_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "channel_credential": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^(?!0{64}$)[0-9a-f]{64}$"
+        },
+        "projection": {
+          "$ref": "#/$defs/projection"
+        },
+        "rule_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "cleanup_authorization_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "ledger_discovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": "R18_LEDGER_DISCOVERY_1"
+            },
+            "capacity_ref": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "contract",
+            "capacity_ref"
+          ]
+        },
+        "retained_effect_contract": {
+          "const": "NR_RETAINED_EFFECT_1"
+        },
+        "replay_contract": {
+          "const": "SEQ_FENCED_REPLAY_1"
+        }
+      },
+      "required": [
+        "bootstrap_kind",
+        "protocol_version",
+        "scope",
+        "registration_id",
+        "registration_epoch",
+        "channel_credential",
+        "projection",
+        "rule_id",
+        "cleanup_authorization_id"
+      ]
+    },
+    "storage_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "type": {
+          "const": "D06_A1_STORAGE"
+        },
+        "owner_context": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 42,
+          "pattern": "^GUEST:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-guest-a1-candidate-2"
+                },
+                "action": {
+                  "const": "READ"
+                },
+                "scope": {
+                  "$ref": "#/$defs/scope"
+                },
+                "registration_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "registration_epoch": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "channel_credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^(?!0{64}$)[0-9a-f]{64}$"
+                },
+                "selector": {
+                  "enum": [
+                    "SUMMARY",
+                    "LEDGER",
+                    "OPERATION",
+                    "RECEIPT"
+                  ]
+                },
+                "selected_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 36,
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dom_cap": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "version": {
+                      "const": "DP01_1"
+                    },
+                    "transition_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "grant_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "token": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "plan_hash": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "plan_version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "deadline_at": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "transition_id",
+                    "grant_id",
+                    "token",
+                    "plan_hash",
+                    "plan_version",
+                    "deadline_at"
+                  ]
+                }
+              },
+              "required": [
+                "protocol_version",
+                "action",
+                "scope",
+                "registration_id",
+                "registration_epoch",
+                "channel_credential",
+                "selector",
+                "selected_id"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-guest-a1-candidate-2"
+                },
+                "action": {
+                  "const": "COMMIT"
+                },
+                "scope": {
+                  "$ref": "#/$defs/scope"
+                },
+                "registration_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "registration_epoch": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "channel_credential": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^(?!0{64}$)[0-9a-f]{64}$"
+                },
+                "write_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "expected_record_version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "change": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "BEGIN_OPERATION"
+                        },
+                        "operation_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 36,
+                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operation_id"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "LEDGER_PLAN"
+                        },
+                        "operation_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 36,
+                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                        },
+                        "entries": {
+                          "type": "array",
+                          "maxItems": 512,
+                          "items": {
+                            "$ref": "#/$defs/ledger_entry"
+                          }
+                        },
+                        "segmented_contract": {
+                          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+                        },
+                        "previous_head": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$",
+                              "minLength": 64,
+                              "maxLength": 64
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "next_head": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "minLength": 64,
+                          "maxLength": 64
+                        },
+                        "selection_hash": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "minLength": 64,
+                          "maxLength": 64
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operation_id",
+                        "entries"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "COMPLETE_OPERATION"
+                        },
+                        "operation_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 36,
+                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                        },
+                        "response": {
+                          "oneOf": [
+                            {
+                              "$ref": "#/$defs/control_ok"
+                            },
+                            {
+                              "$ref": "#/$defs/error"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operation_id",
+                        "response"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "CHECKPOINT"
+                        },
+                        "operation_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 36,
+                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                        },
+                        "round_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 36,
+                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                        },
+                        "effect_evidence": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/effect"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "coverage_evidence": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/coverage"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "observed_at": {
+                          "type": "string",
+                          "format": "a1-utc-instant"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operation_id",
+                        "round_id",
+                        "effect_evidence",
+                        "coverage_evidence",
+                        "observed_at"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "INVALIDATE"
+                        },
+                        "reason": {
+                          "enum": [
+                            "PAGEHIDE",
+                            "ROUTE_CHANGED",
+                            "EFFECT_FAILURE",
+                            "STORE_UNCONFIRMED"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "reason"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "DOM_CONFIRM"
+                        },
+                        "operation_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 36,
+                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                        },
+                        "round_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 36,
+                          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                        },
+                        "effect_evidence": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/effect"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "coverage_evidence": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/coverage"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "observed_at": {
+                          "type": "string",
+                          "format": "a1-utc-instant"
+                        },
+                        "dom_cap": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "version": {
+                              "const": "DP01_1"
+                            },
+                            "transition_id": {
+                              "type": "string",
+                              "maxLength": 36
+                            },
+                            "grant_id": {
+                              "type": "string",
+                              "maxLength": 36
+                            },
+                            "token": {
+                              "type": "string",
+                              "maxLength": 36
+                            },
+                            "plan_hash": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "plan_version": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "deadline_at": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "required": [
+                            "version",
+                            "transition_id",
+                            "grant_id",
+                            "token",
+                            "plan_hash",
+                            "plan_version",
+                            "deadline_at"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operation_id",
+                        "round_id",
+                        "effect_evidence",
+                        "coverage_evidence",
+                        "observed_at",
+                        "dom_cap"
+                      ]
+                    }
+                  ]
+                },
+                "dom_cap": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "version": {
+                      "const": "DP01_1"
+                    },
+                    "transition_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "grant_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "token": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "plan_hash": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "plan_version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "deadline_at": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "transition_id",
+                    "grant_id",
+                    "token",
+                    "plan_hash",
+                    "plan_version",
+                    "deadline_at"
+                  ]
+                },
+                "write_sequence": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "protocol_version",
+                "action",
+                "scope",
+                "registration_id",
+                "registration_epoch",
+                "channel_credential",
+                "write_id",
+                "expected_record_version",
+                "change"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "request_id",
+        "type",
+        "owner_context",
+        "payload"
+      ]
+    },
+    "storage_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "const": "SUMMARY"
+        },
+        "readiness": {
+          "enum": [
+            "PROVISIONAL",
+            "READY",
+            "BLOCKED"
+          ]
+        },
+        "lifecycle": {
+          "enum": [
+            "ACTIVE",
+            "INACTIVE",
+            "GONE"
+          ]
+        },
+        "cleanup_pending": {
+          "type": "boolean"
+        },
+        "control_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "current_result": {
+          "enum": [
+            "UNCONFIRMED",
+            "ADAPTER_READY",
+            "SCAN_PENDING",
+            "COVERED",
+            "NOT_APPLICABLE",
+            "OBSERVING",
+            "APPLIED",
+            "FAILED",
+            "RELEASED",
+            "RELEASE_FAILED"
+          ]
+        },
+        "dom_cap": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "version": {
+                  "const": "DP01_1"
+                },
+                "transition_id": {
+                  "type": "string",
+                  "maxLength": 36
+                },
+                "grant_id": {
+                  "type": "string",
+                  "maxLength": 36
+                },
+                "token": {
+                  "type": "string",
+                  "maxLength": 36
+                },
+                "plan_hash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "plan_version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "deadline_at": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "version",
+                "transition_id",
+                "grant_id",
+                "token",
+                "plan_hash",
+                "plan_version",
+                "deadline_at"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "segmented_ledger": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "retained_effect_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "replay_window": {
+          "$ref": "#/$defs/replay_window"
+        }
+      },
+      "required": [
+        "view",
+        "readiness",
+        "lifecycle",
+        "cleanup_pending",
+        "control_seq",
+        "current_result"
+      ]
+    },
+    "storage_ok": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/read_result"
+        },
+        {
+          "$ref": "#/$defs/write_result"
+        }
+      ]
+    },
+    "site_write": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "include_subdomains": {
+          "type": "boolean"
+        },
+        "purpose": {
+          "enum": [
+            "FOCUS",
+            "DISTRACTION",
+            "GENERAL"
+          ]
+        },
+        "access_policy": {
+          "enum": [
+            "ALLOW",
+            "BLOCK",
+            "RECORD"
+          ]
+        },
+        "feature_policies": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/feature"
+          }
+        }
+      },
+      "required": [
+        "url",
+        "display_name",
+        "include_subdomains",
+        "purpose",
+        "access_policy",
+        "feature_policies"
+      ]
+    },
+    "ui_request": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "type": {
+              "const": "GET_STATE"
+            },
+            "owner_context": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 42,
+              "pattern": "^GUEST:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-guest-a1-candidate-2"
+                }
+              },
+              "required": [
+                "protocol_version"
+              ]
+            }
+          },
+          "required": [
+            "request_id",
+            "type",
+            "owner_context",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "type": {
+              "const": "START"
+            },
+            "owner_context": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 42,
+              "pattern": "^GUEST:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-guest-a1-candidate-2"
+                },
+                "duration_minutes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 180
+                }
+              },
+              "required": [
+                "protocol_version",
+                "duration_minutes"
+              ]
+            }
+          },
+          "required": [
+            "request_id",
+            "type",
+            "owner_context",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "type": {
+              "const": "END"
+            },
+            "owner_context": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 42,
+              "pattern": "^GUEST:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-guest-a1-candidate-2"
+                },
+                "session_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              },
+              "required": [
+                "protocol_version",
+                "session_id"
+              ]
+            }
+          },
+          "required": [
+            "request_id",
+            "type",
+            "owner_context",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "type": {
+              "const": "SAVE_SITE"
+            },
+            "owner_context": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 42,
+              "pattern": "^GUEST:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "protocol_version": {
+                  "const": "d06-guest-a1-candidate-2"
+                },
+                "site_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 36,
+                      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "expected_version": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "site": {
+                  "$ref": "#/$defs/site_write"
+                }
+              },
+              "required": [
+                "protocol_version",
+                "site_id",
+                "expected_version",
+                "site"
+              ]
+            }
+          },
+          "required": [
+            "request_id",
+            "type",
+            "owner_context",
+            "payload"
+          ]
+        }
+      ]
+    },
+    "ui_ok": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "status": {
+          "const": "OK"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protocol_version": {
+              "const": "d06-guest-a1-candidate-2"
+            },
+            "family": {
+              "const": "UI"
+            },
+            "kind": {
+              "enum": [
+                "SESSION_STATE",
+                "SITE_SAVED"
+              ]
+            },
+            "session_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "execution_status": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "STARTING",
+                    "RUNNING",
+                    "UNKNOWN",
+                    "ENDING",
+                    "ENDED",
+                    "START_FAILED",
+                    "NATIVE_VERIFYING",
+                    "EFFECT_VERIFYING"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "execution_phase": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PREPARING",
+                    "APPLYING",
+                    "RUNNING",
+                    "REVALIDATING",
+                    "RECOVERY_WAIT",
+                    "USER_ACTION_REQUIRED",
+                    "ENDING",
+                    "ENDED",
+                    "START_FAILED"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "remaining_ms": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "confirmed_run_ms": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "feature_event_collection": {
+              "const": "NOT_COLLECTED"
+            },
+            "site": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/site"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "protocol_version",
+            "family",
+            "kind",
+            "session_id",
+            "execution_status",
+            "execution_phase",
+            "remaining_ms",
+            "confirmed_run_ms",
+            "feature_event_collection",
+            "site"
+          ]
+        },
+        "error": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "error"
+      ]
+    },
+    "time_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 180
+        },
+        "target_ms": {
+          "type": "integer",
+          "minimum": 60000,
+          "maximum": 10800000
+        },
+        "confirmed_run_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "active_duration_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "overrun_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "remaining_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "open_interval_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_trusted_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "a1-utc-instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "planned_end_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "a1-utc-instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clock_quality": {
+          "enum": [
+            "VERIFIED",
+            "UNCONFIRMED"
+          ]
+        }
+      },
+      "required": [
+        "duration_minutes",
+        "target_ms",
+        "confirmed_run_ms",
+        "active_duration_ms",
+        "overrun_ms",
+        "remaining_ms",
+        "open_interval_id",
+        "last_trusted_at",
+        "planned_end_at",
+        "clock_quality"
+      ]
+    },
+    "commit_fence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commit_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "expected_record_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "expected_session_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expected_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "owner_fence_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "native_view_sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "dnr_rules_sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "checked_at": {
+          "type": "string",
+          "format": "a1-utc-instant"
+        },
+        "route_guard_ready": {
+          "type": "boolean"
+        },
+        "policy_preflight_verified": {
+          "type": "boolean"
+        },
+        "dnr_verified": {
+          "type": "boolean"
+        },
+        "prepared_commit_recheck_verified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "commit_id",
+        "expected_record_version",
+        "expected_session_revision",
+        "expected_generation",
+        "owner_fence_epoch",
+        "native_view_sha256",
+        "dnr_rules_sha256",
+        "checked_at",
+        "route_guard_ready",
+        "policy_preflight_verified",
+        "dnr_verified",
+        "prepared_commit_recheck_verified"
+      ]
+    },
+    "aggregate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "record_kind": {
+          "const": "A1_AGGREGATE"
+        },
+        "schema_version": {
+          "const": "d06-guest-a1-candidate-2"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^a1:aggregate:"
+        },
+        "owner_context": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 42,
+          "pattern": "^GUEST:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "snapshot_ref": {
+          "$ref": "#/$defs/snapshot_ref"
+        },
+        "record_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "session_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "boot_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "profile_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "intent": {
+          "enum": [
+            "APPLY",
+            "RECOVER",
+            "END"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "PREPARING",
+            "APPLYING",
+            "RUNNING",
+            "REVALIDATING",
+            "RECOVERY_WAIT",
+            "USER_ACTION_REQUIRED",
+            "ENDING",
+            "ENDED",
+            "START_FAILED"
+          ]
+        },
+        "session_status": {
+          "enum": [
+            "STARTING",
+            "RUNNING",
+            "UNKNOWN",
+            "ENDING",
+            "ENDED",
+            "START_FAILED",
+            "NATIVE_VERIFYING",
+            "EFFECT_VERIFYING"
+          ]
+        },
+        "cause": {
+          "enum": [
+            "NONE",
+            "START_APPLY_FAILED",
+            "RUNTIME_APPLY_FAILED",
+            "RESPONSE_UNCONFIRMED",
+            "WORKER_RECREATED",
+            "BFCACHE",
+            "PROFILE_STARTUP",
+            "PROCESS_STATE_LOST",
+            "USER_END",
+            "TIME_LIMIT",
+            "STORE_UNCONFIRMED"
+          ]
+        },
+        "r0": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 36,
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "binding_ids": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 36,
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "no_target": {
+          "type": "boolean"
+        },
+        "owned_dnr_rule_ids": {
+          "type": "array",
+          "maxItems": 5000,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "cleanup_pending": {
+          "type": "boolean"
+        },
+        "time": {
+          "$ref": "#/$defs/time_state"
+        },
+        "commit_fence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/commit_fence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feature_event_collection": {
+          "const": "NOT_COLLECTED"
+        },
+        "cleanup_budget": {
+          "$ref": "#/$defs/cleanup_budget"
+        },
+        "end_origin": {
+          "anyOf": [
+            {
+              "enum": [
+                "SYSTEM_START_FAILURE",
+                "USER_END",
+                "TIME_LIMIT"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "diagnostic_codes": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z_]{1,64}$"
+          }
+        },
+        "local_links": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "journal_revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "journal_action_seq": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "first_started_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "interval_ids": {
+              "type": "array",
+              "uniqueItems": true,
+              "maxItems": 512,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 36,
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "record_status": {
+              "enum": [
+                "PENDING",
+                "PARTIAL",
+                "COMPLETE",
+                "REVIEW_REQUIRED"
+              ]
+            },
+            "expires_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "a1-utc-instant"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "interval_index": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "contract": {
+                  "const": "BOUNDED_INTERVAL_INDEX_1"
+                },
+                "total_count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "contract",
+                "total_count"
+              ]
+            }
+          },
+          "required": [
+            "journal_revision",
+            "journal_action_seq",
+            "first_started_event_id",
+            "interval_ids",
+            "record_status",
+            "expires_at"
+          ]
+        },
+        "desired_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "native_transition_contract": {
+          "const": "NR01_1"
+        },
+        "native_transition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "transition_id",
+            "phase",
+            "anchor_generation",
+            "started_at",
+            "deadline_at",
+            "last_seen_at",
+            "boot",
+            "profile",
+            "old",
+            "first_failure"
+          ],
+          "properties": {
+            "version": {
+              "const": "NR01_1"
+            },
+            "transition_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f-]{36}$"
+            },
+            "phase": {
+              "enum": [
+                "VERIFYING",
+                "FRESH_ATTEST",
+                "FRESH_APPLY",
+                "CONFIRMED",
+                "FAILED"
+              ]
+            },
+            "anchor_generation": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "started_at": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "deadline_at": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "last_seen_at": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "boot": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "profile": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "old": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "binding_id",
+                  "scope_sha256",
+                  "proof_version"
+                ],
+                "properties": {
+                  "binding_id": {
+                    "type": "string"
+                  },
+                  "scope_sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "proof_version": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "first_failure": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "at"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              ]
+            },
+            "transition_kind": {
+              "const": "DOCUMENT_ADDITION"
+            },
+            "document_set": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "before_sha256",
+                "after_sha256",
+                "documents"
+              ],
+              "properties": {
+                "before_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "after_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "documents": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 5,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "tab_id",
+                      "document_id",
+                      "url_sha256"
+                    ],
+                    "properties": {
+                      "tab_id": {
+                        "type": "integer"
+                      },
+                      "document_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "url_sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "nr_first_failure": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "at"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z_]{1,64}$"
+            },
+            "at": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "dom_transition_contract": {
+          "const": "DP01_1"
+        },
+        "effect_transition": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "const": "DP01_1"
+            },
+            "transition_id": {
+              "type": "string",
+              "maxLength": 36
+            },
+            "phase": {
+              "enum": [
+                "VERIFYING",
+                "READY",
+                "CONFIRMED",
+                "FAILED",
+                "CANCELLED"
+              ]
+            },
+            "anchor_generation": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "started_at": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "deadline_at": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "last_seen_at": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "boot": {
+              "type": "string",
+              "maxLength": 36
+            },
+            "profile": {
+              "type": "string",
+              "maxLength": 36
+            },
+            "grants": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "binding_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 36
+                  },
+                  "grant_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 36
+                  },
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 36
+                  },
+                  "operation_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 36
+                  },
+                  "plan_write_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 36
+                  },
+                  "fence": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 36
+                  },
+                  "plan_hash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "operation_fingerprint": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "scope_hash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "credential_hash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "native_hash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "proof_version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 36
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "plan_version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "phase": {
+                    "enum": [
+                      "OPEN",
+                      "CONFIRMED"
+                    ]
+                  }
+                },
+                "required": [
+                  "binding_id",
+                  "grant_id",
+                  "token",
+                  "operation_id",
+                  "plan_write_id",
+                  "fence",
+                  "plan_hash",
+                  "operation_fingerprint",
+                  "scope_hash",
+                  "credential_hash",
+                  "native_hash",
+                  "proof_version",
+                  "generation",
+                  "plan_version",
+                  "phase"
+                ]
+              }
+            },
+            "pending_query_bindings": {
+              "type": "array",
+              "maxItems": 5,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              }
+            }
+          },
+          "required": [
+            "version",
+            "transition_id",
+            "phase",
+            "anchor_generation",
+            "started_at",
+            "deadline_at",
+            "last_seen_at",
+            "boot",
+            "profile",
+            "grants"
+          ]
+        },
+        "document_transition_contract": {
+          "const": "ND01_1"
+        }
+      },
+      "required": [
+        "record_kind",
+        "schema_version",
+        "key",
+        "owner_context",
+        "session_id",
+        "executor_id",
+        "snapshot_ref",
+        "record_version",
+        "session_revision",
+        "generation",
+        "boot_epoch",
+        "profile_epoch",
+        "intent",
+        "phase",
+        "session_status",
+        "cause",
+        "r0",
+        "binding_ids",
+        "no_target",
+        "owned_dnr_rule_ids",
+        "cleanup_pending",
+        "time",
+        "commit_fence",
+        "feature_event_collection",
+        "cleanup_budget",
+        "local_links",
+        "end_origin",
+        "diagnostic_codes",
+        "desired_revision"
+      ]
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "record_kind": {
+          "const": "A1_BINDING"
+        },
+        "schema_version": {
+          "const": "d06-guest-a1-candidate-2"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^a1:binding:"
+        },
+        "record_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "registration_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "registration_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "projection": {
+          "$ref": "#/$defs/projection"
+        },
+        "channel_credential": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^(?!0{64}$)[0-9a-f]{64}$"
+        },
+        "ordinary_authority": {
+          "enum": [
+            "ACTIVE",
+            "INACTIVE",
+            "REVOKED"
+          ]
+        },
+        "readiness": {
+          "enum": [
+            "PROVISIONAL",
+            "READY",
+            "BLOCKED"
+          ]
+        },
+        "native_lifecycle": {
+          "enum": [
+            "ACTIVE",
+            "CACHED",
+            "UNCONFIRMED",
+            "GONE"
+          ]
+        },
+        "control_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "apply_closed": {
+          "type": "boolean"
+        },
+        "cleanup_pending": {
+          "type": "boolean"
+        },
+        "cleanup_authorization_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "ledger": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ledger_entry"
+          }
+        },
+        "current_effect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/effect"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current_coverage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/coverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "release_evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/release_evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resolution": {
+          "enum": [
+            "NONE",
+            "RELEASE_VERIFIED",
+            "GONE_NATIVE"
+          ]
+        },
+        "native_resolution_event": {
+          "anyOf": [
+            {
+              "enum": [
+                "TAB_REMOVED",
+                "PROFILE_RESTART_VERIFIED",
+                "DOCUMENT_RETIRED"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cleanup_reservation": {
+          "$ref": "#/$defs/cleanup_reservation"
+        },
+        "evidence_generation": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence_round_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "native_resolution_proof": {
+          "$ref": "#/$defs/native_resolution_proof"
+        },
+        "segmented_ledger": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "retained_effect_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "retained_effect_pending": {
+          "type": "boolean"
+        },
+        "retained_effect": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "record_kind": {
+              "const": "NR_RETAINED_EFFECT_1"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "binding_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "scope_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "proof_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "revalidation_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "boot": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "profile": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "fence_epoch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "native_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "sender_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "transition_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "phase": {
+              "enum": [
+                "ISSUED",
+                "CONFIRMED",
+                "FAILED"
+              ]
+            },
+            "apply_operation_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "policy_deadline_at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "key",
+            "record_kind",
+            "id",
+            "binding_id",
+            "scope_sha256",
+            "proof_version",
+            "revalidation_version",
+            "boot",
+            "profile",
+            "generation",
+            "fence_epoch",
+            "native_hash",
+            "sender_hash",
+            "transition_id",
+            "phase",
+            "apply_operation_id"
+          ]
+        },
+        "replay_window": {
+          "$ref": "#/$defs/replay_window"
+        }
+      },
+      "required": [
+        "record_kind",
+        "schema_version",
+        "key",
+        "record_version",
+        "registration_id",
+        "registration_epoch",
+        "scope",
+        "projection",
+        "channel_credential",
+        "ordinary_authority",
+        "readiness",
+        "native_lifecycle",
+        "control_seq",
+        "apply_closed",
+        "cleanup_pending",
+        "cleanup_authorization_id",
+        "ledger",
+        "current_effect",
+        "current_coverage",
+        "release_evidence",
+        "resolution",
+        "native_resolution_event",
+        "cleanup_reservation",
+        "evidence_generation",
+        "evidence_round_id"
+      ]
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "record_kind": {
+          "const": "A1_OPERATION"
+        },
+        "schema_version": {
+          "const": "d06-guest-a1-candidate-2"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^a1:operation:"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "binding_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "scope_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "command_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "command": {
+          "$ref": "#/$defs/control_request"
+        },
+        "fingerprint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "phase": {
+          "enum": [
+            "ISSUED",
+            "IN_FLIGHT",
+            "COMPLETED",
+            "RESULT_EVICTED",
+            "IN_DOUBT"
+          ]
+        },
+        "cleanup_slot": {
+          "type": "boolean"
+        },
+        "first_response": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/control_ok"
+                },
+                {
+                  "$ref": "#/$defs/error"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "operation_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "reply_pending": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "record_kind",
+        "schema_version",
+        "key",
+        "operation_id",
+        "binding_id",
+        "scope_epoch",
+        "command_revision",
+        "command",
+        "fingerprint",
+        "phase",
+        "cleanup_slot",
+        "first_response"
+      ]
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "record_kind": {
+          "const": "A1_WRITE_RECEIPT"
+        },
+        "schema_version": {
+          "const": "d06-guest-a1-candidate-2"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^a1:receipt:"
+        },
+        "write_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "binding_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "scope_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "fingerprint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "committed_record_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "cleanup_slot": {
+          "type": "boolean"
+        },
+        "phase": {
+          "enum": [
+            "COMPLETED",
+            "RESULT_EVICTED"
+          ]
+        },
+        "first_response": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/write_result"
+                },
+                {
+                  "$ref": "#/$defs/error"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "segmented_plan_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+            },
+            "record_key": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1023
+            },
+            "head": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "selection_hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "contract",
+            "record_key",
+            "seq",
+            "head",
+            "selection_hash"
+          ]
+        },
+        "write_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "record_kind",
+        "schema_version",
+        "key",
+        "write_id",
+        "binding_id",
+        "scope_epoch",
+        "fingerprint",
+        "committed_record_version",
+        "cleanup_slot",
+        "phase",
+        "first_response"
+      ]
+    },
+    "current_pointer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "const": "current"
+        },
+        "owner_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 42,
+          "pattern": "^GUEST:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "execution_contract": {
+          "const": "d06-guest-a1-candidate-2"
+        }
+      },
+      "required": [
+        "key",
+        "owner_key",
+        "session_id",
+        "execution_contract"
+      ]
+    },
+    "write_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "status": {
+          "const": "OK"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protocol_version": {
+              "const": "d06-guest-a1-candidate-2"
+            },
+            "family": {
+              "const": "STORAGE"
+            },
+            "registration_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "registration_epoch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "record_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "action": {
+              "const": "COMMIT"
+            },
+            "write_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "receipt_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "view": {
+              "$ref": "#/$defs/storage_summary"
+            }
+          },
+          "required": [
+            "protocol_version",
+            "family",
+            "registration_id",
+            "registration_epoch",
+            "record_version",
+            "action",
+            "write_id",
+            "receipt_id",
+            "view"
+          ]
+        },
+        "error": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "error"
+      ]
+    },
+    "operation_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "const": "OPERATION"
+        },
+        "selected_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "phase": {
+          "enum": [
+            "IN_FLIGHT",
+            "COMPLETED",
+            "RESULT_EVICTED",
+            "IN_DOUBT"
+          ]
+        },
+        "first_response": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/control_ok"
+                },
+                {
+                  "$ref": "#/$defs/error"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "view",
+        "selected_id",
+        "phase",
+        "first_response"
+      ]
+    },
+    "receipt_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "const": "RECEIPT"
+        },
+        "selected_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "phase": {
+          "enum": [
+            "IN_FLIGHT",
+            "COMPLETED",
+            "RESULT_EVICTED",
+            "IN_DOUBT"
+          ]
+        },
+        "first_response": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/write_result"
+                },
+                {
+                  "$ref": "#/$defs/error"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "view",
+        "selected_id",
+        "phase",
+        "first_response"
+      ]
+    },
+    "read_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "status": {
+          "const": "OK"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protocol_version": {
+              "const": "d06-guest-a1-candidate-2"
+            },
+            "family": {
+              "const": "STORAGE"
+            },
+            "registration_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "registration_epoch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "record_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "action": {
+              "const": "READ"
+            },
+            "write_id": {
+              "type": "null"
+            },
+            "receipt_id": {
+              "type": "null"
+            },
+            "view": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/storage_summary"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "view": {
+                      "const": "LEDGER"
+                    },
+                    "entries": {
+                      "type": "array",
+                      "maxItems": 512,
+                      "items": {
+                        "$ref": "#/$defs/ledger_entry"
+                      }
+                    }
+                  },
+                  "required": [
+                    "view",
+                    "entries"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/operation_view"
+                },
+                {
+                  "$ref": "#/$defs/receipt_view"
+                },
+                {
+                  "$ref": "#/$defs/segmented_ledger_view"
+                }
+              ]
+            }
+          },
+          "required": [
+            "protocol_version",
+            "family",
+            "registration_id",
+            "registration_epoch",
+            "record_version",
+            "action",
+            "write_id",
+            "receipt_id",
+            "view"
+          ]
+        },
+        "error": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "error"
+      ]
+    },
+    "cleanup_reservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allocation_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "reserved_operations": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "reserved_writes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "remaining_operations": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "remaining_writes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "allocation_epoch",
+        "reserved_operations",
+        "reserved_writes",
+        "remaining_operations",
+        "remaining_writes"
+      ]
+    },
+    "cleanup_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "write_capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "operation_capacity",
+        "write_capacity"
+      ]
+    },
+    "native_resolution_proof": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "event_id",
+            "profile",
+            "boot",
+            "scope_sha256",
+            "native_proof_sha256",
+            "owner_fence_sha256",
+            "prior_record_version",
+            "original_records_sha256",
+            "observed_at"
+          ],
+          "properties": {
+            "version": {
+              "const": "FOCURVE_D1_B5_1"
+            },
+            "kind": {
+              "const": "ROOT_TAB_REMOVED"
+            },
+            "event_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "profile": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "boot": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "scope_sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "native_proof_sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "owner_fence_sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "prior_record_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "original_records_sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "observed_at": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "event_id",
+            "profile",
+            "boot",
+            "scope_sha256",
+            "native_proof_sha256",
+            "owner_fence_sha256",
+            "prior_record_version",
+            "original_records_sha256",
+            "observed_at",
+            "replacement_document_id"
+          ],
+          "properties": {
+            "version": {
+              "const": "FOCURVE_DOCUMENT_RETIREMENT_1"
+            },
+            "kind": {
+              "enum": [
+                "ROOT_RELOAD_DOCUMENT_RETIRED",
+                "ROOT_DOCUMENT_RETIRED"
+              ]
+            },
+            "event_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "profile": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "boot": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "scope_sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "native_proof_sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "owner_fence_sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "prior_record_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "original_records_sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "observed_at": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "replacement_document_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      ]
+    },
+    "segmented_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "transactions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "entries",
+        "transactions",
+        "bytes"
+      ]
+    },
+    "segmented_header": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "budget": {
+          "$ref": "#/$defs/segmented_budget"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "head": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selection_hash": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "contract",
+        "budget",
+        "seq",
+        "entries",
+        "bytes",
+        "head",
+        "selection_hash"
+      ]
+    },
+    "segmented_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "record_kind": {
+          "const": "R11_SEGMENTED_PLAN_RECORD"
+        },
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ledger_entry"
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "delta": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ledger_entry"
+          }
+        },
+        "ack_write_id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        },
+        "ack_fingerprint": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "ack_record_version": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-fA-F-]{36}$"
+        }
+      },
+      "required": [
+        "key",
+        "record_kind",
+        "contract",
+        "scope",
+        "operation_id",
+        "seq",
+        "previous",
+        "current",
+        "digest",
+        "delta",
+        "ack_write_id",
+        "ack_fingerprint",
+        "ack_record_version"
+      ]
+    },
+    "segmented_ledger_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "const": "SEGMENTED_LEDGER"
+        },
+        "contract": {
+          "const": "R11_SEGMENTED_PLAN_CANDIDATE_2"
+        },
+        "header": {
+          "$ref": "#/$defs/segmented_header"
+        },
+        "segments": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "seq": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1023
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "minLength": 64,
+                "maxLength": 64
+              },
+              "entries": {
+                "type": "array",
+                "maxItems": 512,
+                "items": {
+                  "$ref": "#/$defs/ledger_entry"
+                }
+              }
+            },
+            "required": [
+              "seq",
+              "digest",
+              "entries"
+            ]
+          }
+        },
+        "binding_resolution": {
+          "enum": [
+            "NONE",
+            "RELEASE_VERIFIED",
+            "GONE_NATIVE"
+          ]
+        },
+        "authority_granted": {
+          "const": false
+        },
+        "release_confirmed": {
+          "const": false
+        }
+      },
+      "required": [
+        "view",
+        "contract",
+        "header",
+        "segments",
+        "binding_resolution",
+        "authority_granted",
+        "release_confirmed"
+      ]
+    },
+    "replay_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "SEQ_FENCED_REPLAY_1"
+        },
+        "next_operation_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "operation_floor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "next_write_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "write_floor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "contract",
+        "next_operation_sequence",
+        "operation_floor",
+        "next_write_sequence",
+        "write_floor"
+      ]
+    }
+  }
+}
+;
+const VERSION='d06-guest-a1-candidate-2';
+const canonical=v=>JSON.stringify(Array.isArray(v)?v.map(x=>JSON.parse(canonical(x))):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,JSON.parse(canonical(v[k]))])):v);
+const utc=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(Date.parse(v)).toISOString().slice(0,19)===v.slice(0,19);
+function valid(value,definition){return validate(value,definition);}
+function validate(value,definition,selectedSchema){
+ if(definition==='aggregate'){if(value?.document_transition_contract==='ND01_1'&&value.native_transition_contract!=='NR01_1')return false;if(value?.native_transition?.transition_kind&&(value.document_transition_contract!=='ND01_1'||!value.native_transition.document_set))return false;if(value?.native_transition?.document_set&&!value.native_transition.transition_kind)return false;const d=value?.effect_transition;if(value?.dom_transition_contract==='DP01_1'&&value.native_transition_contract!=='NR01_1')return false;if(value?.session_status==='EFFECT_VERIFYING'&&(value.dom_transition_contract!=='DP01_1'||!d||!['VERIFYING','READY'].includes(d.phase)))return false;if(d&&(value.dom_transition_contract!=='DP01_1'||d.deadline_at<=d.started_at||d.deadline_at-d.started_at>3000||new TextEncoder().encode(JSON.stringify(d)).length>8192))return false;const n=value?.native_transition;if(value?.session_status==='NATIVE_VERIFYING'&&(!n||value.native_transition_contract!=='NR01_1'||['CONFIRMED','FAILED'].includes(n.phase)))return false;if(n&&(value.native_transition_contract!=='NR01_1'||new TextEncoder().encode(JSON.stringify(n)).length>8192||n.deadline_at<=n.started_at||n.deadline_at-n.started_at>5000))return false;}
+
+ const match=(v,s)=>{
+  if(s===true)return true;if(s===false)return false;
+  if(s.$ref)return match(v,schema.$defs[s.$ref.split('/').at(-1)]);
+  if(s.oneOf&&s.oneOf.filter(x=>match(v,x)).length!==1)return false;
+  if(s.anyOf&&!s.anyOf.some(x=>match(v,x)))return false;
+  if(s.not&&match(v,s.not))return false;
+  if(s.allOf&&!s.allOf.every(x=>match(v,x)))return false;
+  if(s.if){const branch=match(v,s.if)?s.then:s.else;if(branch&&!match(v,branch))return false;}
+  if(Object.hasOwn(s,'const')&&canonical(v)!==canonical(s.const)||s.enum&&!s.enum.some(x=>canonical(x)===canonical(v)))return false;
+  if(s.type==='null'&&v!==null||s.type==='boolean'&&typeof v!=='boolean')return false;
+  if(s.type==='integer'&&(!Number.isSafeInteger(v)||v<(s.minimum??-Infinity)||v>(s.maximum??Infinity)))return false;
+  if(s.type==='string'){
+   if(typeof v!=='string'||[...v].length<(s.minLength??0)||[...v].length>(s.maxLength??Infinity)||s.pattern&&!new RegExp(s.pattern).test(v))return false;
+   if(s.format==='a1-utc-instant'&&!utc(v))return false;
+   if(s.format&&s.format!=='a1-utc-instant')return false;
+  }
+  if(s.type==='array'){
+   if(!Array.isArray(v)||v.length<(s.minItems??0)||v.length>(s.maxItems??Infinity)||s.items&&!v.every(x=>match(x,s.items)))return false;
+   if(s.uniqueItems&&new Set(v.map(canonical)).size!==v.length)return false;
+  }
+  if(s.type==='object'||s.properties||s.required){
+   if(v===null||typeof v!=='object'||Array.isArray(v)||s.required?.some(k=>!Object.hasOwn(v,k)))return false;
+   if(s.additionalProperties===false&&Object.keys(v).some(k=>!Object.hasOwn(s.properties??{},k)))return false;
+   if(Object.entries(s.properties??{}).some(([k,t])=>Object.hasOwn(v,k)&&!match(v[k],t)))return false;
+   if(s.additionalProperties&&typeof s.additionalProperties==='object'&&Object.keys(v).some(k=>!Object.hasOwn(s.properties??{},k)&&!match(v[k],s.additionalProperties)))return false;
+  }
+  return true;
+ };
+ return !!(!definition||schema.$defs[definition])&&match(value,selectedSchema??(definition?schema.$defs[definition]:schema));
+}
+const same=(a,b)=>canonical(a)===canonical(b);
+async function digest(v){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(v))))).map(x=>x.toString(16).padStart(2,'0')).join('');}
+const fail=code=>{throw Error(code);};
+function preflight(snapshot,hostPolicy,{isolatedTrial=false,limitedProduct11=false,newlyGenerated=false}={}){
+ if(!valid(snapshot,'guest_snapshot'))fail('INVALID_SNAPSHOT');
+ hostPolicy.validateSnapshot(snapshot,false);
+ if(snapshot.owner_user_id!==null)fail('OWNER_MISMATCH');
+ if(newlyGenerated&&(!(isolatedTrial||limitedProduct11)||snapshot.format_version!=='1.1'))fail('SNAPSHOT_ISSUANCE_OFF');
+ if(Object.values(snapshot.content_policy).some(x=>x&&typeof x==='object'&&x.enabled))fail('FEATURE_NOT_IMPLEMENTED');
+ const shorts=snapshot.sites.some(x=>x.feature_policies.some(f=>f.enabled));
+ // U06 approved: Core arbitrates RECORD vs confirmed FEATURE; failures never fall back to RECORD.
+ return snapshot;
+}
+async function makeGuestSnapshot({owner,sites,sourceVersion,createdAt,contentPolicy,isolatedTrial=false,limitedProduct11=false},hostPolicy){
+ const s={policy_snapshot_id:crypto.randomUUID(),format_version:'1.1',owner_user_id:null,executor_id:owner.installation_id,created_at:createdAt,source_version:sourceVersion,sites:structuredClone(sites),content_policy:contentPolicy===undefined?hostPolicy.defaultContent():structuredClone(contentPolicy)};
+ preflight(s,hostPolicy,{isolatedTrial,limitedProduct11,newlyGenerated:true});return s;
+}
+const makeTrialSnapshot=(input,hostPolicy)=>makeGuestSnapshot({...input,isolatedTrial:true},hostPolicy);
+const ref=async s=>({policy_snapshot_id:s.policy_snapshot_id,snapshot_format:s.format_version,snapshot_sha256:await digest(s),source_version:s.source_version});
+const B5_PROFILE=Object.freeze({id:'FOCURVE_B5_1',max_documents:5,total_operations:160,total_writes:320,per_binding_operations:32,per_binding_writes:64});
+function trialReservations(bindings,profile=null){
+ if(profile!==null&&!same(profile,B5_PROFILE))fail('INVALID_CLEANUP_RESERVATION');
+ const maxOperations=profile?160:128,maxWrites=profile?320:256;
+ let operations=0,writes=0;
+ for(const b of bindings){
+  if(!valid(b,'binding'))fail('INVALID_A1_RECORD');
+  const r=b.cleanup_reservation;
+  if(r.reserved_operations!==32||r.reserved_writes!==64||r.remaining_operations>32||r.remaining_writes>64)fail('INVALID_CLEANUP_RESERVATION');
+  // Resolution, not tab visibility, controls reservation release.
+  if(b.resolution==='NONE'||b.cleanup_pending){operations+=32;writes+=64;}
+ }
+ if(operations>maxOperations||writes>maxWrites)fail('CLEANUP_CAPACITY');
+ return {operations,writes,available_operations:maxOperations-operations,available_writes:maxWrites-writes};
+}
+function effectConfirmed(e){return valid(e,'effect')&&e.route_kind==='SHORTS'&&e.viewer_count>0&&e.media_count>0&&e.hidden_viewer_count===e.viewer_count&&e.inert_viewer_count===e.viewer_count&&e.paused_media_count===e.media_count&&e.observer_ready&&e.scan_completed_without_error&&e.error_count===0;}
+function releaseConfirmed(e){return valid(e,'release_evidence')&&e.observer_stopped&&e.timers_cleared&&e.listeners_removed&&e.notice_removed&&e.owned_changes_restored&&e.remaining_owned_changes===0&&e.error_count===0;}
+function workerSender(s,runtime){return !!s&&s.id===runtime.id&&s.url===runtime.getURL('background/service-worker.js')&&s.origin===runtime.getURL('').replace(/\/$/,'')&&!Object.hasOwn(s,'tab');}
+
+function bootstrapRejectedFields(value){const spec=schema.$defs.bootstrap;if(value===null||typeof value!=="object"||Array.isArray(value))return ["$object"];const fields=Object.keys(spec.properties).filter(k=>spec.required.includes(k)&&!Object.hasOwn(value,k)||Object.hasOwn(value,k)&&!validate(value[k],null,spec.properties[k]));if(Object.keys(value).some(k=>!Object.hasOwn(spec.properties,k)))fields.push("$extra");return fields.slice(0,12);}
+const bootstrapSchemaIdentity=()=>digest(schema);
+;return {VERSION,canonical,valid,same,digest,fail,preflight,makeGuestSnapshot,makeTrialSnapshot,ref,B5_PROFILE,trialReservations,effectConfirmed,releaseConfirmed,workerSender,bootstrapRejectedFields,bootstrapSchemaIdentity};})();
+modules["src/additional-observation-journal.js"]=(()=>{const { digest }=modules["a1/contract.mjs"];
+
+const KEY = 'amvp_journal_v1:time-observations';
+const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+const hash = /^[a-f0-9]{64}$/;
+const fail = code => { throw Error(code); };
+const fresh = () => ({ key: KEY, version: 1, epoch: 0, context: null, cursor: null, captures: [], obligations: [] });
+function validate(s) {
+  if (s?.key !== KEY || s.version !== 1 || !Number.isSafeInteger(s.epoch) || s.epoch < 0
+    || !Array.isArray(s.captures) || !Array.isArray(s.obligations)) fail('INVALID_OBSERVATION_JOURNAL');
+  let previous = null;
+  const ids = new Set();
+  for (const [i, row] of s.captures.entries()) {
+    if (!uuid.test(row.id) || ids.has(row.id) || row.seq !== i + 1
+      || row.previous !== previous || !hash.test(row.hash)) fail('INVALID_OBSERVATION_CHAIN');
+    ids.add(row.id); previous = row.hash;
+  }
+  const last = s.captures.at(-1);
+  if (last ? s.cursor?.seq !== last.seq || s.cursor?.hash !== last.hash : s.cursor !== null) fail('INVALID_OBSERVATION_CURSOR');
+}
+/** Local observation staging, NOT ClockedUsageSegment or a Server outbox.
+ * No duration/confirmed debit is manufactured before privileged calibration.
+ * Capacity exhaustion fails closed; pending captures are never evicted.
+ */
+class AdditionalObservationJournal {
+  constructor(db, { capacity = 4096 } = {}) {
+    if (!Number.isSafeInteger(capacity) || capacity < 1) fail('INVALID_CAPACITY');
+    this.db = db;
+    this.capacity = capacity;
+  }
+  async transact(mode, reducer) {
+    let cause;
+    try {
+      return await this.db.transaction(mode, (tx, done) => {
+        const store = tx.objectStore('metadata');
+        const request = store.get(KEY);
+        request.onsuccess = () => {
+          try {
+            const state = request.result ?? fresh(); validate(state);
+            const result = reducer(state);
+            if (result?.then) fail('ASYNC_TRANSACTION');
+            validate(state);
+            if (mode === 'readwrite') store.put(state);
+            done(structuredClone(result));
+          } catch (error) { cause = error; tx.abort(); }
+        };
+      });
+    } catch (error) { throw cause ?? new Error('OBSERVATION_STORAGE_UNCONFIRMED', { cause: error }); }
+  }
+  async recover() {
+    const state = await this.transact('readonly', s => s);
+    // Hash outside the IDB transaction; recovery never changes authority or data.
+    for (const row of state.captures) {
+      const { hash: expected, ...payload } = row;
+      if (await digest(payload) !== expected) fail('OBSERVATION_HASH_MISMATCH');
+    }
+    return state;
+  }
+  async start(context) {
+    const captured = structuredClone(context);
+    if (!captured || Object.keys(captured).sort().join(',') !== 'bootId,executorId,ownerBindingId'
+      || Object.values(captured).some(value => typeof value !== 'string' || !uuid.test(value))) fail('INVALID_CAPTURE_CONTEXT');
+    await this.recover();
+    return this.transact('readwrite', s => {
+      if (s.epoch === Number.MAX_SAFE_INTEGER) fail('EPOCH_EXHAUSTED');
+      if (s.obligations.length >= this.capacity) fail('OBSERVATION_CAPACITY_EXHAUSTED');
+      const epoch = ++s.epoch;
+      s.context = captured;
+      // Each start requires verified recovery; no assumption that a closed browser used zero time.
+      s.obligations.push({ epoch, context: captured, reason: 'RESTART_UNCONFIRMED' });
+      return epoch;
+    });
+  }
+  async append(epoch, id, boundary) {
+    if (!Number.isSafeInteger(epoch) || epoch < 1) fail('INVALID_COLLECTOR_EPOCH');
+    if (!uuid.test(id)) fail('INVALID_CAPTURE_ID');
+    const b = structuredClone(boundary);
+    if (!b || !Number.isSafeInteger(b.revision) || b.revision < 0
+      || !Number.isFinite(b.observedMonoMs) || b.observedMonoMs < 0
+      || !['UNKNOWN','INELIGIBLE','CANDIDATE'].includes(b.status)
+      || typeof b.reason !== 'string' || b.reason.length > 80
+      || b.collectionEligible !== (b.status === 'CANDIDATE')
+      || b.requiresLimitedSiteHold !== (b.status === 'UNKNOWN')
+      || b.priorTailRequiresValidation !== true
+      || Object.keys(b).sort().join(',') !== 'collectionEligible,observedMonoMs,priorTailRequiresValidation,reason,requiresLimitedSiteHold,revision,status,target') fail('INVALID_BOUNDARY');
+    if (b.status === 'CANDIDATE') {
+      if (!b.target || Object.keys(b.target).sort().join(',') !== 'host,tabId,windowId'
+        || !Number.isSafeInteger(b.target.tabId) || b.target.tabId < 0
+        || !Number.isSafeInteger(b.target.windowId) || b.target.windowId < 0
+        || typeof b.target.host !== 'string' || !b.target.host || b.target.host.length > 253
+        || /[\s/?#@]/.test(b.target.host)) fail('INVALID_TARGET');
+    } else if (b.target !== null) fail('INVALID_TARGET');
+    const snapshot = await this.recover();
+    if (snapshot.epoch !== epoch) fail('STALE_COLLECTOR');
+    const existing = snapshot.captures.find(row => row.id === id);
+    if (existing) {
+      if (existing.epoch !== epoch || await digest(existing.boundary) !== await digest(b)) fail('CAPTURE_ID_CONFLICT');
+      // Recheck fencing even on duplicate return.
+      return this.transact('readonly', s => { if (s.epoch !== epoch) fail('STALE_COLLECTOR'); return existing; });
+    }
+    const payload = { id, epoch, context: snapshot.context, seq: (snapshot.cursor?.seq ?? 0) + 1,
+      previous: snapshot.cursor?.hash ?? null, boundary: b };
+    const row = { ...payload, hash: await digest(payload) };
+    return this.transact('readwrite', s => {
+      if (s.epoch !== epoch) fail('STALE_COLLECTOR');
+      if (s.cursor?.hash !== snapshot.cursor?.hash) fail('CURSOR_CONFLICT');
+      if (s.captures.length >= this.capacity) fail('OBSERVATION_CAPACITY_EXHAUSTED');
+      const last = s.captures.at(-1);
+      if (last?.epoch === epoch && (b.observedMonoMs < last.boundary.observedMonoMs
+        || b.revision < last.boundary.revision)) fail('OBSERVATION_ORDER_INVALID');
+      s.captures.push(row);
+      s.cursor = { seq: row.seq, hash: row.hash };
+      return row;
+    });
+  }
+}
+;return {AdditionalObservationJournal};})();
+modules["src/additional-clock-candidate-issuer.js"]=(()=>{const {canonical,digest}=modules["a1/contract.mjs"];
+const {AdditionalObservationJournal}=modules["src/additional-observation-journal.js"];
+const copy=structuredClone,same=(a,b)=>canonical(a)===canonical(b),need=(v,c)=>{if(!v)throw Error(c);};
+const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
+const finite=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER;
+const realms=new WeakMap();
+const rawRef=s=>({key:s.key,epoch:s.epoch,cursor:copy(s.cursor),context:copy(s.context)});
+/** DRAFT/NOT_ADOPTED Core raw candidate producer per policy-time clauses103-104.
+ * Local clock object identity is only a candidate monotonic lifetime, NEVER
+ * authenticated boot provenance. Clock/UTC samples remain untrusted observations.
+ * No calibration, trusted anchor, registration/HTTP, usage, day/carry, resolution
+ * or collector-start authority is produced. Private registration proposal only.
+ */
+class DraftClockCandidateIssuer {
+ constructor({draft=false,journal,store,capture=()=>null,isCurrent=()=>false,clock=globalThis.performance,wall=()=>Date.now()}={}){
+  need(draft===true&&journal instanceof AdditionalObservationJournal&&store?.db===journal.db&&typeof store?.atomic==='function','DRAFT_CLOCK_DEPENDENCIES');
+  need(clock&&typeof clock==='object'&&typeof clock.now==='function'&&typeof wall==='function','DRAFT_CLOCK_OBSERVER_REQUIRED');
+  if(!realms.has(clock))realms.set(clock,{id:crypto.randomUUID(),boots:new Map()});
+  this.realm=realms.get(clock);Object.assign(this,{journal,store,capture,isCurrent,clock,wall});
+ }
+ current(t,c){const v=this.isCurrent(t,copy(c));if(v&&typeof v.then==='function')Promise.resolve(v).catch(()=>{});need(v===true&&same(this.capture(t),c),'CLOCK_CANDIDATE_CURRENT_UNCONFIRMED');}
+ context(t){const c=copy(this.capture(t));need(c&&uuid(c.owner_binding_id)&&uuid(c.executor_id)&&typeof c.owner_key==='string'&&c.owner_key.length>0&&typeof c.owner_fence_epoch==='string'&&c.owner_fence_epoch&&typeof c.lifetime_ref==='string'&&c.lifetime_ref,'CLOCK_CANDIDATE_SCOPE_UNAVAILABLE');this.current(t,c);return c;}
+ key(requestId){need(uuid(requestId),'CLOCK_CANDIDATE_REQUEST_INVALID');return 'amvp:draft-clock-candidate:'+requestId;}
+ atomic(t,c,work){return this.store.atomic((tx,done,reject)=>{
+  const md=tx.objectStore('metadata'),q=md.getAll();q.onsuccess=()=>{try{this.current(t,c);const fence=q.result.find(r=>r.key==='a1:owner-fence');need(fence&&!fence.transitioning&&fence.owner_context===c.owner_key&&fence.epoch===c.owner_fence_epoch,'CLOCK_CANDIDATE_OWNER_FENCE');done(copy(work(q.result,md)));}catch(e){reject(e);}};
+ });}
+ identity(row,c){need(row&&same(row.source,c)&&row.realm_id===this.realm.id,'CLOCK_CANDIDATE_SCOPE_OR_REALM_CHANGED');}
+ origin(){const n=this.clock.timeOrigin;need(finite(n),'CLOCK_ORIGIN_UNOBSERVED');return n;}
+ async original(t,c,row){
+  this.identity(row,c);need(row.phase==='RECORDED'&&row.original&&await digest(row.original)===row.original_sha256,'CLOCK_CANDIDATE_ORIGINAL_UNAVAILABLE');
+  const o=row.original,i=row.intent;
+  need(i&&row.key===this.key(i.request_id)&&o.contract==='DRAFT_CLOCK_CANDIDATE_1'&&o.request_id===i.request_id&&o.owner_binding_id===c.owner_binding_id&&o.executor_id===c.executor_id&&same(o.proposed_identity,{boot_id:i.boot_id,clock_epoch:i.clock_epoch,anchor_id:i.anchor_id})&&same(o.predecessor,i.predecessor)&&o.quality==='UNKNOWN'&&o.restart_verified===false&&o.calibrated===false,'CLOCK_CANDIDATE_ORIGINAL_BINDING');
+  need(this.origin()===row.intent.origin_observed,'CLOCK_CANDIDATE_REALM_RETIRED');this.current(t,c);return copy(row);
+ }
+ async issue(t,requestId){
+  const c=this.context(t),key=this.key(requestId);let row=await this.atomic(t,c,rows=>rows.find(r=>r.key===key)??null);this.current(t,c);
+  if(row){this.identity(row,c);if(row.phase==='RECORDED')return this.original(t,c,row);need(row.phase==='INTENT','CLOCK_CANDIDATE_SAMPLE_UNCONFIRMED');}
+  if(!row){
+   const raw=await this.journal.recover();this.current(t,c);const predecessor=rawRef(raw),origin=this.origin();
+   let boot=this.realm.boots.get(c.executor_id);
+   if(!boot||boot.origin!==origin){boot={origin,boot_id:crypto.randomUUID(),clock_epoch:crypto.randomUUID()};this.realm.boots.set(c.executor_id,boot);}
+   const intent={request_id:requestId,boot_id:boot.boot_id,clock_epoch:boot.clock_epoch,anchor_id:crypto.randomUUID(),origin_observed:origin,predecessor};
+   row=await this.atomic(t,c,(rows,md)=>{
+    const existing=rows.find(r=>r.key===key);if(existing){this.identity(existing,c);return existing;}
+    const current=rows.find(r=>r.key===raw.key);
+    need(current?same(rawRef(current),predecessor):predecessor.epoch===0&&predecessor.cursor===null&&predecessor.context===null,'CLOCK_RAW_FRONTIER_CHANGED');
+    const bootKey='amvp:draft-clock-boot:'+boot.boot_id,bootOriginal={key:bootKey,executor_id:c.executor_id,realm_id:this.realm.id,origin_observed:origin,boot_id:boot.boot_id,quality:'UNKNOWN'};
+    const oldBoot=rows.find(r=>r.key===bootKey);need(!oldBoot||same(oldBoot,bootOriginal),'CLOCK_BOOT_ORIGINAL_CONFLICT');if(!oldBoot)md.add(bootOriginal);
+    const saved={key,source:c,realm_id:this.realm.id,phase:'INTENT',intent,original:null,original_sha256:null};md.add(saved);return saved;
+   });this.current(t,c);
+  }
+  if(row.phase==='RECORDED')return this.original(t,c,row);
+  const started=await this.atomic(t,c,(rows,md)=>{
+   const live=rows.find(r=>r.key===key);this.identity(live,c);need(live.phase==='INTENT'&&same(live.intent,row.intent),'CLOCK_CANDIDATE_SAMPLE_UNCONFIRMED');
+   const raw=rows.find(r=>r.key===live.intent.predecessor.key),expected=live.intent.predecessor;need(raw?same(rawRef(raw),expected):expected.epoch===0&&expected.cursor===null&&expected.context===null,'CLOCK_RAW_FRONTIER_CHANGED');
+   live.phase='SAMPLING';md.put(live);return live;
+  });this.current(t,c);
+  // No await among raw bracket reads. No rounding or calibrated point is chosen.
+  const originBefore=this.origin(),before=this.clock.now(),wall=this.wall(),after=this.clock.now(),originAfter=this.origin();
+  need(finite(before)&&finite(after)&&Number.isSafeInteger(wall),'CLOCK_RAW_SAMPLE_INVALID');
+  const observedWall=new Date(wall).toISOString(),anomalies=[];
+  if(after<before)anomalies.push('MONOTONIC_REVERSED');if(originBefore!==originAfter||originBefore!==started.intent.origin_observed)anomalies.push('ORIGIN_CHANGED');
+  const original={contract:'DRAFT_CLOCK_CANDIDATE_1',request_id:requestId,owner_binding_id:c.owner_binding_id,executor_id:c.executor_id,
+   proposed_identity:{boot_id:started.intent.boot_id,clock_epoch:started.intent.clock_epoch,anchor_id:started.intent.anchor_id},
+   observations:{origin_before_ms:originBefore,mono_before_ms:before,observed_wall_utc:observedWall,mono_after_ms:after,origin_after_ms:originAfter},
+   predecessor:copy(started.intent.predecessor),anomalies,quality:'UNKNOWN',restart_verified:false,calibrated:false};
+  const hash=await digest(original);this.current(t,c);
+  row=await this.atomic(t,c,(rows,md)=>{
+   const live=rows.find(r=>r.key===key);this.identity(live,c);need(live.phase==='SAMPLING'&&same(live.intent,started.intent),'CLOCK_CANDIDATE_CONFLICT');
+   const raw=rows.find(r=>r.key===live.intent.predecessor.key),expected=live.intent.predecessor;need(raw?same(rawRef(raw),expected):expected.epoch===0&&expected.cursor===null&&expected.context===null,'CLOCK_RAW_FRONTIER_CHANGED');
+   live.phase='RECORDED';live.original=original;live.original_sha256=hash;md.put(live);return live;
+  });return this.original(t,c,row);
+ }
+ // DRAFT durable request only. Never authorizes transport or registration.
+ async stageRegistration(t,requestId){
+  const c=this.context(t),input=await this.prepareRegistration(t,requestId);this.current(t,c);
+  const key='amvp:draft-clock-registration:'+requestId;
+  const expected={key,phase:'PENDING',source:c,realm_id:this.realm.id,input};
+  const result=await this.atomic(t,c,(rows,md)=>{
+   const original=rows.find(r=>r.key===this.key(requestId));this.identity(original,c);
+   need(original.phase==='RECORDED'&&same(original.original,input.original)&&original.original_sha256===input.source_sha256,'CLOCK_REGISTRATION_ORIGINAL_CHANGED');
+   const existing=rows.find(r=>r.key===key);
+   need(!existing||same(existing,expected),'CLOCK_REGISTRATION_REQUEST_CONFLICT');
+   if(!existing)md.add(expected);return existing??expected;
+  });this.current(t,c);need(this.origin()===input.original.observations.origin_after_ms,'CLOCK_CANDIDATE_REALM_RETIRED');return copy(result);
+ }
+ async prepareRegistration(t,requestId){
+  const c=this.context(t),key=this.key(requestId),row=await this.atomic(t,c,rows=>rows.find(r=>r.key===key));this.current(t,c);const saved=await this.original(t,c,row);
+  const raw=await this.journal.recover();this.current(t,c);const previous=saved.original.predecessor;
+  if(previous.cursor)need(raw.captures.some(r=>r.seq===previous.cursor.seq&&r.hash===previous.cursor.hash),'CLOCK_PREDECESSOR_ORIGINAL_MISSING');
+  need(!previous.context||previous.context.ownerBindingId===c.owner_binding_id&&previous.context.executorId===c.executor_id,'CLOCK_OWNER_TRANSFER_NOT_ADOPTED');
+  need(saved.original.anomalies.length===0,'CLOCK_ANOMALOUS_CANDIDATE_HOLD');
+  const result={contract:'DRAFT_CLOCK_REGISTRATION_INPUT_1',request_id:requestId,original:copy(saved.original),source_sha256:saved.original_sha256,requested_verification_state:'PENDING',ready_for_registration:false,
+   qualification:{calibration_profile_ref:null,approved_tolerance_ms:null,anchor_utc:null,anchor_mono_ms:null,proof_sha256:null,restart_proof_ref:null,day_allocation_ref:null}};
+  // This is NOT an amvp_clock_anchors SQL row: required proof/calibrated fields
+  // remain absent/null for the future authorized validator, never self-certified.
+  this.current(t,c);need(this.origin()===saved.intent.origin_observed,'CLOCK_CANDIDATE_REALM_RETIRED');return copy(result);
+ }
+ // DRAFT local consumer only: no new statement, transport, current-head DTO,
+ // metadata mutation or admission grant. Source must independently authenticate
+ // signer/profile/calibration, authoritative current head and Core boot mapping.
+ async readRegistration(t,requestId,{source,coreBoot}={}){
+  need(uuid(coreBoot),'CLOCK_REGISTRATION_CORE_BINDING_REQUIRED');
+  need(source&&['capture','lookup','verify','isCurrent'].every(k=>typeof source[k]==='function'),'CLOCK_REGISTRATION_SOURCE_UNAVAILABLE');
+  const methods={capture:source.capture,lookup:source.lookup,verify:source.verify,isCurrent:source.isCurrent};
+  const c=this.context(t),input=await this.prepareRegistration(t,requestId);this.current(t,c);
+  const key='amvp:draft-clock-registration:'+requestId,expected={key,phase:'PENDING',source:c,realm_id:this.realm.id,input};
+  const pending=await this.atomic(t,c,rows=>{const saved=rows.find(r=>r.key===key);need(saved&&same(saved,expected),'CLOCK_REGISTRATION_PENDING_CHANGED');return saved;});
+  const binding={request_id:requestId,core_boot_id:coreBoot,realm_id:this.realm.id,source:copy(c),pending:copy(pending)};
+  const context=methods.capture.call(source,copy(binding));
+  if(context&&typeof context.then==='function')Promise.resolve(context).catch(()=>{});
+  need(context&&typeof context==='object'&&typeof context.then!=='function','CLOCK_REGISTRATION_SOURCE_UNAVAILABLE');
+  const current=()=>{
+   this.current(t,c);need(this.origin()===input.original.observations.origin_after_ms,'CLOCK_CANDIDATE_REALM_RETIRED');
+   need(Object.keys(methods).every(k=>source[k]===methods[k]),'CLOCK_REGISTRATION_SOURCE_NOT_CURRENT');
+   const live=methods.isCurrent.call(source,context);if(live&&typeof live.then==='function')Promise.resolve(live).catch(()=>{});
+   need(live===true,'CLOCK_REGISTRATION_SOURCE_NOT_CURRENT');
+  };
+  current();const record=copy(await methods.lookup.call(source,requestId,context));current();
+  need(record&&Object.keys(record).sort().join(',')==='original,pendingSha256,proofSha256,requestId,revision,signature,state'
+   &&record.requestId===requestId&&record.state==='VERIFIED'&&Number.isSafeInteger(record.revision)&&record.revision>=1
+   &&typeof record.original==='string'&&typeof record.signature==='string'&&record.signature.length>0
+   &&typeof record.proofSha256==='string'&&/^[a-f0-9]{64}$/.test(record.proofSha256),'CLOCK_REGISTRATION_ORIGINAL_BINDING');
+  const original=JSON.parse(record.original),pendingHash=await digest(pending);current();
+  need(canonical(original)===record.original&&original.format==='FOCURVE_CLOCK_CALIBRATION_DRAFT_1'&&original.action==='REGISTER'
+   &&record.pendingSha256===pendingHash&&original.pending_sha256===pendingHash&&original.request_id===requestId
+   &&original.source_sha256===input.source_sha256&&original.owner_binding_id===c.owner_binding_id&&original.executor_id===c.executor_id
+   &&same({boot_id:original.boot_id,clock_epoch:original.clock_epoch,anchor_id:original.anchor_id},input.original.proposed_identity),
+   'CLOCK_REGISTRATION_ORIGINAL_BINDING');
+  need(await digest({original,signature:record.signature})===record.proofSha256,'CLOCK_REGISTRATION_ORIGINAL_BINDING');current();
+  need(await methods.verify.call(source,copy(record),copy(binding),context)===true,'CLOCK_REGISTRATION_UNVERIFIED');current();
+  await this.atomic(t,c,rows=>{
+   current();need(same(rows.find(r=>r.key===key),pending),'CLOCK_REGISTRATION_PENDING_CHANGED');
+   const saved=rows.find(r=>r.key===this.key(requestId));this.identity(saved,c);
+   need(saved.phase==='RECORDED'&&saved.original_sha256===input.source_sha256&&same(saved.original,input.original),'CLOCK_REGISTRATION_ORIGINAL_CHANGED');
+   return null;
+  });
+  current();return copy(record);
+ }
+}
+;return {DraftClockCandidateIssuer};})();
+modules["member-a1/schedule-deadline.mjs"]=(()=>{const {DraftClockCandidateIssuer}=modules["src/additional-clock-candidate-issuer.js"];
+const {digest, same}=modules["member-a1/contract.mjs"];
+const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const PREFIX='member:schedule-deadline:';
+const ALARM='focurve-member-fixed-end:';
+const terminal=s=>['ENDED','START_FAILED','INTERRUPTED'].includes(s);
+const fail=code=>{throw Error(code);};
+const utc=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(Date.parse(v)).toISOString()===v;
+function validatePlan(p){
+ if(!p||Object.keys(p).sort().join(',')!=='command_id,occurrence_id,schedule_id,schedule_version,scheduled_end_at,scheduled_start_at,session_id'
+   ||['command_id','occurrence_id','schedule_id','session_id'].some(k=>typeof p[k]!=='string'||!UUID.test(p[k]))
+   ||!Number.isSafeInteger(p.schedule_version)||p.schedule_version<1||!utc(p.scheduled_start_at)||!utc(p.scheduled_end_at))fail('INVALID_SCHEDULE_DEADLINE');
+ const length=Date.parse(p.scheduled_end_at)-Date.parse(p.scheduled_start_at);
+ if(length<60000||length>180*60000||length%60000!==0)fail('INVALID_SCHEDULE_DEADLINE');
+}
+/** Opt-in internal service for an ALREADY admitted session. Does not start a
+ * session or grant PR46 readiness. Production admission/clock verification and
+ * Worker alarm wiring and authenticated supply remain required before activation.
+ */
+class ScheduleDeadline {
+ constructor(core,{verifyScheduledAdmission=()=>false}={}){this.core=core;this.verify=verifyScheduledAdmission;}
+ async read(sessionId){
+  const row=await this.core.store.read(PREFIX+sessionId);if(!row)return null;
+  const {sha256,...payload}=row;
+  if(await digest(payload)!==sha256||row.key!==PREFIX+sessionId||row.version!==1
+    ||!['ARMED','ENDING','RELEASED'].includes(row.phase)
+    ||!Number.isFinite(row.anchor_wall)||!Number.isFinite(row.anchor_mono)||row.anchor_mono<0
+    ||typeof row.boot_epoch!=='string'||!UUID.test(row.boot_epoch)
+    ||typeof row.owner_fence!=='string'||!UUID.test(row.owner_fence)
+    ||typeof row.executor_id!=='string'||!UUID.test(row.executor_id)
+    ||typeof row.owner_key!=='string'||!/^MEMBER:[1-9][0-9]*$/.test(row.owner_key)
+    ||!Number.isSafeInteger(row.command_revision)||row.command_revision<1)fail('INVALID_SCHEDULE_DEADLINE_RECORD');
+  validatePlan(row.plan);return row;
+ }
+ scope(b,row){
+  const s=b?.state?.session,a=b?.a,c=s?.member_admission?.command;
+  if(!b||a.session_id!==row.plan.session_id||s.start_request_id!==row.plan.command_id||c?.command_id!==row.plan.command_id
+    ||a.owner_context!==row.owner_key||a.executor_id!==row.executor_id||b.ownerFenceEpoch!==row.owner_fence
+    ||!same(a.snapshot_ref,row.snapshot_ref)||c.desired_revision!==row.command_revision)fail('STALE_SCHEDULE_SCOPE');
+  if(a.boot_epoch!==this.core.boot||row.boot_epoch!==this.core.boot)fail('SCHEDULE_DEADLINE_REVALIDATION_REQUIRED');
+ }
+ async save(payload,expected,b){
+  const row={...payload,sha256:await digest(payload)},c=this.core;
+  return c.store.atomic((tx,done,reject)=>{
+   const md=tx.objectStore('metadata'),keys=[row.key,'current','a1:aggregate:'+row.plan.session_id,'a1:owner-fence'],found={};let pending=keys.length;
+   for(const key of keys){const q=md.get(key);q.onsuccess=()=>{
+    found[key]=q.result;if(--pending)return;
+    try{
+     const current=found.current,a=found['a1:aggregate:'+row.plan.session_id],f=found['a1:owner-fence'];
+     if((found[row.key]?.sha256??null)!==expected)fail('SCHEDULE_DEADLINE_CAS_CONFLICT');
+     if(current?.session_id!==row.plan.session_id||current.owner_key!==row.owner_key||a?.record_version!==b.a.record_version
+       ||a.boot_epoch!==c.boot||f?.epoch!==row.owner_fence||f.owner_context!==row.owner_key||f.transitioning)fail('STALE_SCHEDULE_SCOPE');
+     md.put(row);done(row);
+    }catch(error){reject(error);}
+   };}
+  });
+ }
+ arm(input){const plan=structuredClone(input);return this.core.serial(()=>this.armAdmitted(plan));}
+ // Internal: caller already owns Core.serial; retains the same admission verifier.
+ async armAdmitted(input){const plan=structuredClone(input);
+  validatePlan(plan);await this.core.ready;const b=await this.core.bundle();
+  if(!b||terminal(b.a.session_status)||b.a.intent==='END')fail('SCHEDULE_SESSION_NOT_ACTIVE');
+  const clock={wall:this.core.now(),mono:this.core.mono(),boot:this.core.boot};
+  if(!Number.isFinite(clock.wall)||!Number.isFinite(clock.mono)||clock.mono<0)fail('SCHEDULE_CLOCK_UNCONFIRMED');
+  // Private opt-in draft only. Clock registration is necessary input to the
+  // separate existing admission verifier, never a substitute for admission7.
+  const supplied=this.core.env?.draftScheduledClockRegistration??null;
+  let registration=null,issuer,actor,requestId,source;
+  const currentSupply=()=>{
+   if(supplied&&(this.core.env?.draftScheduledClockRegistration!==supplied||supplied.draft!==true
+    ||supplied.issuer!==issuer||supplied.actor!==actor||supplied.requestId!==requestId||supplied.source!==source
+    ||issuer.store!==this.core.store||this.core.boot!==clock.boot))fail('SCHEDULE_CLOCK_REGISTRATION_CHANGED');
+  };
+  if(supplied!==null){
+   ({issuer,actor,requestId,source}=supplied);
+   if(supplied.draft!==true||!(issuer instanceof DraftClockCandidateIssuer)||issuer.store!==this.core.store)fail('SCHEDULE_CLOCK_REGISTRATION_UNAVAILABLE');
+   const local=issuer.context(actor);
+   if(local.owner_key!==b.a.owner_context||local.executor_id!==b.a.executor_id||local.owner_fence_epoch!==b.ownerFenceEpoch)fail('SCHEDULE_CLOCK_REGISTRATION_SCOPE');
+   registration=await issuer.readRegistration(actor,requestId,{source,coreBoot:clock.boot});currentSupply();
+  }
+  const admissionContext={session:structuredClone(b.state.session),generation:b.a.generation,clock:structuredClone(clock)};
+  if(registration)admissionContext.clock_registration=structuredClone(registration);
+  const admission=await this.verify(structuredClone(plan),admissionContext);
+  const serverWall=admission===true?clock.wall:admission?.counterpartAt;
+  if(!Number.isSafeInteger(serverWall)||serverWall<Date.parse(plan.scheduled_start_at))fail('SCHEDULE_ADMISSION_UNVERIFIED');
+  currentSupply();
+  const existing=await this.read(plan.session_id);
+  if(existing&&!same(existing.plan,plan))fail('SCHEDULE_DEADLINE_CONFLICT');
+  const {sha256:_ignored,...prior}=existing??{};
+  const row={key:PREFIX+plan.session_id,version:1,plan,owner_key:b.a.owner_context,executor_id:b.a.executor_id,
+   owner_fence:b.ownerFenceEpoch,snapshot_ref:structuredClone(b.a.snapshot_ref),command_revision:b.state.session.member_admission.command.desired_revision,
+   boot_epoch:this.core.boot,anchor_wall:serverWall,anchor_mono:clock.mono,phase:existing?.phase??'ARMED'};
+  this.scope(b,row);
+  if(existing){
+   // Revalidation may replace a lost boot anchor, never deadline or owner scope.
+   if(existing.owner_key!==row.owner_key||existing.executor_id!==row.executor_id||existing.owner_fence!==row.owner_fence
+     ||!same(existing.snapshot_ref,row.snapshot_ref)||existing.command_revision!==row.command_revision)fail('STALE_SCHEDULE_SCOPE');
+   if(existing.boot_epoch===row.boot_epoch){row.anchor_wall=prior.anchor_wall;row.anchor_mono=prior.anchor_mono;}
+  }
+  if(!Number.isFinite(row.anchor_wall)||!Number.isFinite(row.anchor_mono)||row.anchor_mono<0)fail('SCHEDULE_CLOCK_UNCONFIRMED');
+  if(supplied!==null){
+   const latest=await issuer.readRegistration(actor,requestId,{source,coreBoot:clock.boot});currentSupply();
+   if(!same(latest,registration))fail('SCHEDULE_CLOCK_REGISTRATION_CHANGED');
+  }
+  const saved=await this.save(row,existing?.sha256??null,b);currentSupply();return this.enforce(saved);
+ }
+ // Durable END authorizes only the existing cleanup machinery on a recovered
+ // aggregate. Never re-anchor, save/clear this old deadline, or attest release.
+ cleanupAfterRestart(sessionId){if(!UUID.test(sessionId))return Promise.reject(Error('INVALID_SCHEDULE_DEADLINE'));return this.core.serial(async()=>{
+  const c=this.core;await c.ready;const row=await this.read(sessionId),b=await c.bundle();
+  if(!row)fail('SCHEDULE_DEADLINE_NOT_FOUND');
+  // Reuse every original identity/fence/plan scope check. Only the old row boot
+  // may differ; the aggregate itself must have passed existing Core.initialize.
+  try{this.scope(b,row);}catch(error){if(error.message!=='SCHEDULE_DEADLINE_REVALIDATION_REQUIRED')throw error;}
+  if(!b||b.a.boot_epoch!==c.boot||row.boot_epoch===c.boot||!['ARMED','ENDING'].includes(row.phase)
+    ||b.a.intent!=='END'||b.a.session_status!=='ENDING'||b.state.session.status!=='ENDING'
+    ||b.state.journal.desired!=='RELEASED'||b.a.cleanup_pending!==true)fail('SCHEDULE_DEADLINE_REVALIDATION_REQUIRED');
+  const authority=c.env.dnrAuthorityState?.();if(authority?.pending)fail('OWNER_MISMATCH');
+  let reason;
+  try{const dispatched=await c.env.db.transaction('readonly',(tx,done)=>{
+   const md=tx.objectStore('metadata'),keys=['current','a1:aggregate:'+sessionId,'a1:owner-fence',row.key],found={};let pending=keys.length+2;
+   const finish=()=>{if(--pending)return;try{
+    const current=found.current,a=found[keys[1]],f=found[keys[2]];
+    if(!current||current.session_id!==sessionId||current.owner_key!==row.owner_key||!a||!same(a,b.a)
+      ||!same(found.session,b.state.session)||!same(found.journal,b.state.journal)||!same(found[row.key],row)
+      ||!f||f.transitioning||f.epoch!==row.owner_fence||f.owner_context!==row.owner_key)fail('STALE_SCHEDULE_SCOPE');
+    if(typeof c.env.dnrAuthorityState==='function'&&(authority?.pending||c.env.dnrAuthorityState()!==authority))fail('OWNER_MISMATCH');
+    // Dispatch only existing cleanup while the original snapshot is current.
+    // Its own release/fence/CAS/proof checks remain authoritative after awaits.
+    const result=Promise.resolve(c.finish());
+    // Observe rejection immediately while IDB completes; await the ORIGINAL
+    // promise below so its error is still propagated unchanged.
+    void result.catch(()=>{});done({result});
+   }catch(error){reason=error;tx.abort();}};
+   for(const key of keys){const q=md.get(key);q.onsuccess=()=>{found[key]=q.result;finish();};}
+   for(const [name,store] of [['session','sessions'],['journal','journal']]){const q=tx.objectStore(store).get([row.owner_key,sessionId]);q.onsuccess=()=>{found[name]=q.result;finish();};}
+  });await dispatched.result;}catch(error){throw reason??error;}
+  // Cleanup may still be partial. Even actual Core terminal closure does not
+  // manufacture the missing schedule-clock proof or an offline report.
+  fail('SCHEDULE_DEADLINE_REVALIDATION_REQUIRED');
+ });}
+ check(sessionId){if(!UUID.test(sessionId))return Promise.reject(Error('INVALID_SCHEDULE_DEADLINE'));return this.core.serial(async()=>{
+  await this.core.ready;const row=await this.read(sessionId);if(!row)fail('SCHEDULE_DEADLINE_NOT_FOUND');return this.enforce(row);
+ });}
+ async enforce(row){
+  const c=this.core;let b=await c.bundle();this.scope(b,row);
+  const wall=c.now(),mono=c.mono();
+  if(!Number.isFinite(wall)||!Number.isFinite(mono)||mono<row.anchor_mono)fail('SCHEDULE_CLOCK_UNCONFIRMED');
+  // Admission must verify the captured UTC/mono anchor. Later wall jumps must
+  // neither extend nor shorten physical remaining time on that same boot.
+  const remaining=Date.parse(row.plan.scheduled_end_at)-row.anchor_wall-(mono-row.anchor_mono);
+  if(row.phase==='ARMED'&&remaining>0&&b.a.intent!=='END'&&!terminal(b.a.session_status)){
+   // Reuse the protected read/dispatch pattern: a bundle snapshot alone must
+   // not authorize an alarm after its owner/fence/deadline was replaced.
+   let reason,rejected=false;
+   try{
+    const dispatched=await c.store.db.transaction('readonly',(tx,done)=>{
+     const md=tx.objectStore('metadata'),keys=[row.key,'current','a1:aggregate:'+row.plan.session_id,'a1:owner-fence'],found={};let pending=keys.length;
+     for(const key of keys){const q=md.get(key);q.onsuccess=()=>{
+      found[key]=q.result;if(--pending)return;
+      try{
+       const live=found.current,a=found[keys[2]],f=found[keys[3]];
+       if(!same(found[row.key],row)||!live||live.session_id!==row.plan.session_id||live.owner_key!==row.owner_key
+        ||!a||!same(a,b.a)||!f||f.transitioning||f.epoch!==row.owner_fence||f.owner_context!==row.owner_key)fail('STALE_SCHEDULE_SCOPE');
+       if(c.boot!==row.boot_epoch)fail('SCHEDULE_DEADLINE_REVALIDATION_REQUIRED');
+       const finalWall=c.now(),finalMono=c.mono();
+       if(!Number.isFinite(finalWall)||!Number.isFinite(finalMono)||finalMono<row.anchor_mono)fail('SCHEDULE_CLOCK_UNCONFIRMED');
+       const left=Date.parse(row.plan.scheduled_end_at)-row.anchor_wall-(finalMono-row.anchor_mono);
+       if(left<=0){done({expired:true});return;}
+       const result=Promise.resolve(c.chrome.alarms.create(ALARM+row.plan.session_id,{when:finalWall+left}));
+       void result.catch(()=>{});done({result});
+      }catch(error){rejected=true;reason=error;tx.abort();}
+     };}
+    });
+    if(!dispatched.expired){await dispatched.result;return {state:'WAITING',fixed_end_at:row.plan.scheduled_end_at};}
+   }catch(error){throw rejected?reason:error;}
+   // Time elapsed during the final read: preserve ordinary END/cleanup below.
+
+  }
+  if(row.phase!=='RELEASED'){
+   const {sha256,...payload}=row;
+   row=await this.save({...payload,phase:'ENDING'},sha256,b);
+   if(!terminal(b.a.session_status)){
+    // Consume an already durable END; do not relabel it as a new time-limit intent.
+    if(b.a.intent!=='END')await c.endIntent(row.plan.session_id,'TIME_LIMIT');
+    b=await c.bundle();this.scope(b,row);
+    await c.finish();
+   }
+   b=await c.bundle();this.scope(b,row);
+  }
+  if(!terminal(b.a.session_status)||b.a.cleanup_pending||b.state.journal.desired!=='RELEASED'||b.state.journal.observed!=='RELEASED'
+    ||b.bindings.some(x=>x.resolution==='NONE'||x.cleanup_pending))fail('SCHEDULE_RELEASE_UNCONFIRMED');
+  if(row.phase!=='RELEASED'){const {sha256,...payload}=row;await this.save({...payload,phase:'RELEASED'},sha256,b);}
+  await c.chrome.alarms.clear(ALARM+row.plan.session_id);
+  return {state:'RELEASED',fixed_end_at:row.plan.scheduled_end_at};
+ }
+ onAlarm(alarm){const name=alarm?.name;if(typeof name!=='string'||!name.startsWith(ALARM))return Promise.resolve(null);return this.check(name.slice(ALARM.length));}
+}
+;return {ScheduleDeadline};})();
+modules["src/additional-schedule-plan.js"]=(()=>{/** Pure Core scheduling helpers, not actor commands or start authority.
+ * Server member occurrence identity/session creation stays in its existing actor.
+ * Caller must persist duplicate prevention, revalidate owner/config/clock and use
+ * D06 actual effect verification before declaring a session running.
+ */
+const invalid = () => { throw Error('INVALID_SCHEDULE_INPUT'); };
+const instant = value => {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value)) invalid();
+  const n = Date.parse(value);
+  if (!Number.isSafeInteger(n) || new Date(n).toISOString() !== value) invalid();
+  return n;
+};
+const parts = (formatter, at) => Object.fromEntries(formatter.formatToParts(at)
+  .filter(p => ['year','month','day','hour','minute','second'].includes(p.type)).map(p => [p.type, Number(p.value)]));
+const wall = p => {
+  const d = new Date(0); d.setUTCFullYear(p.year, p.month - 1, p.day);
+  d.setUTCHours(p.hour, p.minute, p.second, 0); return d.getTime();
+};
+function weeklyStart({ localDate, startLocal, timezone, weekdays }) {
+  if (typeof localDate !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(localDate)
+    || typeof startLocal !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(startLocal)
+    || typeof timezone !== 'string' || !timezone || timezone.length > 80
+    || !Array.isArray(weekdays) || !weekdays.length || weekdays.length > 7
+    || new Set(weekdays).size !== weekdays.length || weekdays.some(d => !Number.isInteger(d) || d < 1 || d > 7)) invalid();
+  const nominal = instant(`${localDate}T${startLocal}:00.000Z`);
+  const weekday = new Date(nominal).getUTCDay() || 7;
+  // Construct before weekday decision, so an invalid zone never silently passes.
+  let formatter;
+  try { formatter = new Intl.DateTimeFormat('en-GB-u-ca-iso8601-nu-latn', {
+    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+  }); } catch { invalid(); }
+  if (!weekdays.includes(weekday)) return { status: 'NOT_SCHEDULED', startAt: null };
+  const candidates = new Set();
+  // Enumerate nearby local offsets, not an assumed +/-1h DST correction. This
+  // handles non-hour folds/gaps and historical second offsets via format parts.
+  for (let delta = -26 * 60; delta <= 26 * 60; delta++) {
+    const probe = nominal + delta * 60000;
+    const offset = wall(parts(formatter, probe)) - probe;
+    candidates.add(nominal - offset);
+  }
+  const matches = [...candidates].filter(at => wall(parts(formatter, at)) === nominal).sort((a,b) => a-b);
+  return matches.length ? { status: 'SCHEDULED', startAt: new Date(matches[0]).toISOString() }
+    : { status: 'SKIPPED', reason: 'DST_GAP', startAt: null };
+}
+
+/** The supplied start must already be an authenticated/resolved occurrence.
+ * This result cannot replace durable claim/idempotency or trusted time evidence.
+ */
+function evaluateOccurrence({ startAt, durationMinutes, nowAt, activeSession, alreadyIssued, recovered }) {
+  const start = instant(startAt), now = instant(nowAt);
+  if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 180
+    || [activeSession, alreadyIssued, recovered].some(v => typeof v !== 'boolean')) invalid();
+  const end = start + durationMinutes * 60000;
+  if (!Number.isSafeInteger(end) || !Number.isFinite(new Date(end).getTime())) invalid();
+  const fixedEndAt = new Date(end).toISOString();
+  if (alreadyIssued) return { decision: 'ALREADY_ISSUED', fixedEndAt };
+  if (now < start) return { decision: 'NOT_DUE', fixedEndAt };
+  if (end - now < 60000) return { decision: 'SKIPPED', reason: 'EXPIRED', fixedEndAt };
+  if (activeSession) return { decision: 'WAITING_CONFLICT', fixedEndAt };
+  // Browser restart is not permission to catch up a missed focus occurrence.
+  if (recovered) return { decision: 'WAIT_USER', fixedEndAt };
+  return { decision: 'READY', fixedEndAt };
+}
+;return {weeklyStart,evaluateOccurrence};})();
+modules["integration/member-a1-adapter.mjs"]=(()=>{const {ScheduleDeadline}=modules["member-a1/schedule-deadline.mjs"];
+const {MODE,uuid,validateReport,authorizeCommand,authorizeContinuation,equal}=modules["member-a1/protocol.mjs"];
 const {digest}=modules["member-a1/contract.mjs"];
+const {weeklyStart,evaluateOccurrence}=modules["src/additional-schedule-plan.js"];
+const purposeFreeze=x=>{if(x&&typeof x==='object'){Object.values(x).forEach(purposeFreeze);Object.freeze(x);}return x;};
+const purposeCurrent=fn=>{try{const value=fn();if(value&&typeof value.then==='function')Promise.resolve(value).catch(()=>{});return value===true;}catch{return false;}};
+const scheduleUtc=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(Date.parse(v)).toISOString()===v;
 // Background trusted caller only. No new Content authority or public START endpoint.
 class MemberA1Adapter {
- constructor({auth,core,db,authority,inspectGuest,fetch=globalThis.fetch.bind(globalThis),now=Date.now,timeoutMs=10000}){Object.assign(this,{auth,core,db,authority,inspectGuest,fetch,now,timeoutMs});this.tail=Promise.resolve();}
+ constructor({auth,core,db,authority,inspectGuest,fetch=globalThis.fetch.bind(globalThis),now=Date.now,timeoutMs=10000,focusPurpose=null,scopedTransport=null}){Object.assign(this,{auth,core,db,authority,inspectGuest,fetch,now,timeoutMs,focusPurpose,scopedTransport});this.tail=Promise.resolve();}
  serial(f){const p=this.tail.then(f);this.tail=p.catch(()=>{});return p;}
  async identity(){const s=await this.auth.status();const i={owner_key:'MEMBER:'+s.owner_user_id,executor_id:s.executor_id,authority:s.server_url};if(!s.owner_user_id||!uuid(i.executor_id)||!i.authority)throw Error('MEMBER_AUTH_REQUIRED');if(this.frozen&&!equal(i,this.frozen))throw Error('OWNER_MISMATCH');this.frozen??=i;return i;}
- async request(path,body,headers={}){if(this.preservedEndScope)throw Error('PRESERVED_END_ONLY');const i=await this.identity(),c=await this.auth.credentials(),again=await this.identity();if(c.owner_key!==i.owner_key||c.executor_id!==i.executor_id||!equal(again,i))throw Error('OWNER_MISMATCH');if(body!==undefined&&/^\/sessions\/[-0-9a-f]{36}\/end$/.test(path)&&!headers['Idempotency-Key']){const key='member:http-intent:'+path+':'+await digest(body);let intent=await this.read(key);if(!intent){intent={id:crypto.randomUUID()};await this.put(key,intent);}headers={...headers,'Idempotency-Key':intent.id};}const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),this.timeoutMs);try{const res=await this.fetch(i.authority+path,{method:body===undefined?'GET':'POST',redirect:'error',credentials:'omit',cache:'no-store',signal:controller.signal,headers:{Authorization:'Bearer '+c.access_token,'Content-Type':'application/json',...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});const result=await res.json();if(!res.ok)throw Error('MEMBER_HTTP_'+res.status+':'+result.error?.code);return result;}finally{clearTimeout(timer);}}
+ async request(path,body,headers={},beforeSend=null){
+  if(this.preservedEndScope)throw Error('PRESERVED_END_ONLY');
+  const i=await this.identity(),transport=this.scopedTransport;
+  const credential=transport?null:await this.auth.credentials();
+  if(transport){
+   if(beforeSend||!this.focusPurpose||typeof transport.request!=='function')throw Error('FOCUS_TRANSPORT_UNAVAILABLE');
+   const status=await this.auth.status();
+   if(status.account_only!==true||status.phase!=='LINKED'||status.recovery_pending||status.error)throw Error('MEMBER_AUTH_REQUIRED');
+  }else if(credential.owner_key!==i.owner_key||credential.executor_id!==i.executor_id)throw Error('OWNER_MISMATCH');
+  if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');
+  if(body!==undefined&&/^\/sessions\/[-0-9a-f]{36}\/end$/.test(path)&&!headers['Idempotency-Key']){const key='member:http-intent:'+path+':'+await digest(body);let intent=await this.read(key);if(!intent){intent={id:crypto.randomUUID()};await this.put(key,intent);}headers={...headers,'Idempotency-Key':intent.id};}
+  if(transport){
+   const result=await transport.request(i,path,body,headers);
+   if(this.scopedTransport!==transport||!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');
+   return result;
+  }
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),this.timeoutMs);try{if(beforeSend&&!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');const dispatch=()=>({response:this.fetch(i.authority+path,{method:body===undefined?'GET':'POST',redirect:'error',credentials:'omit',cache:'no-store',signal:controller.signal,headers:{Authorization:'Bearer '+credential.access_token,'Content-Type':'application/json',...headers},...(body===undefined?{}:{body:JSON.stringify(body)})})});const sent=beforeSend?await beforeSend(dispatch):dispatch(),res=await sent.response;const result=await res.json();if(!res.ok)throw Error('MEMBER_HTTP_'+res.status+':'+result.error?.code);return result;}finally{clearTimeout(timer);}}
  async read(key){return this.db.transaction('readonly',(tx,done)=>{const q=tx.objectStore('metadata').get(key);q.onsuccess=()=>done(q.result??null);});}
  async put(key,value){return this.db.transaction('readwrite',(tx,done)=>{tx.objectStore('metadata').put({key,...structuredClone(value)});done(value);});}
- async authorize(command){const i=await this.identity(),session=await this.request('/sessions/'+command.session_id),issued=await this.request('/executors/'+i.executor_id+'/commands'),original=issued.commands.find(x=>x.command_id===command.command_id);if(!original||await digest(original)!==await digest(command))throw Error('MEMBER_COMMAND_REJECTED');authorizeCommand(command,session,i,this.now());const guest=await this.inspectGuest();if(guest.active||guest.unresolved||guest.cleanup)throw Error('GUEST_OBLIGATION_EXISTS');const claim=await this.authority.claim(i,command.session_id);const admission={authority_epoch:claim.epoch,authority:i.authority,owner_key:i.owner_key,executor_id:i.executor_id,session_id:command.session_id,command_id:command.command_id,server_revision:command.desired_revision,policy_snapshot_id:command.snapshot.policy_snapshot_id,snapshot_sha256:await digest(command.snapshot),command:structuredClone(command)};return {...i,admission};}
- async assertApply(){if(this.preservedEndScope)throw Error('PRESERVED_END_ONLY');const b=await this.core.bundle();if(!b)return;const i=await this.identity(),c=await this.auth.credentials(),s=await this.request('/sessions/'+b.a.session_id);if(c.owner_key!==i.owner_key||s.owner_user_id!==i.owner_key.slice(7)||s.policy_snapshot_id!==b.a.snapshot_ref.policy_snapshot_id||s.time_accounting_mode!==MODE||s.desired_revision!==b.state.session.member_admission.server_revision||!(['STARTING','RUNNING','UNKNOWN'].includes(s.execution_status)||s.execution_status==='NATIVE_VERIFYING'&&b.state.session.member_admission.command.native_transition_contract==='NR01_1'&&!s.first_nr_failure))throw Error('MEMBER_AUTHORITY_INACTIVE');if(b.state.session.started_at)authorizeContinuation(b.state.session.member_admission.command,s,i,b,this.now());else authorizeCommand(b.state.session.member_admission.command,s,i,this.now());}
+ async authorize(command){const i=await this.identity(),session=await this.request('/sessions/'+command.session_id),issued=await this.request('/executors/'+i.executor_id+'/commands'),original=issued.commands.find(x=>x.command_id===command.command_id);if(!original||await digest(original)!==await digest(command))throw Error('MEMBER_COMMAND_REJECTED');authorizeCommand(command,session,i,this.now());const guest=await this.inspectGuest();if(guest.active||guest.unresolved||guest.cleanup)throw Error('GUEST_OBLIGATION_EXISTS');const purpose=await this.focusPurposeCheck(command);await this.recordFocusPurpose(purpose);if(purpose&&!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');purpose?.check();const claim=await this.authority.claim(i,command.session_id);purpose?.check();const admission={authority_epoch:claim.epoch,authority:i.authority,owner_key:i.owner_key,executor_id:i.executor_id,session_id:command.session_id,command_id:command.command_id,server_revision:command.desired_revision,policy_snapshot_id:command.snapshot.policy_snapshot_id,snapshot_sha256:await digest(command.snapshot),command:structuredClone(command),...(purpose?{focus_purpose_ref:this.bindFocusPurpose(purpose)}:{})};if(purpose&&!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');purpose?.check();return {...i,admission,sessionSource:session.source??null,plannedEndAt:session.planned_end_at??null};}
+ async assertApply(){if(this.preservedEndScope)throw Error('PRESERVED_END_ONLY');const b=await this.core.bundle();if(!b)return;const i=await this.identity(),c=this.scopedTransport?await this.scopedTransport.assertIdentity(i):await this.auth.credentials(),s=await this.request('/sessions/'+b.a.session_id);if(c.owner_key!==i.owner_key||this.scopedTransport&&c.executor_id!==i.executor_id||s.owner_user_id!==i.owner_key.slice(7)||s.policy_snapshot_id!==b.a.snapshot_ref.policy_snapshot_id||s.time_accounting_mode!==MODE||s.desired_revision!==((await this.core.basicFocusRecord?.(b))?.revision??b.state.session.member_admission.server_revision)||!(['STARTING','RUNNING','UNKNOWN'].includes(s.execution_status)||s.execution_status==='NATIVE_VERIFYING'&&b.state.session.member_admission.command.native_transition_contract==='NR01_1'&&!s.first_nr_failure))throw Error('MEMBER_AUTHORITY_INACTIVE');if(b.state.session.started_at)authorizeContinuation(b.state.session.member_admission.command,{...s,desired_revision:b.state.session.member_admission.server_revision},i,b,this.now());else authorizeCommand(b.state.session.member_admission.command,s,i,this.now());const purpose=await this.focusPurposeCheck(b.state.session.member_admission.command,{continuation:!!b.state.session.started_at});if(purpose&&!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');purpose?.check();if(purpose)this.bindFocusPurpose(purpose);}
+ // DRAFT private producer contract, not public Wire or a login grant.
+ async focusPurposeCheck(command,{continuation=false}={}){
+  const status=await this.auth.status(),source=this.focusPurpose;
+  if(!source){if(status.account_only===true)throw Error('FOCUS_PURPOSE_REQUIRED');return null;}
+  if(!['read','verifyOriginal','isCurrent'].every(k=>typeof source[k]==='function'))throw Error('FOCUS_PURPOSE_REQUIRED');
+  const read=source.read,verify=source.verifyOriginal,current=source.isCurrent;
+  const lease=await read.call(source,{session_id:command.session_id,command_id:command.command_id});
+  const original=purposeFreeze(structuredClone(lease?.original));
+  if(status.phase!=='LINKED'||!original||original.server_url!==status.server_url||original.extension_id!==this.core.chrome?.runtime?.id||original.purpose!=='FOCUS_SESSION'||!['WEB_START','POPUP_START','SCHEDULE_START'].includes(original.initiation)||original.browser_owned!==false||original.service_owned!==false||original.profile_owned!==false)throw Error('FOCUS_PURPOSE_INVALID');
+  const commandHash=await digest(command),snapshotHash=await digest(command.snapshot),originalHash=await digest(original);
+  if(!uuid(original.original_id)||original.owner_user_id!==status.owner_user_id||original.executor_id!==status.executor_id||original.installation_id!==status.executor_id||!/^[a-p]{32}$/.test(original.extension_id)||original.session_id!==command.session_id||original.command_id!==command.command_id||original.desired_revision!==command.desired_revision||original.policy_snapshot_id!==command.snapshot.policy_snapshot_id||original.snapshot_sha256!==snapshotHash||original.command_sha256!==commandHash||original.execute_before!==command.execute_before)throw Error('FOCUS_PURPOSE_MISMATCH');
+  let last=this.now();
+  const check=()=>{
+   const now=this.now();if(!Number.isSafeInteger(now)||now<last||!continuation&&now>=Date.parse(original.execute_before))throw Error('FOCUS_PURPOSE_EXPIRED');last=now;
+   if(this.focusPurpose!==source||source.read!==read||source.verifyOriginal!==verify||source.isCurrent!==current||!purposeCurrent(()=>lease.isCurrent?.())||!purposeCurrent(()=>current.call(source,original)))throw Error('FOCUS_PURPOSE_NOT_CURRENT');
+  };
+  check();if(await verify.call(source,structuredClone(original))!==true)throw Error('FOCUS_PURPOSE_UNVERIFIED');check();
+  const key='member:focus-purpose:'+command.session_id,prior=await this.read(key);check();
+  if(prior&&(prior.original_sha256!==originalHash||prior.command_sha256!==commandHash||prior.released))throw Error('FOCUS_PURPOSE_CONFLICT');
+  if(continuation&&!prior)throw Error('FOCUS_PURPOSE_UNRECORDED');
+  return {check,key,record:{original,original_sha256:originalHash,command_sha256:commandHash,released:false}};
+ }
+ bindFocusPurpose(scope){
+  scope.check();
+  const reference=Object.freeze({original_id:scope.record.original.original_id,original_sha256:scope.record.original_sha256,command_sha256:scope.record.command_sha256});
+  this.core.env.focusPurposeGate=Object.freeze({session_id:scope.record.original.session_id,reference,original:purposeFreeze(structuredClone(scope.record.original)),isCurrent:()=>{scope.check();return true;}});
+  return reference;
+ }
+ async recordFocusPurpose(scope){
+  if(!scope)return;scope.check();
+  await this.db.transaction('readwrite',(tx,done)=>{
+   const md=tx.objectStore('metadata'),q=md.get(scope.key);
+   q.onsuccess=()=>{try{scope.check();const prior=q.result;if(prior&&(prior.original_sha256!==scope.record.original_sha256||prior.command_sha256!==scope.record.command_sha256||prior.released))throw Error('FOCUS_PURPOSE_CONFLICT');md.put({key:scope.key,...structuredClone(scope.record)});done(scope.record);}catch(error){tx.abort();}};
+  });scope.check();
+ }
  async intervals(){return this.db.transaction('readonly',(tx,done)=>{const q=tx.objectStore('intervals').getAll();q.onsuccess=()=>done(q.result);});}
  async nrBound(b,command){return {session_id:b.a.session_id,owner_context:b.a.owner_context,executor_id:b.a.executor_id,command_id:command.command_id,desired_revision:b.a.desired_revision,generation:b.a.generation,fence:b.ownerFenceEpoch,snapshot_ref:b.a.snapshot_ref,r0:await digest(b.a.r0),transition_id:b.a.native_transition?.transition_id??null,effect_transition_id:b.a.effect_transition?.transition_id??null,effect_plan_version:b.a.effect_transition?.grants.map(g=>[g.binding_id,g.plan_version])??null};}
  async nrWitness(b,command){
@@ -4000,15 +11240,270 @@ class MemberA1Adapter {
  async report(command,result,{rollbackConfirmed=false,errorCode}={}){const b=await this.core.bundle();if(result==='EFFECT_VERIFYING'&&(b.a.session_status!=='EFFECT_VERIFYING'||!['VERIFYING','READY'].includes(b.a.effect_transition?.phase)))return null;if(result==='REVALIDATING'&&(b.a.session_status!=='NATIVE_VERIFYING'||!b.a.native_transition||['CONFIRMED','FAILED'].includes(b.a.native_transition.phase)))return null;if(result==='APPLIED'&&(b.a.session_status!=='RUNNING'||b.a.native_transition&&b.a.native_transition.phase!=='CONFIRMED'||b.a.effect_transition&&b.a.effect_transition.started_at>=(b.a.native_transition?.started_at??0)&&b.a.effect_transition.phase!=='CONFIRMED'))return null;const witness=await this.nrWitness(b,command),rows=(witness?.intervals??await this.intervals()).filter(i=>i.session_id===command.session_id),intervals=rows.map(({interval_id,kind,start_at,end_at,duration_ms,quality})=>({interval_id,kind,start_at,quality,...(end_at==null?{}:{end_at,duration_ms})}));const observed=result==='APPLIED'?b.a.time.last_trusted_at:result==='EFFECT_VERIFYING'?new Date(b.a.effect_transition.last_seen_at).toISOString():result==='REVALIDATING'?new Date(b.a.native_transition.last_seen_at).toISOString():new Date(this.now()).toISOString();const report={report_id:crypto.randomUUID(),command_id:command.command_id,session_id:command.session_id,executor_id:command.executor_id,desired_revision:command.desired_revision,result,observed_at:observed,intervals,...(result==='RELEASED'||rollbackConfirmed?{rollback_confirmed:true}:{}),...(errorCode?{error_code:errorCode}:{})};const n=b?.a.native_transition;if(n&&command.native_transition_contract==='NR01_1'&&['REVALIDATING','APPLIED','UNCONFIRMED'].includes(result))report.transition_context={version:'NR01_1',transition_id:n.transition_id,root_generation:n.anchor_generation,phase:result==='REVALIDATING'?'VERIFYING':result==='APPLIED'?'CONFIRMED':'FAILED',started_at:new Date(n.started_at).toISOString(),deadline_at:new Date(n.deadline_at).toISOString(),root_evidence_sha256:witness.sha256,...(n.transition_kind?{transition_kind:n.transition_kind,document_transition_contract:'ND01_1'}:{})};const d=b?.a.effect_transition;if(result==='REVALIDATING'&&d?.phase==='CANCELLED'&&command.dom_transition_contract==='DP01_1')report.effect_cancel_ref=d.transition_id;if(d&&command.dom_transition_contract==='DP01_1'&&['EFFECT_VERIFYING','APPLIED','UNCONFIRMED'].includes(result)&&d.started_at>=(n?.started_at??0)){delete report.transition_context;report.effect_transition_context={version:'DP01_1',transition_id:d.transition_id,root_generation:d.anchor_generation,phase:result==='EFFECT_VERIFYING'?'VERIFYING':result==='APPLIED'?'CONFIRMED':'FAILED',started_at:new Date(d.started_at).toISOString(),deadline_at:new Date(d.deadline_at).toISOString(),root_evidence_sha256:witness.sha256};}validateReport(report);const outboxIdentity=await this.identity();if(report.executor_id!==outboxIdentity.executor_id)throw Error('OWNER_MISMATCH');const key='member:last-report:'+command.command_id+':'+result,fp=await digest({...report,report_id:null}),prior=await this.read(key);if(prior?.fp===fp)return prior.report;await this.db.transaction('readwrite',(tx,done)=>{const md=tx.objectStore('metadata');md.put({key:'member:outbox:'+report.report_id,kind:'REPORT',body:report,acked:false,...outboxIdentity,...(witness?{nr01:true,root_binding:witness.bound,root_evidence_sha256:witness.sha256}:{})});md.put({key,fp,report});done(null);});return report;}
  flush(){const work=(this.flushTail??Promise.resolve()).then(()=>this.flushBody());this.flushTail=work.catch(()=>{});return work;}
  async pendingOutbox(i){return this.db.transaction('readonly',(tx,done)=>{let metadata,sessions;const finish=()=>{if(!metadata||!sessions)return;done(metadata.filter(row=>{if(!row.key?.startsWith('member:outbox:')||row.acked)return false;const body=row.body,reports=row.kind==='REPORT'?[body]:row.kind==='LOCAL_END'&&Array.isArray(body?.local_actions)?body.local_actions.map(a=>a.report):[];const sid=row.kind==='REPORT'?body?.session_id:body?.journal_summary?.session_id;if(!sid||!reports.length||reports.some(r=>!r||r.executor_id!==i.executor_id||r.session_id!==sid))return false;if(row.kind==='LOCAL_END'&&body.local_actions.some(a=>a.session_id!==sid))return false;const scoped=['owner_key','executor_id','authority'].some(k=>row[k]!==undefined);if(scoped)return row.owner_key===i.owner_key&&row.executor_id===i.executor_id&&row.authority===i.authority;return sessions.some(s=>s.session_id===sid&&s.owner_key===i.owner_key&&s.executor_id===i.executor_id&&s.member_admission?.authority===i.authority); }));};const md=tx.objectStore('metadata').getAll(),ss=tx.objectStore('sessions').getAll();md.onsuccess=()=>{metadata=md.result;finish();};ss.onsuccess=()=>{sessions=ss.result;finish();};});}
- async flushBody(){const i=await this.identity(),rows=await this.pendingOutbox(i);rows.sort((a,b)=>(Date.parse(a.body.observed_at??a.body.local_actions?.[0]?.report?.observed_at)||0)-(Date.parse(b.body.observed_at??b.body.local_actions?.[0]?.report?.observed_at)||0));for(const row of rows){const ack=await this.request('/executors/'+i.executor_id+(row.kind==='LOCAL_END'?'/reconcile':'/reports'),row.body);if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');let serverAck=null;if(row.nr01){if(!['ACCEPTED','DUPLICATE'].includes(ack.result)||!Number.isSafeInteger(ack.desired_revision)||ack.desired_revision<row.body.desired_revision)throw Error('REPORT_ACK_UNCONFIRMED');serverAck={...ack,running_confirmed:false};if(row.body.result==='APPLIED'){const confirmation=ack.execution_confirmation;if(confirmation!==undefined&&(confirmation?.contract!=='NR01_REPORT_CONFIRMATION_1'||confirmation.report_id!==row.body.report_id||confirmation.command_id!==row.body.command_id||!confirmation.state||typeof confirmation.state!=='object'||Array.isArray(confirmation.state)))throw Error('REPORT_ACK_UNCONFIRMED');const state=confirmation===undefined?await this.request('/sessions/'+row.body.session_id):confirmation.state,r=row.root_binding,n=row.body.transition_context,d=row.body.effect_transition_context;if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');if(state.session_id!==row.body.session_id||state.native_transition_contract!=='NR01_1'||state.time_accounting_mode!==MODE||state.owner_user_id!==i.owner_key.slice(7)||state.executor_id!==i.executor_id||state.policy_snapshot_id!==r.snapshot_ref.policy_snapshot_id){await this.put(row.key,{...row,acked:true,server_ack:serverAck});await this.core.markUnknown('OWNER_MISMATCH');throw Error('SERVER_SCOPE_MISMATCH');}serverAck.running_confirmed=state.execution_status==='RUNNING'&&state.native_transition_contract==='NR01_1'&&!state.first_nr_failure&&state.owner_user_id===i.owner_key.slice(7)&&state.executor_id===i.executor_id&&state.desired_revision===r.desired_revision&&state.policy_snapshot_id===r.snapshot_ref.policy_snapshot_id&&(!n||state.native_transition?.transition_id===n.transition_id&&state.native_transition?.phase==='CONFIRMED'&&state.native_transition?.root_generation===n.root_generation)&&(!d||state.dom_transition_contract==='DP01_1'&&!state.first_dp_failure&&state.effect_transition?.transition_id===d.transition_id&&state.effect_transition?.phase==='CONFIRMED'&&state.effect_transition?.root_generation===d.root_generation);if(state.execution_status==='UNKNOWN'&&state.desired_revision===r.desired_revision){await this.put(row.key,{...row,acked:true,server_ack:serverAck});await this.core.markUnknown('REVALIDATION_REQUIRED');throw Error('SERVER_EXECUTION_UNCONFIRMED');}}}
+ async flushBody(){const i=await this.identity(),rows=await this.pendingOutbox(i);rows.sort((a,b)=>(Date.parse(a.body.observed_at??a.body.local_actions?.[0]?.report?.observed_at)||0)-(Date.parse(b.body.observed_at??b.body.local_actions?.[0]?.report?.observed_at)||0));for(const row of rows){const ack=await this.request('/executors/'+i.executor_id+(row.kind==='LOCAL_END'?'/reconcile':'/reports'),row.body);if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');let serverAck=null;if(this.scopedTransport&&row.kind==='REPORT'&&!row.nr01){
+   if(!['ACCEPTED','DUPLICATE'].includes(ack.result)||!Number.isSafeInteger(ack.desired_revision)||ack.desired_revision<row.body.desired_revision)throw Error('REPORT_ACK_UNCONFIRMED');
+   serverAck={result:ack.result,desired_revision:ack.desired_revision};
+  }if(row.nr01){if(!['ACCEPTED','DUPLICATE'].includes(ack.result)||!Number.isSafeInteger(ack.desired_revision)||ack.desired_revision<row.body.desired_revision)throw Error('REPORT_ACK_UNCONFIRMED');serverAck={...ack,running_confirmed:false};if(row.body.result==='APPLIED'){const confirmation=ack.execution_confirmation;if(confirmation!==undefined&&(confirmation?.contract!=='NR01_REPORT_CONFIRMATION_1'||confirmation.report_id!==row.body.report_id||confirmation.command_id!==row.body.command_id||!confirmation.state||typeof confirmation.state!=='object'||Array.isArray(confirmation.state)))throw Error('REPORT_ACK_UNCONFIRMED');const state=confirmation===undefined?await this.request('/sessions/'+row.body.session_id):confirmation.state,r=row.root_binding,n=row.body.transition_context,d=row.body.effect_transition_context;if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');if(state.session_id!==row.body.session_id||state.native_transition_contract!=='NR01_1'||state.time_accounting_mode!==MODE||state.owner_user_id!==i.owner_key.slice(7)||state.executor_id!==i.executor_id||state.policy_snapshot_id!==r.snapshot_ref.policy_snapshot_id){await this.put(row.key,{...row,acked:true,server_ack:serverAck});await this.core.markUnknown('OWNER_MISMATCH');throw Error('SERVER_SCOPE_MISMATCH');}serverAck.running_confirmed=state.execution_status==='RUNNING'&&state.native_transition_contract==='NR01_1'&&!state.first_nr_failure&&state.owner_user_id===i.owner_key.slice(7)&&state.executor_id===i.executor_id&&state.desired_revision===r.desired_revision&&state.policy_snapshot_id===r.snapshot_ref.policy_snapshot_id&&(!n||state.native_transition?.transition_id===n.transition_id&&state.native_transition?.phase==='CONFIRMED'&&state.native_transition?.root_generation===n.root_generation)&&(!d||state.dom_transition_contract==='DP01_1'&&!state.first_dp_failure&&state.effect_transition?.transition_id===d.transition_id&&state.effect_transition?.phase==='CONFIRMED'&&state.effect_transition?.root_generation===d.root_generation);if(state.execution_status==='UNKNOWN'&&state.desired_revision===r.desired_revision){await this.put(row.key,{...row,acked:true,server_ack:serverAck});await this.core.markUnknown('REVALIDATION_REQUIRED');throw Error('SERVER_EXECUTION_UNCONFIRMED');}}}
 if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');
 if(row.kind==='LOCAL_END'&&!ack.acknowledged_actions?.includes(row.body.local_actions[0].action_id))throw Error('RECONCILE_UNCONFIRMED');if(row.kind==='LOCAL_END'||row.body.result==='RELEASED')await this.authority.released(i,row.kind==='LOCAL_END'?row.body.local_actions[0].session_id:row.body.session_id);await this.put(row.key,{...row,acked:true,...(serverAck?{server_ack:serverAck}:{})});}return rows.length;}
+ // Read-only local admission snapshot. Unknown state/debt is not an idle grant.
+ async scheduleClaimLocal(i){
+  await this.core.ready;
+  const b=await this.core.bundle(),rows=await this.core.registry.rows(),root=await this.authority.current(),intent=await this.read('member:start-intent');
+  if(!Array.isArray(rows))throw Error('MEMBER_LOCAL_STATE_UNCONFIRMED');
+  if(intent&&intent.completed!==true)throw Error('START_INTENT_CONFLICT');
+  const sessions=new Set();let foreign=false;
+  const debt=(sid,context)=>{if(!uuid(sid)||typeof context!=='string')throw Error('MEMBER_LOCAL_STATE_UNCONFIRMED');sessions.add(sid);if(context!==i.owner_key)foreign=true;};
+  if(b){
+   if(b.a.owner_context!==i.owner_key||b.a.executor_id!==i.executor_id)throw Error('OWNER_MISMATCH');
+   if(!['ENDED','START_FAILED','INTERRUPTED'].includes(b.a.session_status)||b.a.cleanup_pending||b.state?.journal?.desired!=='RELEASED'||b.state?.journal?.observed!=='RELEASED')debt(b.a.session_id,i.owner_key);
+   for(const binding of b.bindings??[])if(binding.resolution==='NONE'||binding.cleanup_pending)debt(binding.scope?.session_id,binding.scope?.owner_context);
+  }
+  for(const row of rows){
+   if(row.record_kind==='A1_BINDING'&&(row.resolution==='NONE'||row.cleanup_pending))debt(row.scope?.session_id,row.scope?.owner_context);
+   if(row.record_kind==='A1_OPERATION'&&['ISSUED','IN_FLIGHT','IN_DOUBT'].includes(row.phase))debt(row.command?.payload?.scope?.session_id,row.command?.owner_context);
+  }
+  if(root){
+   if(!['ACTIVE','RELEASED'].includes(root.phase))throw Error('MEMBER_LOCAL_STATE_UNCONFIRMED');
+   if(root.phase==='ACTIVE'){
+    if(root.owner_key!==i.owner_key||root.executor_id!==i.executor_id||root.authority!==i.authority)throw Error('ROOT_OBLIGATION_EXISTS');
+    debt(root.session_id,i.owner_key);
+   }
+  }
+  return {bundle:b,sessions:[...sessions],foreign};
+ }
+ async guardScheduleClaim(i){
+  if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');
+  const guest=await this.inspectGuest();if(guest.active||guest.unresolved||guest.cleanup)throw Error('GUEST_OBLIGATION_EXISTS');
+  const local=await this.scheduleClaimLocal(i);if(local.foreign||local.sessions.length)throw Error('CLEANUP_REQUIRED');
+  await this.authority.idle();
+  const again=await this.scheduleClaimLocal(i);if(again.foreign||again.sessions.length)throw Error('CLEANUP_REQUIRED');
+ }
+ async dispatchScheduleClaim(i,send){
+  // Linearize the last read and synchronous fetch initiation with Core transitions.
+  // send() boxes its response Promise: release Core.serial before awaiting the network.
+  if(typeof this.core.serial!=='function')throw Error('SCHEDULE_ADMISSION_UNSUPPORTED');
+  return this.core.serial(async()=>{await this.guardScheduleClaim(i);return send();});
+ }
+ async recoverScheduleClaim(body,i,local){
+  // A matching busy occurrence is recovery by GET only, never a new mutation or APPLY replay.
+  if(local.foreign||local.sessions.length!==1)throw Error('CLEANUP_REQUIRED');
+  const page=await this.request('/schedules/'+body.schedule_id+'/occurrences');
+  if(!Array.isArray(page?.items)||page.has_more!==false||page.next_cursor!==null)throw Error('SCHEDULE_OCCURRENCE_UNCONFIRMED');
+  const matches=page.items.filter(r=>r.schedule_id===body.schedule_id&&r.scheduled_start_at===body.scheduled_start_at&&r.schedule_version===body.version);
+  if(matches.length!==1||!uuid(matches[0].occurrence_id)||matches[0].session_id!==local.sessions[0]||!scheduleUtc(matches[0].scheduled_end_at)||Date.parse(matches[0].scheduled_end_at)<=Date.parse(body.scheduled_start_at))throw Error('CLEANUP_REQUIRED');
+  const row=matches[0],saved=await this.request('/sessions/'+row.session_id);
+  if(!equal(await this.identity(),i)||saved?.session_id!==row.session_id||saved.executor_id!==i.executor_id||'MEMBER:'+saved.owner_user_id!==i.owner_key||saved.source!=='SCHEDULE'||saved.origin!=='MEMBER'||saved.planned_end_at!==row.scheduled_end_at)throw Error('SCHEDULE_SESSION_UNCONFIRMED');
+  const fresh=await this.scheduleClaimLocal(i);if(fresh.foreign||fresh.sessions.some(s=>s!==row.session_id))throw Error('CLEANUP_REQUIRED');
+  const execution=await this.status();if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');
+  return {occurrence_session_id:row.session_id,execution:execution?.session_id===row.session_id?execution:null,read_only:true,recovery_required:true};
+ }
+ // Trusted background caller only; same Server occurrence is the sole writer.
+ claimSchedule(input){const body=structuredClone(input);return this.serial(()=>this.claimScheduleInner(body));}
+ async claimScheduleInner(body){
+  const utc=scheduleUtc;
+  if(!body||Object.keys(body).sort().join(',')!=='schedule_id,scheduled_start_at,version'||!uuid(body.schedule_id)||!Number.isSafeInteger(body.version)||body.version<1||!utc(body.scheduled_start_at))throw Error('INVALID_SCHEDULE_CLAIM');
+  if(this.preservedEndScope)throw Error('PRESERVED_END_ONLY');
+  const i=await this.identity(),guest=await this.inspectGuest();
+  if(guest.active||guest.unresolved||guest.cleanup)throw Error('GUEST_OBLIGATION_EXISTS');
+  const local=await this.scheduleClaimLocal(i);
+  if(local.sessions.length||local.foreign)return this.recoverScheduleClaim(body,i,local);
+  await this.guardScheduleClaim(i);
+  const list=await this.request('/schedules?executor_id='+encodeURIComponent(i.executor_id));
+  if(!Array.isArray(list?.items)||list.has_more!==false||list.next_cursor!==null)throw Error('SCHEDULE_LIST_UNCONFIRMED');
+  const matches=list.items.filter(r=>r.schedule_id===body.schedule_id);
+  if(matches.length!==1)throw Error('SCHEDULE_NOT_FOUND');
+  const schedule=matches[0];
+  if(schedule.executor_id!==i.executor_id||schedule.version!==body.version||schedule.enabled!==true||schedule.deleted_at!==null||!Number.isInteger(schedule.duration_minutes)||schedule.duration_minutes<1||schedule.duration_minutes>180)throw Error('SCHEDULE_VERSION_UNCONFIRMED');
+  const end=new Date(Date.parse(body.scheduled_start_at)+schedule.duration_minutes*60000).toISOString();
+  if(!utc(end))throw Error('INVALID_SCHEDULE_CLAIM');
+  // Default closed: current confirmed-run Core cannot enforce a scheduled fixed end.
+  // Only a trusted Core deadline implementation may authorize this admission.
+  if(typeof this.core.verifyScheduledDeadline!=='function'||await this.core.verifyScheduledDeadline({owner:structuredClone(i),claim:structuredClone(body),fixedEndAt:end})!==true)throw Error('SCHEDULE_FIXED_END_UNSUPPORTED');
+  if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');
+  await this.guardScheduleClaim(i);
+  const result=await this.request('/schedule-occurrences/claim',body,{},send=>this.dispatchScheduleClaim(i,send));
+  if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');
+  if(result?.execution_status!==undefined){
+   if(!uuid(result.session_id)||result.executor_id!==i.executor_id||'MEMBER:'+result.owner_user_id!==i.owner_key||result.source!=='SCHEDULE'||result.origin!=='MEMBER'||result.planned_end_at!==end||!['STARTING','RUNNING','EFFECT_VERIFYING','NATIVE_VERIFYING','UNKNOWN','ENDING','ENDED','START_FAILED','INTERRUPTED'].includes(result.execution_status))throw Error('SCHEDULE_SESSION_UNCONFIRMED');
+   // Bind the returned session to the exact durable Server occurrence.
+   const occurrences=await this.request('/schedules/'+body.schedule_id+'/occurrences');
+   if(!Array.isArray(occurrences?.items)||occurrences.has_more!==false||occurrences.next_cursor!==null)throw Error('SCHEDULE_OCCURRENCE_UNCONFIRMED');
+   const links=occurrences.items.filter(r=>r.schedule_id===body.schedule_id&&r.scheduled_start_at===body.scheduled_start_at);
+   if(links.length!==1||!uuid(links[0].occurrence_id)||links[0].schedule_version!==body.version||links[0].scheduled_end_at!==end||links[0].session_id!==result.session_id)throw Error('SCHEDULE_SESSION_UNCONFIRMED');
+   // Re-read the existing Server session before the normal command authorization path.
+   const saved=await this.request('/sessions/'+result.session_id);
+   if(!equal(await this.identity(),i)||saved.session_id!==result.session_id||saved.executor_id!==i.executor_id||'MEMBER:'+saved.owner_user_id!==i.owner_key||saved.source!=='SCHEDULE'||saved.origin!=='MEMBER'||saved.planned_end_at!==end)throw Error('SCHEDULE_SESSION_UNCONFIRMED');
+   // HTTP success is not RUNNING. tickInner re-fetches and authorizes actual commands.
+   const issued=await this.request('/executors/'+i.executor_id+'/commands');
+   const commands=issued?.commands?.filter(c=>c.session_id===saved.session_id&&c.type==='APPLY_POLICY');
+   if(commands?.length!==1)throw Error('SCHEDULE_COMMAND_UNCONFIRMED');
+   authorizeCommand(commands[0],saved,i,this.now());
+   if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');
+   const plan={command_id:commands[0].command_id,session_id:saved.session_id,occurrence_id:links[0].occurrence_id,schedule_id:body.schedule_id,schedule_version:links[0].schedule_version,scheduled_start_at:links[0].scheduled_start_at,scheduled_end_at:links[0].scheduled_end_at};
+   const execution=await this.tickInner(plan);
+   if(execution?.session_id!==result.session_id)throw Error('SCHEDULE_EXECUTION_UNCONFIRMED');
+   return {occurrence_session_id:result.session_id,execution};
+  }
+  if(!uuid(result?.occurrence_id)||result.schedule_id!==body.schedule_id||result.schedule_version!==body.version||result.scheduled_start_at!==body.scheduled_start_at||result.scheduled_end_at!==end||!['PENDING','WAITING_CONFLICT','SKIPPED'].includes(result.status)||result.session_id!==null)throw Error('SCHEDULE_OCCURRENCE_UNCONFIRMED');
+  return {occurrence_id:result.occurrence_id,status:result.status,reason:result.reason??null,scheduled_end_at:end};
+ }
  start(minutes,uiRequestId){return this.serial(async()=>{if(this.preservedEndScope)throw Error('PRESERVED_END_ONLY');if(!Number.isInteger(minutes)||minutes<1||minutes>180)throw Error('INVALID_DURATION');if(uiRequestId!==undefined&&!uuid(uiRequestId))throw Error('INVALID_UI_REQUEST_ID');const i=await this.identity(),guest=await this.inspectGuest();if(guest.active||guest.unresolved||guest.cleanup)throw Error('GUEST_OBLIGATION_EXISTS');await this.authority.idle();const existing=await this.core.bundle();if(existing&&(!['ENDED','START_FAILED','INTERRUPTED'].includes(existing.a.session_status)||existing.bindings.some(x=>x.resolution==='NONE')))throw Error('CLEANUP_REQUIRED');let intent=await this.read('member:start-intent');if(uiRequestId!==undefined&&intent?.ui_request_id===uiRequestId&&intent.completed)throw Error('START_REQUEST_ALREADY_RECORDED');if(uiRequestId!==undefined&&intent&&!intent.completed){if(!intent.ui_request_id)throw Error('START_REQUEST_CORRELATION_UNCONFIRMED');if(intent.ui_request_id!==uiRequestId)throw Error('START_INTENT_CONFLICT');throw Error('START_REQUEST_OUTCOME_UNCONFIRMED');}if(!intent||intent.completed)intent={id:uiRequestId??crypto.randomUUID(),minutes,completed:false,...(uiRequestId===undefined?{}:{ui_request_id:uiRequestId})};if(intent.minutes!==minutes)throw Error('START_INTENT_CONFLICT');await this.put('member:start-intent',intent);const s=await this.request('/sessions',{executor_id:i.executor_id,duration_minutes:minutes,...(this.core.nd01?{document_transition_contract:'ND01_1'}:{}),...(this.core.nr01?{native_transition_contract:'NR01_1'}:{}),...(this.core.dp01?{dom_transition_contract:'DP01_1'}:{})},{'Idempotency-Key':intent.id});await this.put('member:start-intent',{...intent,completed:true,session_id:s.session_id});if(s.execution_status!=='STARTING')throw Error('FALSE_RUNNING');await this.tickInner();return this.status();});}
- async tickInnerBody(){if(this.preservedEndScope)throw Error('PRESERVED_END_ONLY');await this.core.ready;await this.identity();await this.flush();const i=await this.identity(),response=await this.request('/executors/'+i.executor_id+'/commands');for(const command of response.commands){const session=await this.request('/sessions/'+command.session_id);try{authorizeCommand(command,session,i,this.now());}catch(error){if(command.type!=='APPLY_POLICY'||error.cause?.stage!=='COMMAND_EXPIRY')throw error;await this.request('/sessions/'+command.session_id+'/end',{reason:'APPLY_EXPIRED'});return this.status();}await this.put('member:active-command',{command});if(command.type==='APPLY_POLICY'){await this.core.startCommand(command);const b=await this.core.bundle();if(b.a.session_status!=='RUNNING')throw Error('LOCAL_APPLY_UNCONFIRMED');await this.report(command,'APPLIED');}else{const b=await this.core.bundle();if(b&&b.a.session_id===command.session_id){if(session.policy_snapshot_id!==b.a.snapshot_ref.policy_snapshot_id)throw Error('SNAPSHOT_MISMATCH');if(b.a.session_status==='START_FAILED'){await this.verifyRelease();}else if(!b.state.session.started_at&&!session.started_at){await this.core.endIntent(command.session_id,'SYSTEM_START_FAILURE');await this.core.serial(()=>this.core.finish());}else await this.core.end(command.session_id);await this.verifyRelease();await this.report(command,'RELEASED');}else {await this.authority.claim(i,command.session_id);const report={report_id:crypto.randomUUID(),command_id:command.command_id,session_id:command.session_id,executor_id:i.executor_id,desired_revision:command.desired_revision,result:'RELEASED',observed_at:new Date(this.now()).toISOString(),intervals:[],rollback_confirmed:true};if((await this.core.chrome.declarativeNetRequest.getSessionRules()).length||(await this.core.registry.rows()).some(r=>r.record_kind==='A1_BINDING'&&r.resolution==='NONE'))throw Error('CLEANUP_REQUIRED');await this.put('member:outbox:'+report.report_id,{kind:'REPORT',body:report,acked:false,...i});}}}await this.flush();const b=await this.core.bundle();if(b&&!['ENDED','START_FAILED','INTERRUPTED'].includes(b.a.session_status)){await this.core.tick();const fresh=await this.core.bundle();if(fresh.a.session_status==='RUNNING'){await this.report(fresh.state.session.member_admission.command,'APPLIED');await this.flush();}else if(fresh.a.session_status==='EFFECT_VERIFYING'){await this.report(fresh.state.session.member_admission.command,'EFFECT_VERIFYING');await this.flush();}else if(fresh.a.session_status==='NATIVE_VERIFYING'){await this.report(fresh.state.session.member_admission.command,'REVALIDATING');await this.flush();}else if(['ENDED','INTERRUPTED'].includes(fresh.a.session_status)){await this.offlineEndInner();await this.flush();}else throw Error('LOCAL_EXECUTION_UNCONFIRMED');}return this.status();}
- async tickInner(){try{return await this.tickInnerBody();}catch(e){const b=await this.core.bundle(),active=await this.read('member:active-command');if(b?.a.session_status==='START_FAILED'&&active?.command?.type==='APPLY_POLICY'){await this.verifyRelease();await this.report(active.command,'FAILED',{rollbackConfirmed:true,errorCode:e.message});await this.flush();}if(b?.a.session_status==='UNKNOWN'&&active?.command){try{const code=b.state?.session?.last_error_code??this.core.firstFailureDiagnostic?.code;const safeCode=['REVALIDATION_REQUIRED','STORE_UNCONFIRMED','OWNER_MISMATCH','GENERATION_CHANGED','INVALID_CURRENT_RESPONSE','RUNNING_GATE_DENIED','INVALID_EFFECT_EVIDENCE','CLEANUP_REQUIRED','INVALID_TRANSITION_STATE','UNAUTHORIZED_SENDER','MEMBER_AUTH_REQUIRED','INVALID_SNAPSHOT','SCOPE_MISMATCH'].includes(code)?code:null;await this.report(active.command,'UNCONFIRMED',safeCode?{errorCode:safeCode}:{});await this.flush();}catch{}}throw e;}}
- tick(){return this.serial(()=>this.tickInner());}
- async verifyRelease(){const b=await this.core.bundle();if(!b||!['ENDED','START_FAILED','INTERRUPTED'].includes(b.a.session_status)||b.state.journal.desired!=='RELEASED'||b.state.journal.observed!=='RELEASED'||b.bindings.some(x=>x.resolution==='NONE'||x.cleanup_pending))throw Error('RELEASE_UNCONFIRMED');return b;}
- end(){return this.serial(async()=>{const b=await this.core.bundle();if(!b)throw Error('SESSION_NOT_FOUND');await this.request('/sessions/'+b.a.session_id+'/end',{});return this.tickInner();});}
+ // Consume an already protected fixed-end obligation; never arm or grant a
+ // new schedule. Missing/corrupt scope or new-boot anchor rejects before APPLY.
+ checkScheduledDeadline(sessionId){
+  return this.serial(async()=>{
+   if(!uuid(sessionId)||this.preservedEndScope||typeof this.core.verifyScheduledDeadline!=='function')return null;
+   await this.core.ready;
+   await this.identity();
+   const released=await this.enforceStoredScheduleDeadline(sessionId);
+   if(released)await this.flush();
+   return released;
+  });
+ }
+ // An acknowledged historical release has no clock or cleanup work left.
+ async skipClosedScheduleFromPreviousBoot(service,b,row){
+  if(row.phase!=='RELEASED'||row.boot_epoch===this.core.boot)return false;
+  // scope checks the immutable tuple before rejecting the obsolete clock anchor.
+  try{service.scope(b,row);}catch(error){if(error.message!=='SCHEDULE_DEADLINE_REVALIDATION_REQUIRED')throw error;}
+  const {a,state,bindings}=b,session=state.session,journal=state.journal;
+  if(a.intent!=='END'||a.session_status!=='ENDED'||session.status!=='ENDED'||a.cleanup_pending||
+     !scheduleUtc(session.policy_released_at)||journal.desired!=='RELEASED'||journal.observed!=='RELEASED'||
+     bindings.some(binding=>binding.resolution==='NONE'||binding.cleanup_pending))throw Error('SCHEDULE_RELEASE_UNCONFIRMED');
+  const owned=new Set([...a.owned_dnr_rule_ids,...journal.rules.map(rule=>rule.id)]);
+  if(owned.size&&(await this.core.chrome.declarativeNetRequest.getSessionRules()).some(rule=>owned.has(rule.id)))
+   throw Error('SCHEDULE_RELEASE_UNCONFIRMED');
+  const prior=await this.read('member:local-end:'+a.session_id);
+  const receipt=uuid(prior?.action_id)?await this.read('member:outbox:'+prior.action_id):null;
+  const actions=receipt?.body?.local_actions,action=actions?.[0],report=action?.report;
+  if(prior?.confirmed!==true||receipt?.acked!==true||receipt.kind!=='LOCAL_END'||
+     receipt.owner_key!==a.owner_context||receipt.executor_id!==a.executor_id||
+     receipt.authority!==session.member_admission.authority||
+     receipt.body.journal_summary?.session_id!==a.session_id||receipt.body.journal_summary?.observed_state!=='RELEASED'||
+     !Array.isArray(actions)||actions.length!==1||action.action_id!==prior.action_id||action.type!=='END'||
+     action.session_id!==a.session_id||action.policy_snapshot_id!==a.snapshot_ref.policy_snapshot_id||
+     report?.session_id!==a.session_id||report.executor_id!==a.executor_id||
+     report.result!=='RELEASED'||report.rollback_confirmed!==true)throw Error('SCHEDULE_RELEASE_UNCONFIRMED');
+  return true;
+ }
+ async enforceStoredScheduleDeadline(expectedSessionId){
+  const b=await this.core.bundle();
+  if(!b||(expectedSessionId&&b.a.session_id!==expectedSessionId))return null;
+  const service=new ScheduleDeadline(this.core),row=await service.read(b.a.session_id);if(!row)return null;
+  if(await this.skipClosedScheduleFromPreviousBoot(service,b,row))return null;
+  if(row.boot_epoch!==this.core.boot&&b.a.intent==='END')await service.cleanupAfterRestart(b.a.session_id);
+  // Existing Core.initialize must first recover the aggregate into this boot.
+  // Only the existing trusted admission verifier may replace the lost clock anchor;
+  // original plan/deadline/owner/fence and ordinary RECOVER status stay unchanged.
+  const canRevalidate=row.boot_epoch!==this.core.boot&&b.a.boot_epoch===this.core.boot
+    &&row.phase==='ARMED'&&b.a.intent!=='END'&&!['ENDED','START_FAILED','INTERRUPTED'].includes(b.a.session_status)
+    &&typeof this.core.env?.verifyScheduledAdmission==='function';
+  const result=canRevalidate
+    ?await new ScheduleDeadline(this.core,{verifyScheduledAdmission:this.core.env.verifyScheduledAdmission}).arm(row.plan)
+    :await service.check(b.a.session_id);
+  if(result.state!=='RELEASED')return null;
+  await this.offlineEndInner(b.a.session_id);return b.a.session_id;
+ }
+ async tickInnerBody(schedulePlan=null){if(this.preservedEndScope)throw Error('PRESERVED_END_ONLY');await this.core.ready;await this.identity();await this.flush();await this.enforceStoredScheduleDeadline();const i=await this.identity(),response=await this.request('/executors/'+i.executor_id+'/commands');for(const command of response.commands){if(command.type==='APPLY_POLICY'&&await this.enforceStoredScheduleDeadline()===command.session_id)continue;const session=await this.request('/sessions/'+command.session_id);try{authorizeCommand(command,session,i,this.now());}catch(error){if(command.type!=='APPLY_POLICY'||error.cause?.stage!=='COMMAND_EXPIRY')throw error;await this.request('/sessions/'+command.session_id+'/end',{reason:'APPLY_EXPIRED'});return this.status();}await this.put('member:active-command',{command});if(command.type==='APPLY_POLICY'){
+// Session GET and metadata commit can cross the immutable scheduled end.
+// Read the protected original and current scope last, then use the existing
+// same-boot clock synchronously up to startCommand (no new admission).
+const deadlineService=new ScheduleDeadline(this.core),deadline=await deadlineService.read(command.session_id),current=await this.core.bundle();
+if(deadline){
+ deadlineService.scope(current,deadline);
+ const wall=this.core.now(),mono=this.core.mono();
+ if(!Number.isFinite(wall)||!Number.isFinite(mono)||mono<deadline.anchor_mono)throw Error('SCHEDULE_CLOCK_UNCONFIRMED');
+ if(deadline.phase!=='ARMED'||Date.parse(deadline.plan.scheduled_end_at)-deadline.anchor_wall-(mono-deadline.anchor_mono)<=0){await this.enforceStoredScheduleDeadline();continue;}
+}
+try{authorizeCommand(command,session,i,this.now());}catch(error){if(error.cause?.stage!=='COMMAND_EXPIRY')throw error;await this.request('/sessions/'+command.session_id+'/end',{reason:'APPLY_EXPIRED'});return this.status();}
+const plan=session.source==='SCHEDULE'?(schedulePlan?.session_id===command.session_id?schedulePlan:deadline?.plan):null;
+if(session.source==='SCHEDULE'&&(!plan||plan.command_id!==command.command_id||plan.scheduled_end_at!==session.planned_end_at))throw Error('SCHEDULE_PLAN_UNCONFIRMED');
+await this.core.startCommand(command,{schedulePlan:plan});const b=await this.core.bundle();if(b.a.session_status!=='RUNNING')throw Error('LOCAL_APPLY_UNCONFIRMED');await this.report(command,'APPLIED');}else{const b=await this.core.bundle();if(b&&b.a.session_id===command.session_id){if(session.policy_snapshot_id!==b.a.snapshot_ref.policy_snapshot_id)throw Error('SNAPSHOT_MISMATCH');if(b.a.session_status==='START_FAILED'){await this.verifyRelease();}else if(!b.state.session.started_at&&!session.started_at){await this.core.endIntent(command.session_id,'SYSTEM_START_FAILURE');await this.core.serial(()=>this.core.finish());}else await this.core.end(command.session_id);await this.verifyRelease();await this.report(command,'RELEASED');}else {await this.authority.claim(i,command.session_id);const report={report_id:crypto.randomUUID(),command_id:command.command_id,session_id:command.session_id,executor_id:i.executor_id,desired_revision:command.desired_revision,result:'RELEASED',observed_at:new Date(this.now()).toISOString(),intervals:[],rollback_confirmed:true};if((await this.core.chrome.declarativeNetRequest.getSessionRules()).length||(await this.core.registry.rows()).some(r=>r.record_kind==='A1_BINDING'&&r.resolution==='NONE'))throw Error('CLEANUP_REQUIRED');await this.put('member:outbox:'+report.report_id,{kind:'REPORT',body:report,acked:false,...i});}}}await this.flush();const b=await this.core.bundle();
+ if(b?.a.session_status==='ENDED'&&b.a.end_origin==='TIME_LIMIT'&&await this.core.basicFocusRecord?.(b)){
+  const path='/sessions/'+b.a.session_id;
+  const server=await this.request(path);
+  if(server.execution_status==='RUNNING'){
+   await this.request(path+'/end',{reason:'TIME_LIMIT'});
+   return this.tickInnerBody(schedulePlan);
+  }
+ }
+ if(b&&!['ENDED','START_FAILED','INTERRUPTED'].includes(b.a.session_status)){await this.core.tick();const fresh=await this.core.bundle();const basic=await this.core.basicFocusRecord?.(fresh);if(basic&&fresh.a.session_status==='RUNNING'){
+  if(basic.phase==='RUNNING'){
+   await this.report(fresh.state.session.member_admission.command,'APPLIED');
+   await this.flush();
+  }
+  return this.status();
+ }if(basic&&['ENDED','INTERRUPTED'].includes(fresh.a.session_status)){const endBody=fresh.a.end_origin==='TIME_LIMIT'?{reason:'TIME_LIMIT'}:{};
+ await this.request('/sessions/'+fresh.a.session_id+'/end',endBody);
+ return this.tickInnerBody(schedulePlan);}if(fresh.a.session_status==='RUNNING'){await this.report(fresh.state.session.member_admission.command,'APPLIED');await this.flush();}else if(fresh.a.session_status==='EFFECT_VERIFYING'){await this.report(fresh.state.session.member_admission.command,'EFFECT_VERIFYING');await this.flush();}else if(fresh.a.session_status==='NATIVE_VERIFYING'){await this.report(fresh.state.session.member_admission.command,'REVALIDATING');await this.flush();}else if(['ENDED','INTERRUPTED'].includes(fresh.a.session_status)){await this.offlineEndInner();await this.flush();}else throw Error('LOCAL_EXECUTION_UNCONFIRMED');}return this.status();}
+ // Product polling consumes only already protected schedule cleanup obligations.
+ // No schedule claim/issuer/clock/admission or RELEASED/report authority is added.
+ async enforceStoredScheduleCleanup(){
+  if(this.preservedEndScope)return; // Existing explicit END-only controller owns it.
+  await this.core.ready;await this.identity();const b=await this.core.bundle();if(!b)return;
+  const service=new ScheduleDeadline(this.core),row=await service.read(b.a.session_id);if(!row)return;
+  if(await this.skipClosedScheduleFromPreviousBoot(service,b,row))return;
+  if(row.boot_epoch!==this.core.boot&&b.a.intent==='END')return service.cleanupAfterRestart(b.a.session_id);
+  // Other scheduled paths are not installed in this product adapter. Never
+  // fall through to legacy APPLY/report while a protected obligation exists.
+  throw Error('SCHEDULE_DEADLINE_REVALIDATION_REQUIRED');
+ }
+ async tickInner(schedulePlan=null){if(typeof this.core.verifyScheduledDeadline!=='function'&&typeof this.core.env?.verifyScheduledAdmission!=='function')await this.enforceStoredScheduleCleanup();else {await this.core.ready;await this.enforceStoredScheduleDeadline();}try{return await this.tickInnerBody(schedulePlan);}catch(e){const b=await this.core.bundle(),active=await this.read('member:active-command');if(b?.a.session_status==='START_FAILED'&&active?.command?.type==='APPLY_POLICY'){await this.verifyRelease();await this.report(active.command,'FAILED',{rollbackConfirmed:true,errorCode:e.message});await this.flush();}if(b?.a.session_status==='UNKNOWN'&&active?.command){try{const code=b.state?.session?.last_error_code??this.core.firstFailureDiagnostic?.code;const safeCode=['REVALIDATION_REQUIRED','STORE_UNCONFIRMED','OWNER_MISMATCH','GENERATION_CHANGED','INVALID_CURRENT_RESPONSE','RUNNING_GATE_DENIED','INVALID_EFFECT_EVIDENCE','CLEANUP_REQUIRED','INVALID_TRANSITION_STATE','UNAUTHORIZED_SENDER','MEMBER_AUTH_REQUIRED','INVALID_SNAPSHOT','SCOPE_MISMATCH'].includes(code)?code:null;await this.report(active.command,'UNCONFIRMED',safeCode?{errorCode:safeCode}:{});await this.flush();}catch{}}throw e;}}
+ // Existing weekly projection is the definition source, not the CFG copy.
+ // Local observations only nominate a claim; existing verified deadline and
+ // authenticated Server actor remain mandatory before any mutation/effect.
+ async pollScheduledOccurrences(){
+  if(this.preservedEndScope||typeof this.core.verifyScheduledDeadline!=='function')return null;
+  if(!uuid(this.core.boot))throw Error('SCHEDULE_BOOT_UNCONFIRMED');
+  const i=await this.identity(),page=await this.request('/schedules?executor_id='+encodeURIComponent(i.executor_id));
+  if(!Array.isArray(page?.items)||page.has_more!==false||page.next_cursor!==null)throw Error('SCHEDULE_LIST_UNCONFIRMED');
+  const ids=new Set();
+  for(const row of page.items){
+   if(!uuid(row?.schedule_id)||ids.has(row.schedule_id)||row.executor_id!==i.executor_id||!Number.isSafeInteger(row.version)||row.version<1||typeof row.enabled!=='boolean')throw Error('SCHEDULE_LIST_UNCONFIRMED');
+   ids.add(row.schedule_id);
+  }
+  for(const row of page.items){
+   if(!row.enabled||row.deleted_at!==null)continue;
+   const now=this.now();if(!Number.isSafeInteger(now))throw Error('SCHEDULE_CLOCK_UNCONFIRMED');
+   // Yesterday may still run; tomorrow must be watched before midnight starts.
+   const parts=new Intl.DateTimeFormat('en-CA-u-ca-iso8601-nu-latn',{timeZone:row.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+   const date=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+   const day=Date.parse(`${date.year}-${date.month}-${date.day}T00:00:00.000Z`);
+   for(const at of [day-86400000,day,day+86400000]){
+    const resolved=weeklyStart({localDate:new Date(at).toISOString().slice(0,10),startLocal:row.start_local,timezone:row.timezone,weekdays:row.weekdays});
+    if(resolved.status!=='SCHEDULED')continue;
+    const body={schedule_id:row.schedule_id,scheduled_start_at:resolved.startAt,version:row.version};
+    const key='member:schedule-watch:'+row.schedule_id+':'+resolved.startAt+':'+row.version;
+    let watched=await this.read(key);
+    if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');
+    const local=await this.scheduleClaimLocal(i);
+    const decision=evaluateOccurrence({startAt:resolved.startAt,durationMinutes:row.duration_minutes,nowAt:new Date(this.now()).toISOString(),activeSession:local.foreign||local.sessions.length>0,alreadyIssued:watched?.settled===true,recovered:!watched||watched.boot!==this.core.boot||watched.owner_key!==i.owner_key||watched.executor_id!==i.executor_id||watched.authority!==i.authority||watched.before_start!==true});
+    if(!watched){
+     watched={...i,boot:this.core.boot,claim:body,fixed_end_at:decision.fixedEndAt,before_start:decision.decision==='NOT_DUE',settled:false};
+     await this.put(key,watched);
+    }
+    if(!equal(watched.claim,body)||watched.fixed_end_at!==decision.fixedEndAt)throw Error('SCHEDULE_OBSERVATION_UNCONFIRMED');
+    if(decision.decision!=='READY')continue;
+    // Reuse the existing complete re-fetch, scope, readiness, linearized claim,
+    // issued-command and actual Core consumption path; never nest adapter.serial.
+    const result=await this.claimScheduleInner(body);
+    if(result?.occurrence_session_id||result?.status==='SKIPPED')await this.put(key,{...watched,settled:true});
+    return result;
+   }
+  }
+  return null;
+ }
+ tick(){return this.serial(async()=>{const state=await this.tickInner();const claim=await this.pollScheduledOccurrences();return claim?.execution??state;});}
+ async verifyRelease(){const b=await this.core.bundle();if(!b||!['ENDED','START_FAILED','INTERRUPTED'].includes(b.a.session_status)||b.state.journal.desired!=='RELEASED'||b.state.journal.observed!=='RELEASED'||b.bindings.some(x=>x.resolution==='NONE'||x.cleanup_pending))throw Error('RELEASE_UNCONFIRMED');const key='member:focus-purpose:'+b.a.session_id,row=await this.read(key);if(row){const command=b.state.session.member_admission.command;if(row.command_sha256!==await digest(command))throw Error('FOCUS_PURPOSE_CONFLICT');await this.put(key,{...row,released:true});}return b;}
+ end(expectedSessionId){return this.serial(async()=>{
+  const b=await this.core.bundle();if(!b)throw Error('SESSION_NOT_FOUND');
+  if(expectedSessionId!==undefined){
+   const current=await this.status();
+   if(b.a.session_id!==expectedSessionId||current.session_id!==expectedSessionId||
+      current.local_status!=='RUNNING'||current.server_confirmed_running!==true)throw Error('SESSION_CHANGED');
+  }
+  await this.request('/sessions/'+b.a.session_id+'/end',{});return this.tickInner();
+ });}
  disconnect(){return this.serial(async()=>{
   const identity=await this.identity(),bundle=await this.core.bundle();
   if(bundle){await this.verifyRelease();const server=await this.request('/sessions/'+bundle.a.session_id);if(!['ENDED','START_FAILED'].includes(server.execution_status))throw Error('SERVER_RELEASE_UNCONFIRMED');}
@@ -4072,10 +11567,10112 @@ if(row.kind==='LOCAL_END'&&!ack.acknowledged_actions?.includes(row.body.local_ac
   await this.core.endIntent(b.a.session_id);
   return this.serial(()=>this.offlineEndInner(b.a.session_id));
  }
- async offlineEndInner(expectedSessionId=null){const i=await this.identity(),b=await this.core.bundle();if(!b)throw Error('SESSION_NOT_FOUND');if(expectedSessionId!==null&&b.a.session_id!==expectedSessionId)throw Error('SCOPE_MISMATCH');const prior=await this.read('member:local-end:'+b.a.session_id);if(prior)return {local_release_confirmed:prior.confirmed,server_ended_confirmed:false};await this.core.end(b.a.session_id);const finished=await this.verifyRelease(),rows=(await this.intervals()).filter(x=>x.session_id===b.a.session_id),at=new Date(this.now()).toISOString();const report={report_id:crypto.randomUUID(),command_id:null,session_id:b.a.session_id,executor_id:i.executor_id,desired_revision:b.state.session.member_admission.server_revision,result:'RELEASED',observed_at:at,intervals:rows.map(({interval_id,kind,start_at,end_at,duration_ms,quality})=>({interval_id,kind,start_at,end_at,duration_ms,quality})),rollback_confirmed:true};validateReport(report,{local:true});const action={action_id:crypto.randomUUID(),local_action_seq:1,type:'END',session_id:b.a.session_id,base_revision:report.desired_revision,original_command_id:b.state.session.member_admission.command_id,policy_snapshot_id:b.a.snapshot_ref.policy_snapshot_id,restoration_digest:await digest(finished.bindings.map(x=>({scope:x.scope,resolution:x.resolution,release_evidence:x.release_evidence}))),report};const body={journal_summary:{session_id:b.a.session_id,known_revision:report.desired_revision,observed_state:'RELEASED'},local_actions:[action]};await this.db.transaction('readwrite',(tx,done)=>{const md=tx.objectStore('metadata');md.put({key:'member:outbox:'+action.action_id,kind:'LOCAL_END',body,acked:false,...i});md.put({key:'member:local-end:'+b.a.session_id,confirmed:true,action_id:action.action_id});done(null);});return {local_release_confirmed:true,server_ended_confirmed:false};}
- async status(){const b=await this.core.bundle();let projection={};if(b?.a.native_transition_contract==='NR01_1'){const command=b.state.session.member_admission.command,bound=await this.nrBound(b,command),last=await this.read('member:last-report:'+command.command_id+':APPLIED'),ack=last?.report?await this.read('member:outbox:'+last.report.report_id):null,confirmed=b.a.session_status==='RUNNING'&&!b.a.nr_first_failure&&ack?.nr01&&ack.acked&&ack.server_ack?.running_confirmed===true&&equal(ack.root_binding,bound);projection={server_confirmed_running:!!confirmed,display_status:b.a.session_status==='RUNNING'&&!confirmed?'NATIVE_VERIFYING':b.a.session_status};}return {...projection,mode:MODE,local_status:b?.a.session_status??'IDLE',session_id:b?.a.session_id??null,feature_event_collection:'NOT_COLLECTED',pause_resume:'UNSUPPORTED'};}
+ async offlineEndInner(expectedSessionId=null){const i=await this.identity(),b=await this.core.bundle();if(!b)throw Error('SESSION_NOT_FOUND');if(expectedSessionId!==null&&b.a.session_id!==expectedSessionId)throw Error('SCOPE_MISMATCH');const prior=await this.read('member:local-end:'+b.a.session_id);if(prior){
+ const row=uuid(prior.action_id)?await this.read('member:outbox:'+prior.action_id):null,action=row?.body?.local_actions?.[0];
+ if(prior.confirmed!==true||row?.kind!=='LOCAL_END'||row.owner_key!==i.owner_key||row.executor_id!==i.executor_id||row.authority!==i.authority
+  ||row.body?.journal_summary?.session_id!==b.a.session_id||row.body.journal_summary.observed_state!=='RELEASED'||row.body.local_actions?.length!==1
+  ||action?.action_id!==prior.action_id||action.type!=='END'||action.session_id!==b.a.session_id||action.policy_snapshot_id!==b.a.snapshot_ref.policy_snapshot_id
+  ||action.report?.session_id!==b.a.session_id||action.report.executor_id!==i.executor_id||action.report.result!=='RELEASED'||action.report.rollback_confirmed!==true)throw Error('LOCAL_END_ORIGINAL_UNCONFIRMED');
+ const finished=await this.verifyRelease();
+ if(finished.a.cleanup_pending)throw Error('RELEASE_UNCONFIRMED');
+ if(finished.a.session_id!==b.a.session_id||finished.a.owner_context!==i.owner_key||finished.a.executor_id!==i.executor_id
+  ||!equal(finished.a.snapshot_ref,b.a.snapshot_ref)||finished.state.session.member_admission?.authority!==i.authority)throw Error('LOCAL_END_SCOPE_UNCONFIRMED');
+ const restoration=await digest(finished.bindings.map(x=>({scope:x.scope,resolution:x.resolution,release_evidence:x.release_evidence})));
+ if(restoration!==action.restoration_digest)throw Error('LOCAL_END_ORIGINAL_UNCONFIRMED');
+ if(!equal(await this.identity(),i))throw Error('OWNER_MISMATCH');
+ let reason;
+ try{return await this.db.transaction('readonly',(tx,done)=>{
+  const md=tx.objectStore('metadata'),q=md.getAll();q.onsuccess=()=>{
+   const rows=q.result,sq=tx.objectStore('sessions').get([i.owner_key,b.a.session_id]),jq=tx.objectStore('journal').get([i.owner_key,b.a.session_id]);let pending=2;
+   const check=()=>{if(--pending)return;try{
+    const current=rows.find(r=>r.key==='current'),aggregate=rows.find(r=>r.key==='a1:aggregate:'+b.a.session_id),fence=rows.find(r=>r.key==='a1:owner-fence');
+    const bindings=rows.filter(r=>r.record_kind==='A1_BINDING'&&r.scope.session_id===b.a.session_id);
+    if(current?.session_id!==b.a.session_id||current.owner_key!==i.owner_key||!equal(aggregate,finished.a)
+     ||!fence||fence.transitioning||fence.owner_context!==i.owner_key||fence.epoch!==finished.ownerFenceEpoch
+     ||!equal(sq.result,finished.state.session)||!equal(jq.result,finished.state.journal)||!equal(bindings,finished.bindings)
+     ||!equal(rows.find(r=>r.key==='member:local-end:'+b.a.session_id),prior)||!equal(rows.find(r=>r.key===row.key),row))throw Error('LOCAL_END_SCOPE_UNCONFIRMED');
+    done({local_release_confirmed:true,server_ended_confirmed:false});
+   }catch(error){reason=error;tx.abort();}};sq.onsuccess=check;jq.onsuccess=check;
+  };
+ });}catch(error){throw reason??error;}
+ }await this.core.end(b.a.session_id);const finished=await this.verifyRelease(),rows=(await this.intervals()).filter(x=>x.session_id===b.a.session_id),at=new Date(this.now()).toISOString();const report={report_id:crypto.randomUUID(),command_id:null,session_id:b.a.session_id,executor_id:i.executor_id,desired_revision:b.state.session.member_admission.server_revision,result:'RELEASED',observed_at:at,intervals:rows.map(({interval_id,kind,start_at,end_at,duration_ms,quality})=>({interval_id,kind,start_at,end_at,duration_ms,quality})),rollback_confirmed:true};validateReport(report,{local:true});const action={action_id:crypto.randomUUID(),local_action_seq:1,type:'END',
+   // Preserve the timer's confirmed end origin when reporting a released session.
+   ...(finished.a.end_origin==='TIME_LIMIT'?{reason:'EXPIRED'}:finished.a.end_origin==='USER_END'?{reason:'MANUAL'}:{}),
+   session_id:b.a.session_id,base_revision:report.desired_revision,original_command_id:b.state.session.member_admission.command_id,policy_snapshot_id:b.a.snapshot_ref.policy_snapshot_id,restoration_digest:await digest(finished.bindings.map(x=>({scope:x.scope,resolution:x.resolution,release_evidence:x.release_evidence}))),report};const body={journal_summary:{session_id:b.a.session_id,known_revision:report.desired_revision,observed_state:'RELEASED'},local_actions:[action]};await this.db.transaction('readwrite',(tx,done)=>{const md=tx.objectStore('metadata');md.put({key:'member:outbox:'+action.action_id,kind:'LOCAL_END',body,acked:false,...i});md.put({key:'member:local-end:'+b.a.session_id,confirmed:true,action_id:action.action_id});done(null);});return {local_release_confirmed:true,server_ended_confirmed:false};}
+ async scopedRunStatus(bundle){
+  const admission=bundle.state.session.member_admission,command=admission?.command;
+  if(!admission?.focus_purpose_ref||!command||bundle.a.session_status!=='RUNNING')return {server_confirmed_running:false};
+  const last=await this.read('member:last-report:'+command.command_id+':APPLIED');
+  const row=last?.report&&await this.read('member:outbox:'+last.report.report_id);
+  if(!row?.acked||row.kind!=='REPORT'||!['ACCEPTED','DUPLICATE'].includes(row.server_ack?.result)
+    ||!Number.isSafeInteger(row.server_ack.desired_revision)||row.server_ack.desired_revision<command.desired_revision||row.body?.result!=='APPLIED'
+    ||row.body.session_id!==command.session_id||row.body.executor_id!==command.executor_id
+    ||row.body.command_id!==command.command_id||!equal(row.body,last.report))return {server_confirmed_running:false};
+  const state=await this.request('/sessions/'+command.session_id);
+  const record=await this.core.basicFocusRecord(bundle);
+  const verified=row.server_ack.desired_revision<=state.desired_revision&&state.desired_revision===(record?.revision??command.desired_revision)&&
+    state.execution_status===(record?.phase==='PAUSED'?'PAUSED':'RUNNING');
+  return {
+   server_confirmed_running:verified&&state.execution_status==='RUNNING',
+   ...(verified&&state.execution_status==='PAUSED'?{display_status:'PAUSED',remaining_ms:record.remaining_ms}:{}),
+   ...(state.basic_focus_transition?{basic_focus_transition:state.basic_focus_transition.action}:{}),
+   ...(state.basic_focus_transition_supported===true?{pause_resume:'SUPPORTED'}:{})
+  };
+ }
+ async status(includeTiming=false){const b=await this.core.bundle();let projection=includeTiming?{started_at:b?.state.session.started_at??null,planned_end_at:b?.a.time?.planned_end_at??null,duration_minutes:b?.state.session.duration_minutes??null}:{};if(b?.a.native_transition_contract==='NR01_1'){const command=b.state.session.member_admission.command,bound=await this.nrBound(b,command),last=await this.read('member:last-report:'+command.command_id+':APPLIED'),ack=last?.report?await this.read('member:outbox:'+last.report.report_id):null,confirmed=b.a.session_status==='RUNNING'&&!b.a.nr_first_failure&&ack?.nr01&&ack.acked&&ack.server_ack?.running_confirmed===true&&equal(ack.root_binding,bound);projection={...projection,server_confirmed_running:!!confirmed,display_status:b.a.session_status==='RUNNING'&&!confirmed?'NATIVE_VERIFYING':b.a.session_status};}else if(this.scopedTransport&&b){projection={...projection,...await this.scopedRunStatus(b)};}return {pause_resume:'UNSUPPORTED',...projection,mode:MODE,local_status:projection.display_status==='PAUSED'?'PAUSED':b?.a.session_status??'IDLE',session_id:b?.a.session_id??null,feature_event_collection:'NOT_COLLECTED'};}
+ async retireBasicTransitionReports(identity,terminal){
+  if(!equal(await this.identity(),identity)||terminal.execution_status!=='ENDED'||
+     !terminal.policy_released_at||terminal.executor_id!==identity.executor_id||
+     'MEMBER:'+terminal.owner_user_id!==identity.owner_key||!Number.isSafeInteger(terminal.desired_revision))
+   throw Error('SERVER_RELEASE_UNCONFIRMED');
+  await this.db.transaction('readwrite',(tx,done)=>{
+   const store=tx.objectStore('metadata'),request=store.getAll();
+   request.onsuccess=()=>{
+    for(const row of request.result){
+     if(row.kind!=='BASIC_FOCUS_TRANSITION'||row.acked!==false||row.owner_key!==identity.owner_key||
+        row.executor_id!==identity.executor_id||row.authority!==identity.authority||
+        row.body?.session_id!==terminal.session_id||row.body.policy_snapshot_id!==terminal.policy_snapshot_id||
+        !Number.isSafeInteger(row.body.desired_revision)||row.body.desired_revision>=terminal.desired_revision)continue;
+     store.put({...row,acked:true,delivery_status:'SUPERSEDED_BY_END'});
+    }
+    const hold=store.get('member:basic-focus-hold:'+terminal.session_id);
+    hold.onsuccess=()=>{
+     const row=hold.result;
+     if(row&&row.owner_key===identity.owner_key&&row.executor_id===identity.executor_id&&
+        row.policy_snapshot_id===terminal.policy_snapshot_id&&Number.isSafeInteger(row.revision)&&
+        row.revision<terminal.desired_revision)store.delete(row.key);
+     done(null);
+    };
+   };
+  });
+ }
+ async applyBasicFocusTransition(sessionId,requestId,action,verifyAlways,commandId=null){
+  const identity=await this.identity();
+  if(!this.scopedTransport||!uuid(sessionId)||!uuid(requestId)||!['PAUSE','RESUME'].includes(action))throw Error('INVALID_FOCUS_REQUEST');
+  const executor='/executors/'+identity.executor_id, pause=action==='PAUSE';
+  const bundle=await this.core.bundle(), existing=await this.core.basicFocusRecord(bundle);
+  if(bundle?.a.session_id!==sessionId)throw Error('SESSION_CHANGED');
+  let pending=existing?.report_id&&['PAUSING','RESUMING'].includes(existing.phase)
+    ?await this.read('member:outbox:'+existing.report_id):null;
+  let command=pending?.command;
+  if(!command){
+   const {commands}=await this.request(executor+'/basic-focus-transitions');
+   command=commands.find(c=>c.type===action+'_FOCUS'&&c.session_id===sessionId&&c.request_id===requestId);
+  }
+  const admission=bundle.state.session.member_admission;
+  if(!command||commandId!==null&&command.command_id!==commandId||command.type!==action+'_FOCUS'||command.request_id!==requestId||
+    command.session_id!==sessionId||command.desired_revision!==(existing?.revision??admission.server_revision))
+   throw Error('FOCUS_TRANSITION_UNCONFIRMED');
+  const always=command.snapshot.sites.filter(site=>site.access_policy==='BLOCK'&&site.block_timing==='ALWAYS');
+  const checkAlways=async()=>{
+   if(!always.length)return;
+   if(typeof verifyAlways!=='function')throw Error('ALWAYS_COVERAGE_UNCONFIRMED');
+   await verifyAlways(command.snapshot.sites,identity);
+  };
+  await checkAlways();
+  if(!pause){
+   const purpose=await this.focusPurposeCheck(admission.command,{continuation:true});
+   this.bindFocusPurpose(purpose);
+  }
+  const state=pending
+    ?bundle.state
+    :await this.core.serial(()=>pause?this.core.freezeBasicFocus(command):this.core.restoreBasicFocus(command));
+  await this.core.verifyOwnedFocusRulePresence(state,!pause);
+  await checkAlways();
+  if(!equal(await this.identity(),identity))throw Error('OWNER_MISMATCH');
+  const key='member:basic-focus-hold:'+sessionId;
+  let hold=await this.read(key);
+  if(hold?.phase!==(pause?'PAUSING':'RESUMING')||(pause?hold.command_id:hold.resume_command_id)!==command.command_id)
+   throw Error('FOCUS_TRANSITION_UNCONFIRMED');
+  if(!pending){
+   const rows=pause?(await this.intervals()).filter(interval=>interval.owner_key===identity.owner_key&&interval.session_id===sessionId):[];
+   if(rows.some(interval=>interval.end_at===null))throw Error('FOCUS_TIME_UNCONFIRMED');
+   const reportId=crypto.randomUUID();
+   const body={report_id:reportId,command_id:command.command_id,session_id:sessionId,
+    executor_id:identity.executor_id,desired_revision:command.desired_revision,policy_snapshot_id:state.session.snapshot.policy_snapshot_id,
+    result:pause?'PAUSED':'RESUMED',observed_at:new Date(this.now()).toISOString(),
+    focus_block_site_ids:pause?[]:command.snapshot.sites.filter(s=>s.access_policy==='BLOCK'&&s.block_timing!=='ALWAYS').map(s=>s.site_id),
+    always_block_site_ids:always.map(site=>site.site_id),intervals:rows.map(({interval_id,kind,start_at,end_at,duration_ms,quality})=>
+     ({interval_id,kind,start_at,end_at,duration_ms,quality}))};
+   pending={key:'member:outbox:'+reportId,kind:'BASIC_FOCUS_TRANSITION',body,command,acked:false,...identity};
+   hold={...hold,report_id:reportId};
+   await this.db.transaction('readwrite',(tx,done)=>{
+    const metadata=tx.objectStore('metadata');
+    metadata.put(pending);
+    metadata.put(hold);
+    done(null);
+   });
+  }
+  const confirmed=await this.request(executor+'/basic-focus-transition-reports',pending.body);
+  if(confirmed.execution_status!==(pause?'PAUSED':'RUNNING'))throw Error('FOCUS_TRANSITION_UNCONFIRMED');
+  await this.core.serial(()=>this.core.confirmBasicFocusTransition(hold,pending,confirmed));
+  if(!pause)await this.core.tick();
+  return confirmed;
+ }
  pause(){throw Error('FEATURE_NOT_IMPLEMENTED');}resume(){throw Error('FEATURE_NOT_IMPLEMENTED');}
 }
 ;return {MemberA1Adapter};})();
-globalThis.FocurveMemberA1Adapter=modules['integration/member-a1-adapter.mjs'];
+modules["integration/browser-schedule-authorization.mjs"]=(()=>{const {digest}=modules["member-a1/contract.mjs"];
+const {uuid}=modules["member-a1/protocol.mjs"];
+
+const fields = [
+  'purpose','request_id','server_url','extension_id','owner_user_id','executor_id','schedule_id','occurrence_id',
+  'schedule_version','session_id','command_id','desired_revision','policy_snapshot_id','command_sha256',
+  'snapshot_sha256','scheduled_start_at','scheduled_end_at','observed_at','expires_at'
+].sort().join(',');
+const invalid = () => { throw Error('SCHEDULE_AUTHORIZATION_UNCONFIRMED'); };
+const utc = value => {
+  const time=Date.parse(value);
+  if(!Number.isFinite(time)||typeof value!=='string'||new Date(time).toISOString()!==value)invalid();
+  return time;
+};
+
+// Used by the authenticated Worker only. The authorization lives in this
+// worker and expires on an owner change, a worker restart, or the server limit.
+async function captureBrowserScheduleAuthorization({
+  identity, occurrence, session, command, extensionId, requestId, read, isCurrent,
+  mono = () => performance.now(), resume = false
+}) {
+  if(!identity||!/^MEMBER:[1-9][0-9]*$/.test(identity.owner_key)||!uuid(identity.executor_id)||
+    !/^[a-p]{32}$/.test(extensionId)||!uuid(requestId)||
+    ![occurrence?.schedule_id,occurrence?.occurrence_id,session?.session_id,command?.command_id,
+      command?.snapshot?.policy_snapshot_id].every(uuid)||!Number.isSafeInteger(occurrence.schedule_version)||
+    occurrence.schedule_version<1||occurrence.session_id!==session.session_id||
+    session.origin!=='MEMBER'||session.source!=='SCHEDULE'||session.execution_status!=='STARTING'||
+    session.owner_user_id!==identity.owner_key.slice(7)||session.executor_id!==identity.executor_id||
+    session.planned_end_at!==occurrence.scheduled_end_at||command.session_id!==session.session_id||
+    command.executor_id!==identity.executor_id||command.type!=='APPLY_POLICY'||
+    !Number.isSafeInteger(command.desired_revision)||command.desired_revision<1||
+    command.desired_revision!==session.desired_revision||
+    command.snapshot.policy_snapshot_id!==session.policy_snapshot_id||isCurrent()!==true)invalid();
+  const start=utc(occurrence.scheduled_start_at),end=utc(occurrence.scheduled_end_at);
+  if(end-start<60_000||end-start>10_800_000||(end-start)%60_000!==0)invalid();
+  const input={request_id:requestId,session_id:session.session_id,command_id:command.command_id};
+  const commandDigest=await digest(command),snapshotDigest=await digest(command.snapshot);
+  const before=mono();
+  if(!Number.isFinite(before)||before<0||isCurrent()!==true)invalid();
+  const grant=await read(occurrence.schedule_id,occurrence.occurrence_id,input);
+  const after=mono(),roundTrip=after-before;
+  if(!Number.isFinite(after)||roundTrip<0||roundTrip>5000||isCurrent()!==true||!grant||
+    Object.keys(grant).sort().join(',')!==fields)invalid();
+  if(grant.purpose!==(resume?'BROWSER_SCHEDULE_RESUME_1':'BROWSER_SCHEDULE_START_1')||grant.request_id!==requestId||
+    grant.server_url!==identity.authority||grant.extension_id!==extensionId||
+    grant.owner_user_id!==session.owner_user_id||grant.executor_id!==identity.executor_id||
+    grant.schedule_id!==occurrence.schedule_id||grant.occurrence_id!==occurrence.occurrence_id||
+    grant.schedule_version!==occurrence.schedule_version||grant.session_id!==session.session_id||
+    grant.command_id!==command.command_id||grant.desired_revision!==command.desired_revision||
+    grant.policy_snapshot_id!==session.policy_snapshot_id||grant.command_sha256!==commandDigest||
+    grant.snapshot_sha256!==snapshotDigest||grant.scheduled_start_at!==occurrence.scheduled_start_at||
+    grant.scheduled_end_at!==occurrence.scheduled_end_at)invalid();
+  const observed=utc(grant.observed_at),expires=utc(grant.expires_at),executeBefore=Date.parse(command.execute_before);
+  if(!Number.isFinite(executeBefore)||observed<start||expires<=observed||
+    expires>(resume?observed+10_000:Math.min(end,executeBefore,observed+10_000)))invalid();
+  // The server sampled inside the request. Charging the complete round trip
+  // yields a conservative elapsed time bound independent of the OS wall clock.
+  const anchorUtc=observed+Math.ceil(roundTrip);
+  const serverAt=now=>{
+    if(!Number.isFinite(now)||now<after||isCurrent()!==true)invalid();
+    return anchorUtc+Math.ceil(now-after);
+  };
+  const serverNow=()=>serverAt(mono());
+  const check=()=>serverNow()<expires;
+  if(!check())invalid();
+  return Object.freeze({
+    plan:Object.freeze({command_id:command.command_id,occurrence_id:occurrence.occurrence_id,
+      schedule_id:occurrence.schedule_id,schedule_version:occurrence.schedule_version,
+      scheduled_end_at:occurrence.scheduled_end_at,scheduled_start_at:occurrence.scheduled_start_at,
+      session_id:session.session_id}),
+    isCurrent:check, serverAt, serverNow,
+    remainingMs:()=>Math.max(0,end-serverNow())
+  });
+}
+;return {captureBrowserScheduleAuthorization};})();
+modules["integration/browser-popup-focus-start.mjs"]=(()=>{const {authorizeCommand, MODE, uuid, equal}=modules["member-a1/protocol.mjs"];
+const {digest}=modules["member-a1/contract.mjs"];
+
+// The worker binds each explicit popup start or already-issued web start to its own request.
+// The journal is held in existing Core metadata, not popup storage. Only the owning recovery flow may retire it.
+function popupStartJournal(db) {
+  return {
+    read: key=>db.transaction('readonly',(tx,done)=>{
+      const req=tx.objectStore('metadata').get(key);
+      req.onsuccess=()=>done(req.result??null);
+    }),
+    remove: (key,expected)=>db.transaction('readwrite',(tx,done)=>{
+      const store=tx.objectStore('metadata'),req=store.get(key);
+      req.onsuccess=()=>{if(!equal(req.result??null,expected)){done(false);return;}store.delete(key);done(true);};
+    }),
+    replace: (key,expected,next)=>db.transaction('readwrite',(tx,done)=>{
+      const store=tx.objectStore('metadata'), req=store.get(key);
+      req.onsuccess=()=>{
+        if (!equal(req.result??null,expected)) {done(false);return;}
+        store.put({...next,key});done(true);
+      };
+    })
+  };
+}
+
+function createPopupFocusStarter({intent,journal,verifyMixed,now=Date.now}) {
+  function current(scope) {
+    if (intent.isCurrent(scope)!==true) throw Error('INSTALLATION_NOT_READY');
+  }
+  function sessionMatches(row,scope,minutes) {
+    return row?.owner_user_id===scope.owner_user_id && row.executor_id===scope.executor_id &&
+      row.duration_minutes===minutes && row.source==='MANUAL' && row.origin==='MEMBER' &&
+      row.execution_status==='STARTING' && row.time_accounting_mode===MODE && uuid(row.session_id) &&
+      uuid(row.policy_snapshot_id) && Number.isSafeInteger(row.desired_revision) && row.desired_revision>0 &&
+      ['native_transition_contract','document_transition_contract','dom_transition_contract'].every(key=>row[key]===scope.transition_contracts[key]);
+  }
+  return Object.freeze({
+    capture:(request,minutes)=>intent.capture(request,minutes),
+    isCurrent:scope=>intent.isCurrent(scope),
+    async run(scope,requestId,minutes,dispatch) {
+      current(scope);
+      const key='member:browser-popup-focus-intent:'+scope.executor_id;
+      const binding={request_id:requestId,minutes,owner_user_id:scope.owner_user_id,executor_id:scope.executor_id,
+        extension_id:scope.extension_id,server_url:scope.server_url,transition_contracts:{...scope.transition_contracts}};
+      const web=scope.web_start;
+      if(web){
+        if(!uuid(web.session_id)||!uuid(web.operation_id))throw Error('FOCUS_SCOPE_INVALID');
+        binding.web_start={session_id:web.session_id,operation_id:web.operation_id};
+      }
+      let row=await journal.read(key);current(scope);
+      async function advance(next) {
+        current(scope);
+        const replacement={...row,...next,key,binding};
+        if (!await journal.replace(key,row,replacement)) throw Error('START_INTENT_CONFLICT');
+        row=replacement;current(scope);
+      }
+      if(scope.recover_unused_web_start===true){
+        if(!web||row&&(row.phase==='RECEIVED'||!equal(row.binding,binding)))return false;
+        const operation=await dispatch('operation',web.operation_id);current(scope);
+        if(operation?.resource_id!==web.session_id||operation.status!=='FAILED'||
+          operation.error!=='BROWSER_FOCUS_START_EXPIRED')return false;
+        const session=await dispatch('session',web.session_id);current(scope);
+        if(session?.session_id!==web.session_id||session.owner_user_id!==scope.owner_user_id||
+          session.executor_id!==scope.executor_id||session.execution_status!=='START_FAILED'||
+          session.last_error_code!=='BROWSER_FOCUS_START_EXPIRED'||session.started_at!=null)return false;
+        return !row||await journal.remove(key,row);
+      }
+      if (!row) await advance({phase:'START_REQUESTED'});
+      else if (!equal(row.binding,binding)) throw Error('START_INTENT_CONFLICT');
+      async function storeOriginal(original) {
+        const expected={purpose:'FOCUS_SESSION',initiation:web?'WEB_START':'POPUP_START',original_id:original?.original_id,
+          server_url:scope.server_url,owner_user_id:scope.owner_user_id,executor_id:scope.executor_id,installation_id:scope.executor_id,
+          extension_id:scope.extension_id,session_id:row.session_id,command_id:row.command_id,desired_revision:row.revision,
+          policy_snapshot_id:row.snapshot,command_sha256:row.command_sha256,snapshot_sha256:row.snapshot_sha256,
+          execute_before:row.execute_before,browser_owned:false,service_owned:false,profile_owned:false};
+        if (!uuid(expected.original_id) || !equal(original,expected)) throw Error('FOCUS_ORIGINAL_UNCONFIRMED');
+        await advance({phase:'RECEIVED',server_original:expected});
+        return {phase:'SERVER_ORIGINAL_RECEIVED',session_id:row.session_id};
+      }
+      if (row.phase==='CONSUMING') {
+        try {
+          const original=await dispatch('readback',row.command_id,row.session_id);
+          current(scope); return await storeOriginal(original);
+        } catch { throw Error('FOCUS_TICKET_OUTCOME_UNCONFIRMED'); }
+      }
+      if (row.phase==='RECEIVED') return {phase:'SERVER_ORIGINAL_RECEIVED',session_id:row.session_id};
+      if (!['START_REQUESTED','SESSION_RECEIVED','COMMAND_BOUND'].includes(row.phase)) throw Error('START_INTENT_CONFLICT');
+      if (row.phase==='START_REQUESTED') {
+        let started;
+        if(web){
+          const operation=await dispatch('operation',web.operation_id);current(scope);
+          if(operation?.resource_id!==web.session_id||operation.error||operation.status!=='PENDING')throw Error('FOCUS_SESSION_CHANGED');
+          started=await dispatch('session',web.session_id);current(scope);
+          if(started?.session_id!==web.session_id)throw Error('FOCUS_SESSION_CHANGED');
+        }else {
+          try { started=await dispatch('start'); }
+          catch(error) {
+            if(error.definitive!==true||error.status!==409||error.message!=='ACTIVE_SESSION_EXISTS')throw error;
+            current(scope);
+            await advance({phase:'START_REJECTED',rejection_code:error.message});
+            return {phase:'START_REJECTED',code:error.message};
+          }
+        }
+        current(scope);
+        const operationId=web?.operation_id??started?.operation_id;
+        if (!sessionMatches(started,scope,minutes) || !uuid(operationId)) throw Error('FOCUS_SESSION_CHANGED');
+        await advance({phase:'SESSION_RECEIVED',session_id:started.session_id,snapshot:started.policy_snapshot_id,
+          revision:started.desired_revision,operation_id:operationId});
+      }
+      const session=await dispatch('session',row.session_id);current(scope);
+      if (!sessionMatches(session,scope,minutes) || session.session_id!==row.session_id ||
+          session.policy_snapshot_id!==row.snapshot || session.desired_revision!==row.revision) throw Error('FOCUS_SESSION_CHANGED');
+      const response=await dispatch('commands');current(scope);
+      if (!Array.isArray(response?.commands)) throw Error('FOCUS_COMMAND_UNCONFIRMED');
+      const matches=response.commands.filter(c=>c.session_id===row.session_id && c.type==='APPLY_POLICY' && c.desired_revision===row.revision);
+      if (matches.length!==1) throw Error('FOCUS_COMMAND_UNCONFIRMED');
+      const command=matches[0];
+      authorizeCommand(command,session,{owner_key:'MEMBER:'+scope.owner_user_id,executor_id:scope.executor_id},now());
+      const commandHash=await digest(command),snapshotHash=await digest(command.snapshot);current(scope);
+      const mixed=command.snapshot.format_version==='1.3';
+      if(mixed){
+        if(typeof verifyMixed!=='function')throw Error('ALWAYS_COVERAGE_UNCONFIRMED');
+        await verifyMixed(command.snapshot.sites,{owner_key:'MEMBER:'+scope.owner_user_id,executor_id:scope.executor_id});current(scope);
+      }
+      if (row.phase==='SESSION_RECEIVED') await advance({phase:'COMMAND_BOUND',command_id:command.command_id,command_sha256:commandHash,
+        snapshot_sha256:snapshotHash,execute_before:command.execute_before,...(mixed?{mixed_sites:structuredClone(command.snapshot.sites)}:{})});
+      else if (row.command_id!==command.command_id || row.command_sha256!==commandHash ||
+               row.snapshot_sha256!==snapshotHash || row.execute_before!==command.execute_before) throw Error('FOCUS_COMMAND_CHANGED');
+      const claim=await dispatch('claim',row.command_id);current(scope);
+      if (typeof claim?.nonce!=='string' || !/^[A-Za-z0-9_-]{43}$/.test(claim.nonce) || Date.parse(row.execute_before)<=now())
+        throw Error('FOCUS_TICKET_UNCONFIRMED');
+      await advance({phase:'CONSUMING'});
+      const original=await dispatch('consume',row.command_id,claim.nonce);current(scope);
+      if (Date.parse(row.execute_before)<=now()) throw Error('FOCUS_ORIGINAL_UNCONFIRMED');
+      return storeOriginal(original);
+    }
+  });
+}
+
+;return {popupStartJournal,createPopupFocusStarter};})();
+modules["integration/browser-focus-runtime.mjs"]=(()=>{const {equal,uuid,validateReport,MODE}=modules["member-a1/protocol.mjs"];
+const {digest}=modules["member-a1/contract.mjs"];
+const {captureBrowserScheduleAuthorization}=modules["integration/browser-schedule-authorization.mjs"];
+const {createPopupFocusStarter,popupStartJournal}=modules["integration/browser-popup-focus-start.mjs"];
+
+const deny=()=>{throw Error('INSTALLATION_NOT_READY');};
+const mismatch=()=>{throw Error('FOCUS_SCOPE_MISMATCH');};
+const ownerMatches=(row,id)=>row?.owner_key===id.owner_key && row.executor_id===id.executor_id && row.authority===id.authority;
+
+// Provider is captured at trusted worker construction, never obtained from a popup message.
+// It must provide distinct start/apply and own-cleanup currency. Missing provider denies.
+function createBrowserFocusRuntime({db,provider,getAuth,getAdapter,openAdapter,getOwnerDb,getRoot,getExtensionId,getAuthFence,inspectIdle,readEndFence,
+  refreshAlways,verifyMixed,onSessionChanged,onBasicReleased,inspectRecoveryQueues,readUiHold,clearRejectedStart,coordinatedTransportCurrent,now=Date.now}) {
+  const journal=popupStartJournal(db);
+  const focusOrigin=()=>globalThis.FOCURVE_DEPLOYMENT?.contract==='TEAM_BETA_API_1'
+    ? globalThis.FocurveDeploymentBinding.config()
+    : {server_url:'https://localhost:18449/api/v1',web_origin:'https://localhost:18449'};
+  let opening=null;
+  const sameFence=f=>!!f && !f.pending && getAuthFence()===f;
+  const localProvider={
+    captureStart:(id,minutes)=>opening?.request===id&&opening.minutes===minutes?opening.scope:deny(),
+    startCurrent:scope=>opening?.scope===scope && sameFence(opening.fence) && scope.extension_id===getExtensionId(),
+    captureSession:async original=>{
+      const fence=getAuthFence(),extension=getExtensionId();
+      if(original.extension_id!==extension || !sameFence(fence))deny();
+      return {isCurrent:()=>sameFence(fence)&&getExtensionId()===extension};
+    },
+    available:()=>typeof getAuthFence==='function'&&typeof inspectIdle==='function'&&typeof openAdapter==='function'
+  };
+  provider??=localProvider;
+  const intent={capture:(id,minutes)=>provider?.captureStart(id,minutes)??deny(),
+    isCurrent:scope=>provider?.startCurrent(scope)===true};
+  const starter=createPopupFocusStarter({intent,journal,verifyMixed,now});
+  const http=(identity,operation)=>getAuth().browserFocusSessionOperation(identity,structuredClone(operation));
+  let currentPurpose=null;
+  let scheduledLease=null;
+  async function sessionOperation(identity,op,dispatch) {
+    if (!identity || !uuid(identity.executor_id) || !/^MEMBER:[1-9][0-9]*$/.test(identity.owner_key) ||
+        identity.authority!==focusOrigin().server_url) mismatch();
+    const row=await journal.read('member:browser-popup-focus-intent:'+identity.executor_id),ref=row?.server_original;
+    const scheduled=row?.schedule_plan!=null;
+    if (!row || row.phase!=='RECEIVED' || !ref || ref.purpose!=='FOCUS_SESSION' || ref.initiation!==(scheduled?'SCHEDULE_START':row.binding.web_start?'WEB_START':'POPUP_START') ||
+      ref.original_id==null || !uuid(ref.original_id) || !uuid(row.binding.request_id) ||
+      row.binding.owner_user_id!==identity.owner_key.slice(7) || row.binding.executor_id!==identity.executor_id ||
+      row.binding.server_url!==identity.authority || row.binding.extension_id!==getExtensionId() ||
+      ref.owner_user_id!==row.binding.owner_user_id || ref.executor_id!==identity.executor_id || ref.installation_id!==identity.executor_id ||
+      ref.server_url!==identity.authority || ref.extension_id!==getExtensionId() || !uuid(row.session_id) || ref.session_id!==row.session_id ||
+      !uuid(row.command_id) || ref.command_id!==row.command_id || !uuid(row.snapshot) || ref.policy_snapshot_id!==row.snapshot ||
+      ref.command_sha256!==row.command_sha256 || ref.snapshot_sha256!==row.snapshot_sha256 || ref.desired_revision!==row.revision ||
+      ref.execute_before!==row.execute_before || ref.browser_owned!==false || ref.service_owned!==false || ref.profile_owned!==false) mismatch();
+    if (!provider || typeof provider.captureSession!=='function') deny();
+    const session=row.session_id, revision=row.revision, ex='/executors/'+identity.executor_id;
+    const adapter=getAdapter(),root=await getRoot().current();
+    if (root?.phase==='ACTIVE' && (!ownerMatches(root,identity)||root.session_id!==session)) mismatch();
+    const rootOwn=ownerMatches(root,identity)&&root.session_id===session;
+    const sessionPath='/sessions/'+session;
+    const path=op?.path,body=op?.body,headers=op?.headers??{};
+    const apply=op.kind==='original';
+    const report=path===ex+'/reports' && body!==undefined;
+    const reconcile=path===ex+'/reconcile' && body!==undefined;
+    const end=path===sessionPath+'/end' && body!==undefined;
+    const transition=path===sessionPath+'/pause'?'pause':path===sessionPath+'/resume'?'resume':null;
+    const cleanup=end||reconcile||report&&body?.result==='RELEASED';
+    const lease=await provider.captureSession(ref,cleanup?'cleanup':apply?'apply':'session');
+    const current=()=>lease?.isCurrent()===true;
+    if (!current()) deny();
+    const send=(kind,extra={})=>dispatch({kind,session_id:session,...extra},current);
+    const local=await adapter?.read('member:basic-focus-hold:'+session);
+    const currentRevision=Number.isSafeInteger(local?.revision)&&local.revision>=revision&&
+      local.owner_key===identity.owner_key&&local.executor_id===identity.executor_id&&local.policy_snapshot_id===ref.policy_snapshot_id
+      ?local.revision:revision;
+    const sameSession=s=>s?.session_id===session && s.owner_user_id===ref.owner_user_id && s.executor_id===ref.executor_id &&
+      s.policy_snapshot_id===ref.policy_snapshot_id && s.time_accounting_mode===MODE && s.origin==='MEMBER' && s.source===(scheduled?'SCHEDULE':'MANUAL') &&
+      (!scheduled||s.planned_end_at===row.schedule_plan.scheduled_end_at||s.execution_status==='ENDED') &&
+      [currentRevision,currentRevision+1].includes(s.desired_revision);
+    if (Object.keys(headers).some(k=>!(end||transition)||k!=='Idempotency-Key')) mismatch();
+    if (op.kind==='identity')return {owner_key:identity.owner_key,executor_id:identity.executor_id};
+    if(op.kind==='webEnd'){
+      if(!rootOwn||op.session_id!==session||!uuid(op.operation_id)||op.operation_id===row.operation_id)mismatch();
+      const receipt=await send('operation',{operation_id:op.operation_id});
+      const state=await send('session');
+      if(receipt.resource_id!==session||receipt.error||!['PENDING','SUCCEEDED'].includes(receipt.status)||
+         !sameSession(state)||!['ENDING','ENDED'].includes(state.execution_status)||state.desired_revision!==currentRevision+1)mismatch();
+      return;
+    }
+    if (apply) {
+      if (op.session_id!==session || op.command_id!==row.command_id) mismatch();
+      const guard=scheduled?scheduledLease:null;
+      const authorized=()=>current()&&guard===scheduledLease&&guard?.sessionId===session&&
+        (guard.running?guard.grant.remainingMs()>0:guard.grant.isCurrent());
+      if(scheduled&&!authorized())deny();
+      const original=scheduled?ref:await send('readback',{command_id:row.command_id});
+      if (!equal(original,ref) || !current()) mismatch();
+      if(row.mixed_sites){
+        const state=await send('session');
+        if(!sameSession(state))mismatch();
+        if(state.execution_status==='STARTING'){
+          if(typeof verifyMixed!=='function')deny();
+          await verifyMixed(row.mixed_sites,identity);if(!current())deny();
+        }
+      }
+      currentPurpose={original:structuredClone(ref),lease:scheduled?{isCurrent:authorized}:lease};return original;
+    }
+    if(op.kind!=='request')mismatch();
+    if (path===sessionPath && body===undefined) {
+      const state=await send('session');if (!sameSession(state)) mismatch();return state;
+    }
+    const validTransition=async c=>c?.session_id===session&&c.executor_id===identity.executor_id&&
+      uuid(c.command_id)&&uuid(c.request_id)&&['PAUSE_FOCUS','RESUME_FOCUS'].includes(c.type)&&
+      Number.isSafeInteger(c.desired_revision)&&c.desired_revision>=revision&&
+      c.policy_snapshot_id===ref.policy_snapshot_id&&await digest(c.snapshot)===ref.snapshot_sha256;
+    if(transition){
+      const requestId=headers['Idempotency-Key'];
+      if(!rootOwn||!equal(body,{})||!uuid(requestId))mismatch();
+      const command=await send('basicTransition',{action:transition,request_id:requestId});
+      if(!await validTransition(command)||command.request_id!==requestId||command.desired_revision!==currentRevision||
+        command.type!==transition.toUpperCase()+'_FOCUS')mismatch();
+      return command;
+    }
+    if(path===ex+'/basic-focus-transitions'&&body===undefined){
+      if(!rootOwn||!adapter)mismatch();
+      const response=await send('basicTransitions');
+      if(!Array.isArray(response?.commands))mismatch();
+      const commands=response.commands.filter(c=>c?.session_id===session);
+      for(const command of commands)if(!await validTransition(command))mismatch();
+      if(!current())deny();
+      return {commands};
+    }
+    if(path===ex+'/basic-focus-transition-reports'&&body!==undefined){
+      if(!rootOwn||!adapter||!uuid(body?.report_id)||!uuid(body?.command_id)||
+        body.session_id!==session||body.executor_id!==identity.executor_id||
+        body.policy_snapshot_id!==ref.policy_snapshot_id)mismatch();
+      const pending=await adapter.read('member:outbox:'+body.report_id);
+      if(!ownerMatches(pending,identity)||pending.acked!==false||pending.kind!=='BASIC_FOCUS_TRANSITION'||
+        !equal(pending.body,body)||!await validTransition(pending.command)||
+        pending.command.command_id!==body.command_id||pending.command.desired_revision!==body.desired_revision||
+        body.result!==(pending.command.type==='PAUSE_FOCUS'?'PAUSED':'RESUMED'))mismatch();
+      if(!current())deny();
+      const result=await send('basicTransitionReport',{body:structuredClone(pending.body)});
+      if(result?.session_id!==session||result.executor_id!==identity.executor_id||result.owner_user_id!==ref.owner_user_id||
+        result.policy_snapshot_id!==ref.policy_snapshot_id||result.desired_revision!==body.desired_revision+1||
+        result.execution_status!==(body.result==='PAUSED'?'PAUSED':'RUNNING'))mismatch();
+      return result;
+    }
+    if (path===ex+'/commands' && body===undefined) {
+      const result=await send('commands');if(!Array.isArray(result?.commands))mismatch();
+      const commands=[];
+      for (const c of result.commands.filter(c=>c.session_id===session)) {
+        if (c.executor_id!==identity.executor_id || !uuid(c.command_id))mismatch();
+        if (c.type==='APPLY_POLICY') {
+          if (c.command_id!==ref.command_id || c.desired_revision!==revision || await digest(c)!==ref.command_sha256 ||
+              await digest(c.snapshot)!==ref.snapshot_sha256 || !Array.isArray(c.snapshot?.sites) ||
+              c.snapshot.sites.some(s=>!Array.isArray(s.feature_policies)||s.feature_policies.some(f=>f.enabled!==false)) ||
+              !c.snapshot.content_policy || Object.values(c.snapshot.content_policy).some(f=>f?.enabled===true) ||
+              c.native_transition_contract || c.document_transition_contract || c.dom_transition_contract) mismatch();
+        } else if(c.type!=='RELEASE_POLICY' || !rootOwn || c.desired_revision!==currentRevision+1) mismatch();
+        commands.push(c);
+      }
+      return {commands,next_cursor:result.next_cursor,server_time:result.server_time};
+    }
+    if (!adapter || !rootOwn || ![end,report,reconcile].some(Boolean)) mismatch();
+    const saved=await adapter.read('member:focus-purpose:'+session);
+    if (!saved || !equal(saved.original,ref) || saved.command_sha256!==ref.command_sha256 ||
+        saved.original_sha256!==await digest(ref)) mismatch();
+    if(end) {
+      if (!uuid(headers['Idempotency-Key'])) mismatch();
+      if(equal(body,{reason:'TIME_LIMIT'})){
+        // The owner queue is already held by the transport. Read the validated
+        // local storage snapshot without asking Auth to acquire that queue again.
+        const bundle=await adapter.core?.store.bundle({includeBindings:false});
+        if(local?.phase!=='RUNNING'||bundle?.a?.session_id!==session||bundle.a.owner_context!==identity.owner_key||
+           bundle.a.executor_id!==identity.executor_id||bundle.a.snapshot_ref.policy_snapshot_id!==ref.policy_snapshot_id||
+           bundle.a.session_status!=='ENDED'||bundle.a.end_origin!=='TIME_LIMIT'||bundle.state.journal.observed!=='RELEASED')mismatch();
+      }else if(!equal(body,{})&&!equal(body,{reason:'APPLY_EXPIRED'}))mismatch();
+      const key='member:http-intent:'+path+':'+await digest(body);
+      if ((await adapter.read(key))?.id!==headers['Idempotency-Key']) mismatch();
+      const result=await send('end',{body,request_id:headers['Idempotency-Key']});if (!sameSession(result)) mismatch();return result;
+    }
+    const id=report?body?.report_id:body?.local_actions?.[0]?.action_id;
+    if (!uuid(id)) mismatch();
+    const pending=await adapter.read('member:outbox:'+id);
+    if (!ownerMatches(pending,identity)||pending.acked!==false||pending.kind!==(report?'REPORT':'LOCAL_END')||!equal(pending.body,body)) mismatch();
+    if (report) {
+      validateReport(body);
+      if (body.session_id!==session||body.executor_id!==identity.executor_id) mismatch();
+      if (body.command_id===ref.command_id && body.desired_revision===revision) {
+        if(body.result==='RELEASED')mismatch();
+      } else {
+        const active=(await adapter.read('member:active-command'))?.command;
+        if (!active || active.type!=='RELEASE_POLICY' || active.session_id!==session || active.executor_id!==identity.executor_id ||
+          active.desired_revision!==currentRevision+1 || active.command_id!==body.command_id || body.desired_revision!==active.desired_revision) mismatch();
+      }
+    } else {
+      const action=body.local_actions[0],local=await adapter.read('member:local-end:'+session);
+      if (body.local_actions.length!==1 || local?.confirmed!==true || local.action_id!==id || action.type!=='END' ||
+          action.session_id!==session || action.base_revision!==revision || action.original_command_id!==ref.command_id ||
+          action.policy_snapshot_id!==ref.policy_snapshot_id || body.journal_summary?.session_id!==session ||
+          body.journal_summary?.known_revision!==revision || body.journal_summary?.observed_state!=='RELEASED' ||
+          action.report?.session_id!==session || action.report.executor_id!==identity.executor_id || action.report.desired_revision!==revision ||
+          action.report.result!=='RELEASED' || action.report.rollback_confirmed!==true || !saved.released) mismatch();
+      validateReport(action.report,{local:true});
+    }
+    if(!current())deny();
+    // Existing Core owns exact payload generation, ambiguity, acknowledgement and durable retention.
+    return send(report?'reports':'reconcile',{body:structuredClone(pending.body),scheduled});
+  }
+  const scopedTransport=Object.freeze({
+    assertIdentity:identity=>http(identity,{kind:'identity'}),
+    request:(identity,path,body,headers)=>http(identity,{kind:'request',path,body,headers})
+  });
+  const focusPurpose=Object.freeze({
+    async read(ids) {
+      const s=await getAuth().status();
+      const identity={owner_key:'MEMBER:'+s.owner_user_id,executor_id:s.executor_id,authority:s.server_url};
+      const original=await http(identity,{kind:'original',...ids});
+      const proof=currentPurpose;
+      if(!proof||!equal(proof.original,original))deny();
+      return {original,isCurrent:()=>currentPurpose===proof&&proof.lease.isCurrent()===true};
+    },
+    verifyOriginal:async original=>Boolean(currentPurpose&&equal(currentPurpose.original,original)&&currentPurpose.lease.isCurrent()===true),
+    isCurrent:original=>Boolean(currentPurpose&&currentPurpose.lease.isCurrent()===true&&equal(currentPurpose.original,original))
+  });
+  async function prepare(expected,hold,action,request) {
+    if(provider.available()!==true)deny();
+    if(!await readEndFence())deny();
+    const identity={owner_key:'MEMBER:'+expected.owner_user_id,executor_id:expected.executor_id,authority:focusOrigin().server_url};
+    const key='member:browser-popup-focus-intent:'+identity.executor_id;
+    const row=await journal.read(key);
+    if(row&&(row.binding?.owner_user_id!==expected.owner_user_id||row.binding.executor_id!==expected.executor_id||
+      row.binding.extension_id!==getExtensionId()||row.binding.server_url!==identity.authority))mismatch();
+    if(!row||row.phase!=='RECEIVED'||action!=='END'&&action!=='STATE'){
+      const capability=await getAuth().browserFocusPreflight(expected);
+      if(capability!=='SUPPORTED') {
+        if(capability==='DISABLED')throw Error('BROWSER_FOCUS_DISABLED');
+        deny();
+      }
+    }
+    if(hold && (hold.action!==action||hold.requestId!==request||hold.unconfirmed))throw Error('USER_OPERATION_UNCONFIRMED');
+    if(row) return {identity,key,row};
+    await assertIdle(identity,{retireReleasedTransitions:true});
+    return {identity,key,row:null};
+  }
+  async function assertIdle(identity,{retireReleasedTransitions=false}={}) {
+    const guest=await inspectIdle(),ownerDb=await getOwnerDb(identity);
+    const local=await ownerDb.load(),root=await getRoot().current();
+    if(retireReleasedTransitions&&globalThis.FOCURVE_DEPLOYMENT?.contract==='TEAM_BETA_API_1'&&
+       local?.session?.status==='ENDED'&&local.journal?.observed==='RELEASED'&&
+       root?.phase==='RELEASED'&&root.session_id===local.session.session_id&&ownerMatches(root,identity)){
+      const hold=await ownerDb.transaction('readonly',(tx,done)=>{
+        const query=tx.objectStore('metadata').get('member:basic-focus-hold:'+root.session_id);
+        query.onsuccess=()=>done(query.result);
+      });
+      if(hold&&['PAUSING','RESUMING'].includes(hold.phase)){
+        const actor=await openAdapter();
+        if(!actor||actor.preservedEndScope||!equal(await actor.identity(),identity))deny();
+        const closed=await getAuth().browserFocusClosedSession(identity,root.session_id);
+        await actor.verifyRelease();
+        await actor.retireBasicTransitionReports(identity,closed);
+      }
+    }
+    const pending=await ownerDb.transaction('readonly',(tx,done)=>{
+      const cursor=tx.objectStore('metadata').openCursor();
+      cursor.onsuccess=()=>{const c=cursor.result;if(!c){done(false);return;}const v=c.value;
+        if(v.key==='member:start-intent'&&v.completed!==true || v.key?.startsWith('member:outbox:')&&v.acked!==true ||
+           v.record_kind==='A1_BINDING'&&(v.resolution==='NONE'||v.cleanup_pending) ||
+           v.record_kind==='A1_OPERATION'&&['ISSUED','IN_FLIGHT','IN_DOUBT'].includes(v.phase)){done(true);return;}
+        c.continue();};
+    });
+    if(guest.active_session_id!==null || guest.pending_action_count!==0 || !Array.isArray(guest.owned_rule_ids) ||
+      guest.owned_rule_ids.length!==0 || root&&root.phase!=='RELEASED' || pending ||
+      local&&(!['ENDED','START_FAILED','INTERRUPTED'].includes(local.session?.status)||local.journal?.desired!=='RELEASED'||
+        local.journal?.observed!=='RELEASED'))throw Error('CLEANUP_REQUIRED');
+  }
+  // Called within the existing auth actor. Only local stores and Chrome are read.
+  async function inspectBrowserRecovery(expected,{requireClosed=false}={}) {
+    if (!/^[1-9][0-9]*$/.test(expected?.owner_user_id) || !uuid(expected.executor_id) ||
+        expected.server_url!==focusOrigin().server_url || expected.web_origin!==focusOrigin().web_origin ||
+        typeof inspectRecoveryQueues!=='function' || typeof readUiHold!=='function') deny();
+    const identity={owner_key:'MEMBER:'+expected.owner_user_id,executor_id:expected.executor_id,authority:expected.server_url};
+    const safe=async()=>!opening && !getAdapter()?.preservedEndScope && !await readUiHold() &&
+      await readEndFence()===true && !await journal.read('member:browser-popup-focus-intent:'+expected.executor_id);
+    if (!await safe()) deny();
+    await assertIdle(identity);
+    const required=requireClosed?'CLOSED':true;
+    if (await inspectRecoveryQueues(identity,{requireClosed})!==required || !await safe()) deny();
+    return required;
+  }
+  const idle=()=>({local_status:'IDLE',session_id:null,server_confirmed_running:false,focus_start_available:true,focus_end_available:false});
+  const view=status=>({...status,focus_start_available:false,focus_end_available:status.local_status==='PAUSED'||status.local_status==='RUNNING'&&status.server_confirmed_running===true});
+  async function retire(actor,identity,key,row) {
+    const terminal=await actor.request('/sessions/'+row.session_id);
+    const root=await getRoot().current();
+    if(terminal.execution_status!=='ENDED'||!terminal.policy_released_at||!ownerMatches(root,identity)||root.session_id!==row.session_id||
+      root.phase!=='RELEASED'||(await actor.pendingOutbox(identity)).length)throw Error('SERVER_RELEASE_UNCONFIRMED');
+    await actor.verifyRelease();
+    await actor.retireBasicTransitionReports(identity,terminal);
+    if(!row.schedule_plan)await onBasicReleased?.({owner_user_id:identity.owner_key.slice(7),executor_id:identity.executor_id,
+      session_id:row.session_id,end_reason:terminal.end_reason,observed_at:terminal.policy_released_at});
+    if(!await journal.remove(key,row))throw Error('USER_OPERATION_UNCONFIRMED');
+    currentPurpose=null;
+  }
+  async function settleRejectedStart(key,row,expected,request,fence) {
+    const binding=row?.binding;
+    if(row?.phase!=='START_REJECTED'||row.rejection_code!=='ACTIVE_SESSION_EXISTS'||row.session_id||
+       binding?.web_start||binding?.request_id!==request||!uuid(request)||
+       binding.owner_user_id!==expected.owner_user_id||binding.executor_id!==expected.executor_id||
+       binding.server_url!==focusOrigin().server_url||binding.extension_id!==getExtensionId()||
+       typeof readUiHold!=='function'||!await readEndFence())return false;
+    const current=()=>sameFence(fence);
+    const hold=await readUiHold();
+    if(!current()||hold&&!await clearRejectedStart?.(expected,request,current)||!current())return false;
+    return journal.remove(key,row);
+  }
+
+  async function run(action,input,request,hold,mark,web) {
+    const expected={owner_user_id:input.owner_user_id,executor_id:input.executor_id};
+    const {identity,key,row}=await prepare(expected,hold,action,request);
+    if(action==='STATE') {
+      if (!row) return idle();
+      if (row.phase!=='RECEIVED') return {local_status:'UNKNOWN',session_id:row.session_id??null,server_confirmed_running:false,focus_start_available:false,focus_end_available:false};
+      const live=getAdapter();
+      if(!live||live.preservedEndScope||!equal(await live.identity(),identity))
+        return {local_status:'UNKNOWN',session_id:row.session_id,server_confirmed_running:false,focus_start_available:false,focus_end_available:false};
+      const status=view(await live.status(true));
+      if(['UNKNOWN','ENDED'].includes(status.local_status)&&status.session_id===row.session_id){
+        const root=await getRoot().current();
+        status.focus_end_available=ownerMatches(root,identity)&&root.session_id===row.session_id&&root.phase==='ACTIVE';
+      }
+      return status;
+    }
+    const actor=await openAdapter();if(!actor||actor.preservedEndScope||!equal(await actor.identity(),identity))deny();
+    if(action==='START') {
+      if(row&&(row.binding.request_id!==request||row.binding.minutes!==input.minutes))throw Error('START_INTENT_CONFLICT');
+      if(opening)throw Error('USER_OPERATION_UNCONFIRMED');
+      // Legacy snapshots have no independent-rule prerequisite. A mixed snapshot
+      // checks the refreshed source and actual footprint before claiming its command.
+      if(refreshAlways)await refreshAlways().catch(()=>{});
+      if(typeof mark!=='function')deny(); await mark();
+      const scope=Object.freeze({...expected,server_url:identity.authority,extension_id:getExtensionId(),transition_contracts:Object.freeze({}),
+        ...(web?{web_start:Object.freeze({session_id:input.session_id,operation_id:input.operation_id})}:{})});
+      const fence=getAuthFence();
+      opening={scope,request,minutes:input.minutes,fence};
+      try {
+        const result=await getAuth().browserPopupFocusOnce(request,input.minutes,expected);
+        if(!web&&result?.phase==='START_REJECTED'&&result.code==='ACTIVE_SESSION_EXISTS'){
+          const rejected=await journal.read(key);
+          if(!await settleRejectedStart(key,rejected,expected,request,fence))
+            throw Error('USER_OPERATION_UNCONFIRMED');
+          throw Error(result.code);
+        }
+      } finally {opening=null;}
+      await actor.serial(()=>actor.tickInner());
+      const status=await actor.status(true);
+      if(status.local_status!=='RUNNING'||status.server_confirmed_running!==true)throw Error('USER_OPERATION_UNCONFIRMED');
+      await onSessionChanged?.();
+      return view(status);
+    }
+    if(['PAUSE','RESUME'].includes(action)){
+      if(!row||row.phase!=='RECEIVED'||row.session_id!==input.session_id)mismatch();
+      await actor.serial(async()=>{
+        if(!web)await actor.request('/sessions/'+row.session_id+'/'+action.toLowerCase(),{},{'Idempotency-Key':request});
+        await actor.applyBasicFocusTransition(row.session_id,request,action,verifyMixed,web?input.operation_id:null);
+      });
+      await onSessionChanged?.();
+      return view(await actor.status(true));
+    }
+    if(action!=='END'||!row||row.phase!=='RECEIVED'||row.session_id!==input.session_id)mismatch();
+    if(web)await http(identity,{kind:'webEnd',session_id:row.session_id,operation_id:input.operation_id});
+    if(typeof mark!=='function')deny();await mark();
+    if(web)await actor.serial(()=>actor.tickInner());
+    else await actor.end(input.session_id);
+    await retire(actor,identity,key,row);
+    await onSessionChanged?.();
+    return idle();
+  }
+  async function recover(hold) {
+    const state=await getAuth().status();
+    if(state.phase!=='LINKED'||!state.account_only||!uuid(state.executor_id))return false;
+    const expected={owner_user_id:state.owner_user_id,executor_id:state.executor_id};
+    const key='member:browser-popup-focus-intent:'+state.executor_id,row=await journal.read(key);
+    if(row?.phase==='START_REJECTED'){
+      if(!opening)await settleRejectedStart(key,row,expected,row.binding?.request_id,getAuthFence());
+      return false;
+    }
+    const expiredWeb=hold?.action==='START'&&!hold.unconfirmed&&hold.owner_user_id===expected.owner_user_id&&
+      hold.executor_id===expected.executor_id&&uuid(hold.session_id)&&uuid(hold.operation_id)&&uuid(hold.requestId)&&
+      (!row||row.phase!=='RECEIVED'&&row.binding.request_id===hold.requestId&&row.binding.web_start?.session_id===hold.session_id&&
+        row.binding.web_start.operation_id===hold.operation_id);
+    if(globalThis.FOCURVE_DEPLOYMENT?.contract==='TEAM_BETA_API_1'&&expiredWeb){
+      if(opening||!await readEndFence())return false;
+      const minutes=row?.binding.minutes??1;
+      const scope=Object.freeze({...expected,server_url:focusOrigin().server_url,extension_id:getExtensionId(),
+        transition_contracts:Object.freeze({}),web_start:Object.freeze({session_id:hold.session_id,operation_id:hold.operation_id}),
+        recover_unused_web_start:true});
+      opening={scope,request:hold.requestId,minutes,fence:getAuthFence()};
+      try {if(await getAuth().browserPopupFocusOnce(hold.requestId,minutes,expected))return true;}
+      finally {opening=null;}
+    }
+    if(!row||row.schedule_plan||!['RECEIVED','CONSUMING'].includes(row.phase))return false;
+    if(hold&&(hold.owner_user_id!==expected.owner_user_id||hold.executor_id!==expected.executor_id||hold.unconfirmed||
+      !(hold.action==='START'&&hold.requestId===row.binding.request_id || hold.action==='END'&&hold.session_id===row.session_id)))deny();
+    // Finishing a confirmed round does not depend on permission to start another.
+    const action=hold?.action??(row.phase==='RECEIVED'?'STATE':'START');
+    const {identity}=await prepare(expected,hold,action,hold?.requestId);
+    const actor=await openAdapter();if(!actor||actor.preservedEndScope||!equal(await actor.identity(),identity))deny();
+    if(row.phase==='CONSUMING'){
+      if(opening)deny();
+      const scope=Object.freeze({...expected,server_url:identity.authority,extension_id:getExtensionId(),transition_contracts:Object.freeze({}),
+        ...(row.binding.web_start?{web_start:Object.freeze({...row.binding.web_start})}:{})});
+      opening={scope,request:row.binding.request_id,minutes:row.binding.minutes,fence:getAuthFence()};
+      try {await getAuth().browserPopupFocusOnce(row.binding.request_id,row.binding.minutes,expected);}finally{opening=null;}
+    }
+    await actor.serial(async()=>{
+      const bundle=await actor.core?.bundle();
+      const record=await actor.core?.basicFocusRecord(bundle);
+      const pending=record?.report_id&&['PAUSING','RESUMING'].includes(record.phase)
+        ?await actor.read('member:outbox:'+record.report_id):null;
+      if(pending&&pending.acked===false&&bundle?.a.session_status!=='ENDED'){
+        const action=record.phase==='PAUSING'?'PAUSE':'RESUME';
+        await actor.applyBasicFocusTransition(row.session_id,pending.command.request_id,action,verifyMixed);
+      }
+      await actor.tickInner();
+    });
+    const status=await actor.status(true);
+    if(status.session_id!==row.session_id)deny();
+    if(status.local_status==='ENDED'){
+      await retire(actor,identity,key,await journal.read(key));await onSessionChanged?.();return true;
+    }
+    return hold?.action==='START'&&status.local_status==='RUNNING'&&status.server_confirmed_running===true;
+  }
+  const perform=(action,input,request,hold,mark)=>run(action,input,request,hold,mark,false);
+  function acceptWeb(action,input,request,hold,mark){
+    if(!['START','PAUSE','RESUME','END'].includes(action)||!uuid(request)||!uuid(input?.session_id)||!uuid(input.operation_id))mismatch();
+    return run(action,input,request,hold,mark,true);
+  }
+  function authorizeSchedule(identity,occurrence,session,command,resume=false){
+    const fence=getAuthFence(),extensionId=getExtensionId();
+    const isCurrent=()=>sameFence(fence)&&getExtensionId()===extensionId&&identity.authority===focusOrigin().server_url;
+    return captureBrowserScheduleAuthorization({identity,occurrence,session,command,extensionId,isCurrent,resume,
+      requestId:crypto.randomUUID(),
+      read:(schedule,occurrenceId,input)=>getAuth().browserScheduleAuthorization(identity,schedule,occurrenceId,input)});
+  }
+  const scheduleKey=identity=>'member:browser-popup-focus-intent:'+identity.executor_id;
+  async function scheduleActor(identity) {
+    const actor=await openAdapter();
+    if(!actor||actor.preservedEndScope||!equal(await actor.identity(),identity))deny();
+    return actor;
+  }
+  async function scheduleRow(identity) {
+    const row=await journal.read(scheduleKey(identity));
+    if(!row?.schedule_plan)return null;
+    if(row.binding.owner_user_id!==identity.owner_key.slice(7)||row.binding.executor_id!==identity.executor_id||
+       row.binding.server_url!==identity.authority||row.binding.extension_id!==getExtensionId())mismatch();
+    return row;
+  }
+  async function scheduleLease(identity,actor,row,observedState=null) {
+    if(scheduledLease?.sessionId===row.session_id&&scheduledLease.boot===actor.core.boot&&
+       (scheduledLease.running||scheduledLease.grant.isCurrent()))return scheduledLease;
+    const state=observedState??await actor.request('/sessions/'+row.session_id);
+    const running=state.execution_status==='RUNNING';
+    if(!running&&state.execution_status!=='STARTING')deny();
+    const command=row.schedule_original.command;
+    const grant=await authorizeSchedule(identity,row.schedule_original.occurrence,row.schedule_original.session,command,running);
+    if(!equal(grant.plan,row.schedule_plan)||!grant.isCurrent())mismatch();
+    return scheduledLease={grant,sessionId:row.session_id,boot:actor.core.boot,running};
+  }
+  function verifyScheduledAdmission(plan,{session,clock}) {
+    const lease=scheduledLease;
+    if(!lease||clock.boot!==lease.boot||!lease.grant.isCurrent()||!equal(plan,lease.grant.plan)||
+       session.session_id!==plan.session_id||session.member_admission?.command_id!==plan.command_id)return false;
+    return {counterpartAt:lease.grant.serverAt(clock.mono)};
+  }
+  async function confirmScheduleStart(actor,row,lease) {
+    const result=await actor.serial(()=>actor.tickInner(row.schedule_plan));
+    lease.running=result.session_id===row.session_id&&result.local_status==='RUNNING'&&result.server_confirmed_running===true;
+    return lease.running;
+  }
+  async function recoverScheduleStart(identity,row,{stillCurrent=()=>true,inspectRetirement=false}={}) {
+    const actor=await scheduleActor(identity);
+    const state=await actor.core.bundle();
+    if(state?.a.session_id===row.session_id&&(state.a.session_status!=='STARTING'||state.a.intent==='END'))return false;
+    if(!stillCurrent())return false;
+    const remote=inspectRetirement?await actor.request('/sessions/'+row.session_id):null;
+    if(remote?.execution_status==='RELEASE_UNVERIFIED'&&remote.last_error_code==='SCHEDULE_APPLY_UNVERIFIED'){
+      await discardUnappliedSchedule(identity,actor,row,remote);
+      return 'DISCARDED';
+    }
+    const lease=await scheduleLease(identity,actor,row,remote);
+    if(lease.running||!stillCurrent()||!lease.grant.isCurrent())return false;
+    return confirmScheduleStart(actor,row,lease);
+  }
+  async function discardUnappliedSchedule(identity,actor,row,remote) {
+    const scope=row.schedule_original,plan=row.schedule_plan;
+    if(row.phase!=='RECEIVED'||remote.execution_status!=='RELEASE_UNVERIFIED'||
+       remote.last_error_code!=='SCHEDULE_APPLY_UNVERIFIED'||remote.record_status!=='PARTIAL'||
+       remote.source!=='SCHEDULE'||remote.origin!=='MEMBER'||remote.time_accounting_mode!==MODE||
+       remote.session_id!==row.session_id||row.session_id!==plan.session_id||
+       remote.owner_user_id!==row.binding.owner_user_id||remote.executor_id!==identity.executor_id||
+       remote.desired_revision!==row.revision||remote.policy_snapshot_id!==row.snapshot||
+       remote.planned_end_at!==plan.scheduled_end_at||remote.started_at!=null||
+       remote.ended_at!=null||remote.policy_released_at!=null||
+       scope?.command?.command_id!==plan.command_id||scope.command.command_id!==row.command_id||
+       scope.occurrence?.occurrence_id!==plan.occurrence_id||scope.occurrence.session_id!==row.session_id||
+       scope.occurrence.schedule_id!==plan.schedule_id||scope.occurrence.schedule_version!==plan.schedule_version||
+       scope.occurrence.scheduled_start_at!==plan.scheduled_start_at||scope.occurrence.scheduled_end_at!==plan.scheduled_end_at)deny();
+    const fence=getAuthFence();
+    const current=()=>sameFence(fence)&&getExtensionId()===row.binding.extension_id&&focusOrigin().server_url===identity.authority;
+    await actor.serial(async()=>{
+      if(!current()||!await readEndFence()||await readUiHold?.())deny();
+      await assertIdle(identity);
+      await actor.guardScheduleClaim(identity);
+      const bundle=await actor.core.bundle();
+      if(bundle?.a.session_id===row.session_id||await actor.core.env.db.byRequest(row.command_id)||
+         (await actor.core.chrome.declarativeNetRequest.getSessionRules()).length)deny();
+      if(!await readEndFence()||!equal(await actor.identity(),identity)||!current()||
+         !await journal.remove(scheduleKey(identity),row))deny();
+    });
+    if(scheduledLease?.sessionId===row.session_id)scheduledLease=null;
+    if(currentPurpose?.original.session_id===row.session_id)currentPurpose=null;
+  }
+  const scheduleExecution=Object.freeze({
+    async canStart(identity) {
+      if(opening||!await readEndFence()||await readUiHold?.()||await journal.read(scheduleKey(identity)))return false;
+      const actor=await scheduleActor(identity);
+      try {await assertIdle(identity,{retireReleasedTransitions:true});await actor.guardScheduleClaim(identity);}
+      catch(error){
+        if(['CLEANUP_REQUIRED','GUEST_OBLIGATION_EXISTS','ROOT_OBLIGATION_EXISTS','START_INTENT_CONFLICT'].includes(error.message))return false;
+        throw error;
+      }
+      return true;
+    },
+    async apply(identity,claimed,grant) {
+      if(!grant.isCurrent()||!await readEndFence())deny();
+      const fence=getAuthFence();
+      const actor=await scheduleActor(identity),{command,session,occurrence}=claimed,key=scheduleKey(identity);
+      const binding={owner_user_id:session.owner_user_id,executor_id:identity.executor_id,
+        extension_id:getExtensionId(),server_url:identity.authority,request_id:command.command_id};
+      const row={phase:'RECEIVED',binding,session_id:session.session_id,command_id:command.command_id,
+        snapshot:session.policy_snapshot_id,revision:command.desired_revision,execute_before:command.execute_before,
+        command_sha256:await digest(command),snapshot_sha256:await digest(command.snapshot),schedule_plan:grant.plan,
+        ...(command.snapshot.format_version==='1.3'?{mixed_sites:structuredClone(command.snapshot.sites)}:{}),
+        schedule_original:{occurrence,session,command}};
+      row.server_original={purpose:'FOCUS_SESSION',initiation:'SCHEDULE_START',original_id:occurrence.occurrence_id,
+        ...binding,installation_id:identity.executor_id,session_id:row.session_id,command_id:row.command_id,
+        policy_snapshot_id:row.snapshot,desired_revision:row.revision,execute_before:row.execute_before,
+        command_sha256:row.command_sha256,snapshot_sha256:row.snapshot_sha256,
+        browser_owned:false,service_owned:false,profile_owned:false};
+      if(!grant.isCurrent()||!await journal.replace(key,null,row))deny();
+      const lease=scheduledLease={grant,sessionId:row.session_id,boot:actor.core.boot,running:false};
+      if(row.mixed_sites)await refreshAlways?.().catch(()=>{});
+      try {
+        if(!await confirmScheduleStart(actor,row,lease))deny();
+      } catch (firstFailure) {
+        const stillCurrent=()=>sameFence(fence);
+        // A transient first APPLY can resume the single durable claim without waiting for the next poll.
+        if(!stillCurrent()||!await readEndFence()||!equal(await scheduleRow(identity),{...row,key})||
+           !stillCurrent()||scheduledLease!==lease)throw firstFailure;
+        scheduledLease=null;
+        if(row.mixed_sites)await refreshAlways?.().catch(()=>{});
+        if(!await recoverScheduleStart(identity,row,{stillCurrent}).catch(()=>false))throw firstFailure;
+      }
+      await onSessionChanged?.();
+    },
+    async current(identity) {
+      const row=await scheduleRow(identity);
+      if(!row)return null;
+      if(!scheduledLease?.running&&await recoverScheduleStart(identity,row,{inspectRetirement:true})==='DISCARDED')return null;
+      return {session_id:row.session_id,scheduled_end_at:row.schedule_plan.scheduled_end_at};
+    },
+    async finish(identity,sessionId) {
+      const row=await scheduleRow(identity);
+      if(row?.session_id!==sessionId)return;
+      const actor=await scheduleActor(identity);
+      const b=await actor.core.bundle();
+      if(b?.a.session_id!==sessionId)deny();
+      const terminal=['ENDED','START_FAILED','INTERRUPTED'].includes(b.a.session_status);
+      const deadline=await actor.read('member:schedule-deadline:'+sessionId);
+      if(!terminal&&b.a.intent!=='END'&&deadline?.boot_epoch!==actor.core.boot)await scheduleLease(identity,actor,row);
+      await actor.serial(async()=>{
+        if(terminal){
+          await actor.offlineEndInner(sessionId);
+        }else {
+          try{
+            if(!await actor.enforceStoredScheduleDeadline(sessionId))return;
+          }catch(error){
+            if(error.message!=='SCHEDULE_DEADLINE_REVALIDATION_REQUIRED'||b.a.intent!=='END')throw error;
+            const restored=await actor.verifyRelease();
+            if(restored.a.session_id!==sessionId)throw error;
+            await actor.offlineEndInner(sessionId);
+          }
+        }
+        await actor.flush();
+        await retire(actor,identity,scheduleKey(identity),row);
+        scheduledLease=null;
+        await onSessionChanged?.();
+      });
+    }
+  });
+  return Object.freeze({starter:Object.freeze({...starter,sessionOperation,coordinatedTransportCurrent}),scopedTransport,focusPurpose,perform,acceptWeb,recover,inspectBrowserRecovery,authorizeSchedule,
+    scheduleExecution,verifyScheduledAdmission,
+    available:()=>provider.available()===true});
+}
+
+;return {createBrowserFocusRuntime};})();
+modules["integration/browser-schedule-worker.mjs"]=(()=>{const {equal,uuid}=modules["member-a1/protocol.mjs"];
+
+const scheduleSyncAlarm='focurve-browser-schedule-sync';
+const startAlarm='focurve-browser-schedule-start';
+const endPrefix='focurve-browser-schedule-end:';
+const storageKey='focurve-browser-schedule-armed';
+const error=()=>{throw Error('BROWSER_SCHEDULE_UNCONFIRMED');};
+const time=value=>{
+  const n=Date.parse(value);
+  if(!Number.isSafeInteger(n)||typeof value!=='string'||new Date(n).toISOString()!==value)error();
+  return n;
+};
+const scope=record=>record?.phase==='LINKED'&&record.account_only===true&&!record.error&&!record.recovery_pending&&
+  /^[1-9][0-9]*$/.test(record.owner_user_id)&&uuid(record.executor_id)
+  ?{owner_key:'MEMBER:'+record.owner_user_id,executor_id:record.executor_id,authority:record.server_url}:null;
+
+function createBrowserScheduleWorker({chrome,auth,runtime,execution,locks,now=Date.now}) {
+  let tail=Promise.resolve();
+  const available=()=>['current','canStart','apply','finish'].every(name=>typeof execution?.[name]==='function');
+  const queue=operation=>{
+    const next=tail.then(()=>locks.request('focurve-user-ui-operation',{ifAvailable:true},lock=>lock?operation():null));
+    tail=next.catch(()=>{});
+    return next;
+  };
+  const currentOwner=async owner=>{if(!equal(owner,scope(await auth.status())))error();};
+  const arm=async (name,delay)=>chrome.alarms.create(name,{when:now()+Math.max(1000,delay)});
+  const future=window=>({schedule_id:window.schedule_id,version:window.version,scheduled_start_at:window.scheduled_start_at});
+  const windows=reply=>{
+    if(!Array.isArray(reply?.windows)||reply.windows.length>100)error();
+    const ids=new Set();
+    return reply.windows.map(item=>{
+      if(!uuid(item?.schedule_id)||ids.has(item.schedule_id)||!Number.isSafeInteger(item.version)||item.version<1)error();
+      ids.add(item.schedule_id);
+      const start=time(item.scheduled_start_at),end=time(item.scheduled_end_at);
+      if(end-start<60_000||end-start>10_800_000||(end-start)%60_000!==0)error();
+      return {...future(item),scheduled_end_at:item.scheduled_end_at,start,end};
+    }).sort((a,b)=>a.start-b.start||a.schedule_id.localeCompare(b.schedule_id));
+  };
+  async function finishReleased(owner,sessionId){
+    await execution.finish(owner,sessionId);
+    await currentOwner(owner);
+    const active=await execution.current(owner);
+    await currentOwner(owner);
+    return active===null;
+  }
+  // The next refresh acquires the operation lock only after release has settled.
+  const refreshAfterRelease=released=>released===true?refresh():null;
+  const refresh=()=>queue(async()=>{
+    const owner=scope(await auth.status());
+    if(!owner||!available()){
+      await chrome.alarms.clear(startAlarm);
+      await chrome.storage.session.remove(storageKey);
+      return null;
+    }
+    const reply=await auth.browserScheduleSync(owner);
+    await currentOwner(owner);
+    if(reply?.executor_id!==owner.executor_id)error();
+    const observed=time(reply.observed_at),items=windows(reply);
+    const stored=(await chrome.storage.session.get(storageKey))[storageKey];
+    const armed=equal(stored?.owner,owner)&&Array.isArray(stored.windows)?stored.windows:[];
+    const next=items.filter(item=>item.start>observed);
+    const due=items.filter(item=>item.start<=observed&&item.end-observed>=60_000&&
+      armed.some(candidate=>equal(candidate,future(item))));
+    // Only an occurrence observed earlier in this opened Chrome may start late.
+    // storage.session survives Worker suspension and clears when Chrome closes.
+    await chrome.storage.session.set({[storageKey]:{owner,windows:[...due,...next].map(future)}});
+    await currentOwner(owner);
+    const active=await execution.current(owner);
+    await currentOwner(owner);
+    let retry=false,settled=null;
+    if(active){
+      if(!uuid(active.session_id))error();
+      const deadline=time(active.scheduled_end_at);
+      if(deadline<=observed){
+        if(await finishReleased(owner,active.session_id)&&due.length)return true;
+      }else await arm(endPrefix+active.session_id,deadline-observed);
+      retry=due.length>0;
+    }else{
+      const candidate=due[0];
+      if(candidate){
+        if(await execution.canStart(owner,candidate)!==true)retry=true;
+        else{
+          await currentOwner(owner);
+          const claimed=await auth.browserScheduleClaim(owner,future(candidate));
+          await currentOwner(owner);
+          if(claimed?.state==='STARTING'){
+            if(claimed.occurrence?.schedule_id!==candidate.schedule_id||
+              claimed.occurrence?.scheduled_start_at!==candidate.scheduled_start_at||
+              claimed.occurrence?.scheduled_end_at!==candidate.scheduled_end_at||
+              claimed.occurrence?.schedule_version!==candidate.version)error();
+            const grant=await runtime.authorizeSchedule(owner,claimed.occurrence,claimed.session,claimed.command);
+            await currentOwner(owner);
+            if(grant.isCurrent()!==true)error();
+            await arm(endPrefix+grant.plan.session_id,grant.remainingMs());
+            await currentOwner(owner);
+            if(grant.isCurrent()!==true)error();
+            await execution.apply(owner,claimed,grant);
+            settled=candidate;
+          }else if(claimed?.state==='WAITING_CONFLICT'||claimed?.state==='PENDING')retry=true;
+          else if(['SKIPPED','ALREADY_ISSUED'].includes(claimed?.state))settled=candidate;
+          else error();
+        }
+      }
+    }
+    if(settled){
+      await currentOwner(owner);
+      await chrome.storage.session.set({[storageKey]:{owner,windows:[...due,...next].filter(item=>item!==settled).map(future)}});
+      retry ||= due.some(item=>item!==settled);
+    }
+    if(retry||next.length)await arm(startAlarm,retry?30_000:next[0].start-observed);
+    else await chrome.alarms.clear(startAlarm);
+    return null;
+  }).then(refreshAfterRelease);
+  function onAlarm(alarm) {
+    if([scheduleSyncAlarm,startAlarm].includes(alarm.name))return refresh();
+    if(!alarm.name.startsWith(endPrefix)||!available())return null;
+    const sessionId=alarm.name.slice(endPrefix.length);
+    if(!uuid(sessionId))return null;
+    return queue(async()=>{
+      const owner=scope(await auth.status());
+      if(!owner)return null;
+      const active=await execution.current(owner);
+      await currentOwner(owner);
+      if(active?.session_id!==sessionId)return null;
+      // The protected executor rechecks its admitted deadline and proof.
+      // An old, early or mismatched Chrome alarm never authorizes release.
+      return finishReleased(owner,sessionId);
+    }).then(refreshAfterRelease);
+  }
+  async function start() {
+    if(!await chrome.alarms.get(scheduleSyncAlarm))await chrome.alarms.create(scheduleSyncAlarm,{periodInMinutes:1});
+    return refresh();
+  }
+  return Object.freeze({available,start,refresh,onAlarm});
+}
+;return {scheduleSyncAlarm,createBrowserScheduleWorker};})();
+modules["src/site-rules.js"]=(()=>{const policy = globalThis.FocurveHostPolicy;
+// This layer receives normalized snapshots; it does not edit site settings.
+function validateHost(host) {
+  if (typeof host !== 'string' || host.length > 253 || host !== host.toLowerCase()
+    || !host.includes('.') || /^\d+(\.\d+){3}$/.test(host)
+    || host.endsWith('.localhost') || !host.split('.').every(label =>
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) {
+    throw new Error('INVALID_SNAPSHOT_HOST');
+  }
+}
+
+function validateSites(sites, legacy = false) {
+  if (!Array.isArray(sites)) throw new Error('INVALID_SNAPSHOT_SITES');
+  for (const site of sites) {
+    validateHost(site?.canonical_host);
+    if (typeof site.include_subdomains !== 'boolean'
+      || !['ALLOW', 'BLOCK', 'RECORD'].includes(site.access_policy)) {
+      throw new Error('INVALID_SNAPSHOT_SITE');
+    }
+  }
+  for (let i = 0; i < sites.length; i++) {
+    for (const other of sites.slice(i + 1)) {
+      const site = sites[i];
+      if (site.canonical_host === other.canonical_host
+        || (legacy && site.include_subdomains && other.canonical_host.endsWith(`.${site.canonical_host}`))
+        || (legacy && other.include_subdomains && site.canonical_host.endsWith(`.${other.canonical_host}`))) {
+        throw new Error('SNAPSHOT_SCOPE_CONFLICT');
+      }
+    }
+  }
+}
+
+const matchesSite = (site,raw) => policy.matches(site,raw);
+const selectSite = (sites,raw) => policy.select(sites,raw);
+const supportedSnapshot = snapshot => policy.supported(snapshot);
+
+function blockedUrl(baseUrl, site) {
+  const url = new URL(baseUrl);
+  url.searchParams.set('host', site.canonical_host);
+  url.searchParams.set('reason', 'USER_SITE');
+  return url.href;
+}
+
+function buildSiteRules(sites, existing, baseUrl, legacy = false) {
+  validateSites(sites, legacy);
+  return policy.rules(sites,existing,site=>blockedUrl(baseUrl,site),1,legacy);
+}
+
+function stable(value) {
+  if (Array.isArray(value)) return value.map(stable);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]));
+  }
+  return value;
+}
+
+function sameRule(left, right) {
+  return JSON.stringify(stable(left)) === JSON.stringify(stable(right));
+}
+;return {validateHost,validateSites,matchesSite,selectSite,supportedSnapshot,blockedUrl,buildSiteRules,sameRule};})();
+modules["src/server-time.js"]=(()=>{// Server Instant wire: UTC, up to nanosecond precision. Browser timers use ms.
+// Truncate sub-ms digits conservatively; never round an APPLY deadline later.
+function parseServerTime(value) {
+  if (typeof value !== 'string') return NaN;
+  const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?Z$/.exec(value);
+  if (!match) return NaN;
+  const normalized = match[1] + '.' + (match[2] || '').padEnd(3, '0').slice(0, 3) + 'Z';
+  const ms = Date.parse(normalized);
+  return Number.isFinite(ms) && new Date(ms).toISOString() === normalized ? ms : NaN;
+}
+;return {parseServerTime};})();
+modules["src/member-access.js"]=(()=>{const { selectSite, blockedUrl }=modules["src/site-rules.js"];
+const { parseServerTime }=modules["src/server-time.js"];
+
+// Durable navigation drafts, sequence allocation and frozen originals in one database.
+// The delivery outbox is separate; originals remain replayable after a crash between stores.
+class MemberAccessStore {
+  constructor({indexedDB=globalThis.indexedDB,name='focurve-member-access'}={}) { Object.assign(this,{indexedDB,name}); }
+  async transaction(mode,work) {
+    let db;
+    try {
+      db=await new Promise((resolve,reject)=>{
+        const r=this.indexedDB.open(this.name,1);let abandoned=false;
+        r.onupgradeneeded=()=>{r.result.createObjectStore('pending',{keyPath:'tab_id'});r.result.createObjectStore('sequences',{keyPath:'scope'});r.result.createObjectStore('originals',{keyPath:['scope','event_id']});};
+        r.onsuccess=()=>{if(abandoned){r.result.close();return;}resolve(r.result);};
+        r.onerror=()=>reject(new Error('ACCESS_STORAGE_UNAVAILABLE'));
+        r.onblocked=()=>{abandoned=true;reject(new Error('ACCESS_STORAGE_UNAVAILABLE'));};
+      });
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction(['pending','sequences','originals'],mode);let value;
+        tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(new Error('ACCESS_STORAGE_UNAVAILABLE'));
+        try { work(tx,v=>{value=v;}); } catch { tx.abort(); }
+      });
+    } catch { throw new Error('ACCESS_STORAGE_UNAVAILABLE'); }
+    finally { db?.close(); }
+  }
+  pending(tab) { return this.transaction('readonly',(tx,done)=>{const r=tx.objectStore('pending').get(tab);r.onsuccess=()=>done(r.result??null);}); }
+  drafts(prefix) { return this.transaction('readonly',(tx,done)=>{const r=tx.objectStore('pending').getAll();r.onsuccess=()=>done(r.result.filter(x=>typeof x.tab_id==='string'&&x.tab_id.startsWith(prefix)));}); }
+  begin(draft,tab) { return this.transaction('readwrite',(tx,done)=>{
+    const s=tx.objectStore('pending');
+    const replace=()=>{const old=s.get(tab);old.onsuccess=()=>{
+      if(old.result?.committed_details)s.put({...old.result,native_tab_id:old.result.native_tab_id??tab,tab_id:'site-entry:'+old.result.event_id});
+      if(draft)s.put(draft);else s.delete(tab);done(null);
+    };};
+    if(!draft){replace();return;}
+
+    const markers=tx.objectStore('sequences'),markerKey='site-observed:'+tab,r=markers.get(markerKey);
+    r.onsuccess=()=>{
+      const previous=r.result;
+      if(previous?.navigation_scope===draft.scope&&(previous.navigation_started_at>draft.navigation_started_at||
+         (previous.navigation_started_at===draft.navigation_started_at&&previous.fingerprint===draft.fingerprint))){done(null);return;}
+      markers.put({scope:markerKey,navigation_scope:draft.scope,navigation_started_at:draft.navigation_started_at,fingerprint:draft.fingerprint});
+      replace();
+    };
+  }); }
+  // An entry marker must never commit without its associated durable draft.
+  beginFeature(marker,draft) {
+    return this.transaction('readwrite',(tx,done)=>{
+      const s=tx.objectStore('pending'),r=s.get(draft.tab_id);
+      r.onsuccess=()=>{
+        try {s.put(marker);if(!r.result)s.put(draft);done(null);}
+        catch {tx.abort();}
+      };
+    });
+  }
+  committedSites(){return this.transaction('readonly',(tx,done)=>{const r=tx.objectStore('pending').getAll();r.onsuccess=()=>done(r.result.filter(d=>(Number.isInteger(d.tab_id)||typeof d.tab_id==='string'&&d.tab_id.startsWith('site-entry:'))&&d.committed_details).sort((a,b)=>a.navigation_started_at-b.navigation_started_at));});}
+  deferCommit(draft,details){return this.transaction('readwrite',(tx,done)=>{
+    const p=tx.objectStore('pending'),r=p.get(draft.tab_id);r.onsuccess=()=>{
+      if(r.result?.event_id!==draft.event_id){done(false);return;}
+      const {frameId,tabId,timeStamp,observed_at,documentId,documentLifecycle,transitionType,transitionQualifiers}=details;
+      p.put({...r.result,committed_details:{frameId,tabId,timeStamp,observed_at,documentId,documentLifecycle,transitionType,transitionQualifiers,url:new URL(details.url).origin+'/'}});done(true);
+    };
+  });}
+  // Gate evidence may arrive after the ordinary receiver already froze this entry.
+  // Compare-and-set: a late proof can never resurrect a consumed original.
+  attachFeatureProof(draft) {
+    return this.transaction('readwrite',(tx,done)=>{
+      const s=tx.objectStore('pending'),r=s.get(draft.tab_id);
+      r.onsuccess=()=>{
+        const current=r.result;
+        if(current&&(current.event_id!==draft.event_id||current.phase!=='PENDING')){done(false);return;}
+        s.put(current?{...current,root_gate_proof:draft.root_gate_proof}:draft);done(true);
+      };
+    });
+  }
+  markFeatureReview(scope,error) {
+    return this.transaction('readwrite',(tx,done)=>{
+      const s=tx.objectStore('pending'),r=s.getAll();
+      r.onsuccess=()=>{for(const d of r.result)if(d.scope===scope&&d.phase==='COMPLETED'&&d.retain_consumed&&!d.review_required)
+        s.put({...d,review_required:true,review_error:error});done(null);};
+    });
+  }
+  featureQuality(scope) {
+    return this.transaction('readonly',(tx,done)=>{
+      const r=tx.objectStore('pending').getAll();r.onsuccess=()=>{
+        const events=r.result.filter(d=>d.scope===scope&&d.phase==='COMPLETED'&&d.review_required)
+          .map(d=>({event_id:d.event_id,quality:'REVIEW_REQUIRED',error:d.review_error}));
+        done({quality:events.length?'REVIEW_REQUIRED':'PARTIAL',events});
+      };
+    });
+  }
+  consume(draft,event) {
+    return this.transaction('readwrite',(tx,done)=>{
+      const pending=tx.objectStore('pending'),r=pending.get(draft.tab_id);
+      r.onsuccess=()=>{
+        if(r.result?.event_id!==draft.event_id||r.result.phase==='COMPLETED'){done(null);return;}
+        if(draft.retain_consumed)pending.put({...draft,phase:'COMPLETED'});else pending.delete(draft.tab_id);
+        if(!event){done(null);return;}
+        const seq=tx.objectStore('sequences'),sequenceScope=draft.sequence_scope??draft.scope,q=seq.get(sequenceScope);
+        q.onsuccess=()=>{
+          const n=(q.result?.value??0)+1;if(!Number.isSafeInteger(n)){tx.abort();return;}
+          event.local_seq=n;event.payload.access_seq=n;
+          try { globalThis.FocurveMemberEvents.validate(event); } catch { tx.abort();return; }
+          const body=JSON.stringify(event);
+          tx.objectStore('originals').add({scope:draft.scope,event_id:event.event_id,owner_key:draft.owner_key,executor_id:draft.executor_id,base_url:draft.base_url,body});
+          seq.put({scope:sequenceScope,value:n});done(event);
+        };
+      };
+    });
+  }
+  originals(owner,executor,base) { return this.transaction('readonly',(tx,done)=>{const r=tx.objectStore('originals').getAll();r.onsuccess=()=>done(r.result.filter(x=>x.owner_key===owner&&x.executor_id===executor&&x.base_url===base));}); }
+  review(scope,id,body) {
+    return this.transaction('readwrite',(tx,done)=>{
+      const store=tx.objectStore('originals'),r=store.get([scope,id]);
+      r.onsuccess=()=>{
+        if(!r.result||r.result.body!==body){tx.abort();return;}
+        store.put({...r.result,review_required:true,review_error:'LOCAL_EVENT_INVALID'});done(null);
+      };
+    });
+  }
+  acknowledged(scope,id) { return this.transaction('readwrite',(tx,done)=>{tx.objectStore('originals').delete([scope,id]);done(null);}); }
+}
+const explicit=new Set(['link','typed','auto_bookmark','reload','form_submit','generated','keyword','keyword_generated']);
+const valid=d=>d.frameId===0&&Number.isInteger(d.tabId)&&d.tabId>=0&&Number.isFinite(d.timeStamp)&&Number.isFinite(d.observed_at);
+const scope=c=>JSON.stringify([c.base_url,c.owner_key,c.executor_id,c.session_id,c.revision,c.snapshot.policy_snapshot_id]);
+const host=raw=>globalThis.FocurveHostPolicy.normalize(raw);
+// SITE observations are candidates, never a second writer for a restricted route.
+function restrictedShorts(snapshot,raw) {
+  try{const u=new URL(raw),site=selectSite(snapshot.sites,raw);
+    return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&['youtube.com','www.youtube.com'].includes(u.hostname)&&
+      /^\/shorts\/[^/]+\/?$/.test(u.pathname)&&site?.access_policy!=='BLOCK'&&
+      site?.feature_policies?.some(f=>f.feature_code==='YOUTUBE_SHORTS'&&f.enabled===true);
+  }catch{return false;}
+}
+
+function blockedDestination(context,site,base){
+  if(context.blocked_redirects===undefined)return blockedUrl(base,site);
+  const raw=context.blocked_redirects?.[site.canonical_host];if(typeof raw!=='string')return null;
+  try{const u=new URL(raw),b=new URL(base);if(u.protocol!==b.protocol||u.host!==b.host||u.pathname!==b.pathname||u.hash||u.username||u.password||u.searchParams.getAll('host').length!==1||u.searchParams.get('host')!==site.canonical_host||u.searchParams.getAll('session').length!==1||u.searchParams.get('session')!==context.session_id||[...u.searchParams.keys()].some(k=>!['host','session'].includes(k)))return null;return raw;}catch{return null;}
+}
+
+class MemberAccessCollector {
+  constructor({getContext,store=new MemberAccessStore(),blockedPageUrl,randomUUID=()=>crypto.randomUUID(),digest=async raw=>{
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(new URL(raw).href));
+    return Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
+  }}) { Object.assign(this,{getContext,store,blockedPageUrl,randomUUID,digest});this.queue=Promise.resolve(); }
+  serial(work) {const p=this.queue.then(work);this.queue=p.catch(()=>{});return p;}
+  observe(stage,details) {return this.serial(()=>this.collect(stage,details));}
+  observeForeground(d,isCurrent) {
+    return this.serial(async()=>{
+      if (!valid(d) || !d.documentId || d.documentLifecycle!=='active' ||
+          await this.store.pending(d.tabId) || !await isCurrent()) return null;
+      const c=await this.getContext(d.observed_at);
+      const site=c&&selectSite(c.snapshot.sites,d.url);
+      if (!c?.can_freeze || !site || site.block_timing==='ALWAYS' ||
+          !['ALLOW','RECORD'].includes(site.access_policy) || restrictedShorts(c.snapshot,d.url) ||
+          d.observed_at<parseServerTime(c.applied_at) || !await isCurrent()) return null;
+      const target=host(d.url), eventId=this.randomUUID(), navigationId=this.randomUUID();
+      const currentScope=scope(c);
+      const draft={tab_id:'foreground:'+d.tabId,scope:currentScope,
+        sequence_scope:JSON.stringify([c.base_url,c.owner_key,c.executor_id,c.session_id]),
+        owner_key:c.owner_key,executor_id:c.executor_id,base_url:c.base_url,session_id:c.session_id,
+        event_id:eventId,navigation_started_at:d.timeStamp,fingerprint:d.documentId};
+      await this.store.begin(draft,draft.tab_id);
+      return this.store.consume(draft,{schema_version:'1.2',event_id:eventId,executor_id:c.executor_id,
+        session_id:c.session_id,policy_snapshot_id:c.snapshot.policy_snapshot_id,event_type:'RECORDED_ACCESS',
+        occurred_at:new Date(d.observed_at).toISOString(),payload:{navigation_id:navigationId,target_kind:'SITE',
+          target_host:target,target_key:target,matched_policy_host:site.canonical_host,blocked_reasons:[],reason:'RECORD'}});
+    });
+  }
+  observeBlockedDocument(receipt) {
+    const details={tabId:receipt.tabId,frameId:receipt.frameId,documentId:receipt.documentId,
+      documentLifecycle:receipt.documentLifecycle,url:receipt.redirectUrl,
+      timeStamp:receipt.confirmedAt,observed_at:receipt.confirmedAt};
+    return this.serial(()=>this.collect('blocked-document',details,null,receipt));
+  }
+  async collect(stage,d,providedDraft=null,receipt=null) {
+    if(!valid(d))return null;
+    if(stage==='before') {
+      // DNR's intermediate extension navigation must not replace the original attempted host.
+      try {const u=new URL(d.url),b=new URL(this.blockedPageUrl);if(u.origin===b.origin&&u.host===b.host&&u.pathname===b.pathname)return null;}catch{}
+      const c=await this.getContext(d.observed_at),site=c&&selectSite(c.snapshot.sites,d.url);
+      if(!c||!site||site.block_timing==='ALWAYS'||!['ALLOW','BLOCK','RECORD'].includes(site.access_policy)){await this.store.begin(null,d.tabId);return null;}
+      const destination=site.access_policy==='BLOCK'?blockedDestination(c,site,this.blockedPageUrl):null;
+      if(site.access_policy==='BLOCK'&&!destination){await this.store.begin(null,d.tabId);return null;}
+      const draft={tab_id:d.tabId,scope:scope(c),sequence_scope:JSON.stringify([c.base_url,c.owner_key,c.executor_id,c.session_id]),owner_key:c.owner_key,executor_id:c.executor_id,base_url:c.base_url,session_id:c.session_id,
+        navigation_id:this.randomUUID(),event_id:this.randomUUID(),captured_at:d.observed_at,navigation_started_at:d.timeStamp,
+        fingerprint:await this.digest(d.url),target_host:host(d.url),policy_host:site.canonical_host,policy:site.access_policy,
+        blocked_url:destination,await_feature:site.access_policy!=='BLOCK'&&restrictedShorts(c.snapshot,d.url)};
+      if(destination){
+        draft.require_block_receipt=Boolean(c.require_block_receipt);
+        const network=new URL(d.url);network.hash='';
+        draft.request_fingerprint=network.href===d.url?draft.fingerprint:await this.digest(network.href);
+      }
+      await this.store.begin(draft,d.tabId);return null;
+    }
+    const draft=providedDraft??await this.store.pending(d.tabId);if(!draft||d.timeStamp<draft.navigation_started_at)return null;
+    if(stage==='error') {
+      // Chrome can report this error during its redirect to the verified block document.
+      // Only the independent, matching document receipt may turn this draft into an event.
+      if(draft.require_block_receipt&&(d.error==='net::ERR_BLOCKED_BY_CLIENT'||d.error==='net::ERR_ABORTED'))return null;
+      if(await this.digest(d.url)===draft.fingerprint)await this.store.consume(draft,null);
+      return null;
+    }
+    if(stage!=='commit'&&!receipt)return null;
+    const c=await this.getContext(d.observed_at);
+    if(receipt){
+      if(receipt.kind!=='OWN_REDIRECT_DOCUMENT'||typeof receipt.isCurrent!=='function'||draft.policy!=='BLOCK'||!c?.can_freeze||
+          c.blocked_redirects?.[draft.policy_host]!==d.url||draft.blocked_url!==d.url||
+          d.documentLifecycle!=='active'||!d.documentId||typeof receipt.requestId!=='string'||!receipt.requestId||
+          !Number.isFinite(receipt.redirectedAt)||receipt.redirectedAt<draft.navigation_started_at||receipt.redirectedAt>d.timeStamp||
+          typeof receipt.sourceUrl!=='string'||!/^https?:\/\//.test(receipt.sourceUrl)||host(receipt.sourceUrl)!==draft.target_host||
+          await this.digest(receipt.sourceUrl)!==draft.request_fingerprint||
+          c.confirm_blocked_rule?.(draft.policy_host,receipt.sourceUrl,d.url)!==true||await receipt.isCurrent()!==true)return null;
+    }else if(c?.require_block_receipt&&draft.policy==='BLOCK'&&d.url===draft.blocked_url)return null;
+    const qualifies=Boolean(receipt)||(explicit.has(d.transitionType)&&!(d.transitionQualifiers??[]).includes('client_redirect')
+      &&(!d.documentLifecycle||d.documentLifecycle==='active'));
+    const targetMatches=draft.policy==='BLOCK'?d.url===draft.blocked_url:host(d.url)===draft.target_host;
+    if(!c||scope(c)!==draft.scope||!qualifies||!targetMatches||draft.captured_at<parseServerTime(c.applied_at)) {
+      await this.store.consume(draft,null);return null;
+    }
+    if(draft.policy!=='BLOCK'&&(draft.await_feature||restrictedShorts(c.snapshot,d.url))){await this.store.consume(draft,null);return null;}
+    if(c.can_freeze===false){await this.store.deferCommit(draft,d);return null;}
+    return this.store.consume(draft,{schema_version:'1.2',event_id:draft.event_id,executor_id:c.executor_id,session_id:c.session_id,
+      policy_snapshot_id:c.snapshot.policy_snapshot_id,event_type:draft.policy==='BLOCK'?'BLOCKED_SITE_ACCESS':'RECORDED_ACCESS',
+      occurred_at:new Date(d.observed_at).toISOString(),payload:{navigation_id:draft.navigation_id,target_kind:'SITE',target_host:draft.target_host,
+        target_key:draft.target_host,matched_policy_host:draft.policy_host,blocked_reasons:draft.policy==='BLOCK'?['USER_SITE']:[],reason:draft.policy==='BLOCK'?'USER_SITE':'RECORD'}});
+  }
+  flushCommitted(){return this.serial(async()=>{const events=[];for(const draft of await this.store.committedSites()){const c=await this.getContext();if(!c||c.can_freeze===false||scope(c)!==draft.scope)continue;const event=await this.collect('commit',draft.committed_details,draft);if(event)events.push(event);}return events;});}
+  forget(tabId) {return this.serial(()=>this.store.begin(null,tabId));}
+}
+
+// Root-native navigation observations only. Content messages and DOM scans are
+// never inputs. Drafts and the common SITE/FEATURE sequence survive Worker loss.
+class MemberFeatureCollector {
+ constructor({getContext,getAppliedProof,store,withConfirmedEffect=work=>work(),digest=async raw=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),x=>x.toString(16).padStart(2,'0')).join(''),randomUUID=()=>crypto.randomUUID()}){Object.assign(this,{getContext,getAppliedProof,store,withConfirmedEffect,digest,randomUUID});this.queue=Promise.resolve();}
+ serial(work){const p=this.queue.then(work);this.queue=p.catch(()=>{});return p;}
+ observe(stage,d){return this.serial(async()=>{
+  if(!['commit','history','baseline'].includes(stage)||!valid(d)||!d.documentId||d.documentLifecycle!=='active'||stage!=='baseline'&&(!explicit.has(d.transitionType)||(d.transitionQualifiers??[]).includes('client_redirect')))return null;
+  let u;try{u=new URL(d.url);}catch{return null;}
+  if(u.protocol!=='https:'||!['youtube.com','www.youtube.com'].includes(u.hostname)||u.username||u.password||u.port)return null;
+  const c=await this.getContext();if(!c||d.timeStamp<parseServerTime(c.applied_at))return null;
+  const fp=await this.digest(u.href),entry=await this.digest(u.origin+u.pathname),markerKey='feature-marker:'+d.tabId+':'+d.documentId,marker=await this.store.pending(markerKey);
+  if(stage==='baseline'&&marker?.scope===scope(c))return null;
+  // Identical history notifications/DOM updates are not new feature entries.
+  if(stage==='history'&&marker?.scope===scope(c)&&marker.entry_fingerprint===entry)return null;
+  const nextMarker={tab_id:markerKey,fingerprint:fp,entry_fingerprint:entry,scope:scope(c)};
+  if(stage==='baseline'||stage==='history'&&marker?.scope!==scope(c)||!/^\/shorts\/[^/]+\/?$/.test(u.pathname)){await this.store.begin(nextMarker,markerKey);return null;}
+  const site=selectSite(c.snapshot.sites,u.href);
+  if(!site||site.access_policy==='BLOCK'||!site.feature_policies?.some(f=>f.feature_code==='YOUTUBE_SHORTS'&&f.enabled)){await this.store.begin(nextMarker,markerKey);return null;}
+  const key='feature-entry:'+d.tabId+':'+d.documentId+':'+d.timeStamp+':'+fp;
+  await this.store.beginFeature(nextMarker,{tab_id:key,native_tab_id:d.tabId,document_id:d.documentId,fingerprint:fp,entry_fingerprint:entry,scope:scope(c),sequence_scope:JSON.stringify([c.base_url,c.owner_key,c.executor_id,c.session_id]),owner_key:c.owner_key,executor_id:c.executor_id,base_url:c.base_url,session_id:c.session_id,navigation_id:this.randomUUID(),event_id:this.randomUUID(),captured_at:d.observed_at,target_host:u.hostname,policy_host:site.canonical_host,phase:'PENDING',retain_consumed:true});
+  return null;
+ });}
+ flush(){return this.serial(async()=>{
+  const events=[];for(const draft of await this.store.drafts('feature-entry:')){
+   if(draft.phase!=='PENDING')continue;const c=await this.getContext();
+   if(!c||scope(c)!==draft.scope)continue;
+   const event=await this.withConfirmedEffect(async()=>{if(!await this.getAppliedProof(draft,c))return null;return this.store.consume(draft,{schema_version:'1.2',event_id:draft.event_id,executor_id:c.executor_id,session_id:c.session_id,policy_snapshot_id:c.snapshot.policy_snapshot_id,event_type:'BLOCKED_FEATURE_ACCESS',occurred_at:new Date(draft.captured_at).toISOString(),payload:{navigation_id:draft.navigation_id,target_kind:'FEATURE',target_host:draft.target_host,target_key:draft.target_host,feature_code:'YOUTUBE_SHORTS',matched_policy_host:draft.policy_host,blocked_reasons:['FEATURE'],reason:'FEATURE'}});});
+   if(event)events.push(event);
+  }return events;
+ });}
+}
+;return {MemberAccessStore,MemberAccessCollector,MemberFeatureCollector};})();
+modules["content/instagram-media-path.mjs"]=(()=>{// Instagram links to the same public media both with and without the author's handle.
+const prefixedMedia = /^\/([a-z\d._]{1,30})(\/(?:p|reel)\/[\w-]+(?:\/c\/\d+(?:\/r\/\d+)?)?\/?)$/i;
+const reserved = new Set(['accounts', 'api', 'auth', 'challenge', 'developer', 'developers',
+  'direct', 'directory', 'emails', 'explore', 'graphql', 'legal', 'login', 'oauth', 'p',
+  'reel', 'reels', 'settings', 'stories', 'two_factor', 'web']);
+
+function canonicalInstagramMediaPath(pathname) {
+  const parts = prefixedMedia.exec(pathname);
+  return parts && !reserved.has(parts[1].toLowerCase()) ? parts[2] : pathname;
+}
+;return {canonicalInstagramMediaPath};})();
+modules["integration/browser-visit-observer.mjs"]=(()=>{const { MemberAccessStore }=modules["src/member-access.js"];
+const {canonicalInstagramMediaPath}=modules["content/instagram-media-path.mjs"];
+// A running session owns its frozen site visits. This observer owns current independent effects
+// plus allowed visits with no frozen match or with an explicit delegation.
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+// Chromium serializes document tokens as 32 hexadecimal digits. Older captures use hyphenated UUIDs.
+const validDocumentId=id=>typeof id==='string' && (/^[a-f0-9]{32}$/i.test(id)||UUID.test(id));
+const ENTRY_TYPES = new Set(['link','typed','auto_bookmark','reload','form_submit','generated','keyword','keyword_generated']);
+
+
+function binding(context) {
+  if (!context || !(context.session_state==='IDLE'&&context.session_id==null||
+      context.session_state==='RUNNING_ALWAYS'&&UUID.test(context.session_id)) || !/^MEMBER:[1-9]\d*$/.test(context.owner_key) ||
+      !UUID.test(context.executor_id) || !Array.isArray(context.sites)) return null;
+  try {
+    const url = new URL(context.web_origin);
+    if (url.protocol !== 'https:' || url.origin !== context.web_origin) return null;
+  } catch { return null; }
+  return JSON.stringify([context.web_origin, context.owner_key, context.executor_id]);
+}
+
+function topLevel(detail) {
+  return detail?.frameId === 0 && Number.isInteger(detail.tabId) && detail.tabId >= 0 &&
+    UUID.test(detail.navigation_id) && Number.isFinite(detail.timeStamp) && detail.timeStamp >= 0;
+}
+
+function outcomeFor(context,site,url,selectSite) {
+  if(site.access_policy==='BLOCK'&&site.block_timing==='ALWAYS')return 'BLOCKED';
+  const allowed=site.access_policy==='ALLOW'||site.access_policy==='RECORD';
+  if(context.session_state==='IDLE')return allowed||site.access_policy==='BLOCK'&&site.block_timing==='FOCUS'?'ALLOWED':null;
+  if(!allowed||!Array.isArray(context.delegated_sites))return null;
+  const frozen=selectSite(context.delegated_sites,url);
+  // No frozen policy could have handed this navigation to the focus collector.
+  if(!frozen)return 'ALLOWED';
+  return frozen.delegated===true && frozen.site_id===site.site_id && frozen.canonical_host===site.canonical_host &&
+    Number.isSafeInteger(frozen.version)&&frozen.version>0&&site.version>frozen.version?'ALLOWED':null;
+}
+
+// Inputs originate in the worker. The policy selector is the product's selectSite.
+// featureDisposition must come from the SITE/FEATURE arbiter; unresolved also suppresses SITE.
+function observeBefore(context, detail, featureDisposition, selectSite) {
+  const scope = binding(context);
+  if (!scope || !Number.isSafeInteger(context.fence) || context.fence < 1 ||
+      !topLevel(detail) || featureDisposition !== 'SITE') return null;
+  const site = selectSite(context.sites, detail.url);
+  if (!site || typeof site.site_id !== 'string' || !/^[1-9]\d*$/.test(site.site_id) ||
+      !Number.isSafeInteger(site.version) || site.version < 1) return null;
+  const outcome=outcomeFor(context,site,detail.url,selectSite);
+  if(!outcome)return null;
+  const target = new URL(detail.url);
+  if (!['http:', 'https:'].includes(target.protocol)) return null;
+  return Object.freeze({scope, fence:context.fence, owner_key:context.owner_key, executor_id:context.executor_id,
+    web_origin:context.web_origin, site_id:site.site_id, policy_version:site.version,
+    policy_host:site.canonical_host, target_host:target.hostname.toLowerCase().replace(/\.$/, ''),
+    navigation_id:detail.navigation_id, tab_id:detail.tabId, started_at:detail.timeStamp, outcome,
+    ...(context.session_state==='RUNNING_ALWAYS'?{session_id:context.session_id}:{})});
+}
+
+// Keep the original navigation evidence and record the final committed host
+// when a server redirect stays within the same registered policy.
+function followAllowedServerRedirect(entry, detail, context, selectSite) {
+  const {draft, site} = entry;
+  const qualifiers = detail.transitionQualifiers;
+  if (!Array.isArray(qualifiers) || !qualifiers.includes('server_redirect') ||
+      qualifiers.includes('client_redirect')) return null;
+  const source = new URL(entry.url);
+  let target;
+  try { target = new URL(detail.url); } catch { return null; }
+  if (source.username || source.password || target.username || target.password) return null;
+  if (target.origin === source.origin) return entry;
+
+  const targetHost = target.hostname.toLowerCase().replace(/\.$/, '');
+  const includesSubdomains = site.include_subdomains === true;
+  const sameProtocolRedirect = target.protocol === source.protocol && includesSubdomains;
+  const secureUpgrade = source.protocol === 'http:' && target.protocol === 'https:' &&
+    (targetHost === draft.target_host || includesSubdomains);
+  if (target.port !== source.port || (!sameProtocolRedirect && !secureUpgrade)) return null;
+
+  const finalSite = selectSite(context.sites, detail.url);
+  if (finalSite?.site_id !== draft.site_id || finalSite.version !== draft.policy_version ||
+      finalSite.canonical_host !== draft.policy_host) return null;
+  return {draft: {...draft, target_host: targetHost}, site: finalSite};
+}
+
+function observeCommit(draft, context, detail, featureDisposition, effect, blockedPageUrl, selectSite, receipt=null) {
+  if (!draft || draft.scope !== binding(context) || context.fence !== draft.fence ||
+      (draft.session_id??null)!==(context.session_id??null) ||
+      !topLevel(detail) || detail.tabId !== draft.tab_id || detail.navigation_id !== draft.navigation_id ||
+      detail.timeStamp < draft.started_at || detail.documentLifecycle !== 'active' || !validDocumentId(detail.documentId) ||
+      featureDisposition !== 'SITE') return null;
+  if (receipt) {
+    if (draft.outcome!=='BLOCKED' || receipt.kind!=='OWN_REDIRECT_DOCUMENT' ||
+        receipt.redirectUrl!==detail.url || receipt.documentId!==detail.documentId ||
+        !Number.isFinite(receipt.redirectedAt) || receipt.redirectedAt<draft.started_at ||
+        receipt.confirmedAt!==detail.timeStamp || receipt.redirectedAt>receipt.confirmedAt) return null;
+  } else if (!ENTRY_TYPES.has(detail.transitionType) || !Array.isArray(detail.transitionQualifiers) ||
+             detail.transitionQualifiers.includes('client_redirect')) return null;
+  const currentSite = selectSite(context.sites, 'https://' + draft.target_host + '/');
+  if (currentSite?.site_id !== draft.site_id || currentSite.version !== draft.policy_version ||
+      currentSite.canonical_host !== draft.policy_host ||
+      outcomeFor(context,currentSite,'https://'+draft.target_host+'/',selectSite)!==draft.outcome) return null;
+  if (draft.outcome === 'BLOCKED') {
+    // Worker-owned evidence for this navigation, not a redirect URL alone.
+    if (!effect || effect.kind !== 'MATCHED_OWN_RULE' || effect.fence !== draft.fence ||
+        effect.owner_key !== draft.owner_key || effect.executor_id !== draft.executor_id ||
+        effect.site_id !== draft.site_id || effect.policy_version !== draft.policy_version ||
+        effect.navigation_id !== draft.navigation_id || effect.tab_id !== draft.tab_id ||
+        effect.document_id !== detail.documentId || effect.target_host !== draft.target_host ||
+        !Number.isSafeInteger(effect.rule_id) || effect.rule_id < 1 || effect.redirect_url !== detail.url) return null;
+    try {
+      const observed = new URL(detail.url), base = new URL(blockedPageUrl);
+      if (base.protocol !== 'chrome-extension:' || observed.protocol !== base.protocol ||
+          observed.host !== base.host || observed.pathname !== base.pathname) return null;
+    } catch { return null; }
+  } else {
+    let target;
+    try { target = new URL(detail.url); } catch { return null; }
+    if (!['http:', 'https:'].includes(target.protocol) ||
+        target.hostname.toLowerCase().replace(/\.$/, '') !== draft.target_host) return null;
+  }
+  return {...draft, document_id:detail.documentId, committed_at:detail.timeStamp,
+    ...(draft.outcome === 'BLOCKED' ? {matched_rule_id:effect.rule_id} : {})};
+}
+
+
+const VISIT_ALARM = 'focurve-sessionless-visit-refresh';
+
+function snapshotOwner(status) {
+  return status?.phase==='LINKED' && status.account_only===true && !status.error &&
+    /^[1-9]\d*$/.test(status.owner_user_id) && UUID.test(status.executor_id)
+    ? {owner_user_id:status.owner_user_id, executor_id:status.executor_id} : null;
+}
+
+function inWindow(scope, time) {
+  return Number.isSafeInteger(scope?.issued_at_ms) && Number.isSafeInteger(scope.expires_at_ms) &&
+    time>=scope.issued_at_ms && time<scope.expires_at_ms;
+}
+
+function featureDisposition(site, raw) {
+  if (!site) return null;
+  const enabled = site.feature_policies?.filter(policy=>policy.enabled).map(policy=>policy.feature_code) ?? [];
+  const url = new URL(raw);
+  if (enabled.includes('YOUTUBE_SHORTS') && ['youtube.com','www.youtube.com'].includes(url.hostname) &&
+      /^\/shorts(?:\/|$)/.test(url.pathname)) return null;
+  if (enabled.includes('INSTAGRAM_REELS') && ['instagram.com','www.instagram.com'].includes(url.hostname) &&
+      /^\/reels?(?:\/|$)/.test(canonicalInstagramMediaPath(url.pathname))) return null;
+  return 'SITE';
+}
+
+// The outbox stores normalized evidence only. Visit URLs, history and bearer tokens are never needed for retry.
+class BrowserVisitOutbox {
+  constructor(store = new MemberAccessStore({name:'focurve-browser-site-visits-v1'})) { this.store=store; }
+  add(visit) {
+    const {scope,navigation_id}=visit.original;
+    return this.store.transaction('readwrite',(tx,done)=>{
+      const rows=tx.objectStore('originals'), read=rows.get([scope,navigation_id]);
+      read.onsuccess=()=>{
+        if (read.result) { done(false); return; }
+        rows.add({scope,event_id:navigation_id,visit,state:'new'});
+        done(true);
+      };
+    });
+  }
+  list(scope) {
+    return this.store.transaction('readonly',(tx,done)=>{
+      const request=tx.objectStore('originals').openCursor(IDBKeyRange.bound([scope],[scope,[]]));
+      const result=[];
+      request.onsuccess=()=>{
+        const cursor=request.result;
+        if (!cursor || result.length===64) { done(result); return; }
+        if (cursor.value.state!=='held') result.push(cursor.value);
+        cursor.continue();
+      };
+    });
+  }
+  // A held original stays in its owner scope and is excluded from automatic delivery.
+  // Recovery must wait for work that still participates in delivery.
+  async hasPendingOwnerDelivery(identity) {
+    const scope=JSON.stringify([new URL(identity.authority).origin,identity.owner_key,identity.executor_id]);
+    return this.store.transaction('readonly',(tx,done)=>{
+      const request=tx.objectStore('originals').openCursor(IDBKeyRange.bound([scope],[scope,[]]));
+      request.onsuccess=()=>{
+        const cursor=request.result;
+        if (!cursor || cursor.value.state!=='held') return done(Boolean(cursor));
+        cursor.continue();
+      };
+    });
+  }
+  settle(row,state) {
+    return this.store.transaction('readwrite',(tx,done)=>{
+      const rows=tx.objectStore('originals'), key=[row.scope,row.event_id], read=rows.get(key);
+      read.onsuccess=()=>{
+        if (!read.result) { done(false); return; }
+        if (state==='ack') rows.delete(key);
+        else rows.put({...read.result,state});
+        done(true);
+      };
+    });
+  }
+}
+
+function installBrowserVisitObserver({
+  api=globalThis.chrome, getAuth=()=>globalThis.__memberIntegration?.auth,
+  selectSite=(sites,url)=>globalThis.FocurveHostPolicy.select(sites,url),
+  outbox=new BrowserVisitOutbox(), now=Date.now, uuid=()=>crypto.randomUUID(),
+  getOwnedEffect=()=>null, getContentEffect=()=>null, blockedRedirect=globalThis.FocurveBlockedRedirect,
+  onAccessAccepted=()=>{},
+}={}) {
+  const drafts=new Map(), pendingBefore=new Map(), overlappingScopes=new Map();
+  const counters={matched:0,queued:0,acknowledged:0};
+  let lastFailure=null;
+  const fail=code=>{lastFailure=code;};
+  let scope=null, generation=0, refreshing=null, sending=null, needsDrain=false, disposed=false;
+  const blockedPage=api.runtime.getURL('blocked/blocked.html');
+  function forget() { scope=null; drafts.clear(); pendingBefore.clear(); overlappingScopes.clear(); generation++; refreshing=null; }
+  async function readScope() {
+    const attempt=generation, auth=getAuth();
+    if(!auth) return null;
+    const status=await auth.status(), owner=snapshotOwner(status);
+    const fresh=owner?await auth.browserVisitScope(owner):null;
+    if (attempt!==generation || disposed) return null;
+    if (!owner || !binding(fresh) || !inWindow(fresh,now()) || fresh.web_origin!==status.web_origin ||
+        fresh.owner_key!=='MEMBER:'+owner.owner_user_id || fresh.executor_id!==owner.executor_id ||
+        !Number.isSafeInteger(fresh.fence) || fresh.fence<1) {
+      forget(); return null;
+    }
+    if (scope && binding(fresh)===binding(scope) && fresh.session_state===scope.session_state &&
+        fresh.session_id===scope.session_id && fresh.fence===scope.fence &&
+        fresh.issued_at_ms===scope.issued_at_ms && fresh.expires_at_ms===scope.expires_at_ms) return scope;
+    if (scope) {
+      const renewal=binding(fresh)===binding(scope) &&
+        fresh.session_state===scope.session_state && fresh.session_id===scope.session_id &&
+        fresh.issued_at_ms>scope.issued_at_ms && fresh.issued_at_ms<scope.expires_at_ms &&
+        JSON.stringify(fresh.sites)===JSON.stringify(scope.sites) &&
+        JSON.stringify(fresh.delegated_sites)===JSON.stringify(scope.delegated_sites);
+      if(renewal) {
+        overlappingScopes.set(scope.fence,scope);
+        for(const [fence,old] of overlappingScopes)
+          if(old.expires_at_ms<=fresh.issued_at_ms) overlappingScopes.delete(fence);
+      } else {
+        drafts.clear();
+        overlappingScopes.clear();
+      }
+    }
+    scope=fresh;
+    return fresh;
+  }
+  function refresh() {
+    if (refreshing) return refreshing;
+    const attempt=generation;
+    const current=readScope().catch(()=>{if(attempt===generation)forget();return null;});
+    refreshing=current;
+    current.finally(()=>{if(refreshing===current)refreshing=null;});
+    return current;
+  }
+  async function drain() {
+    const current=await refresh();
+    if (!current) return;
+    const owner={owner_user_id:current.owner_key.slice(7),executor_id:current.executor_id};
+    let accepted=false;
+    try {
+      for (const row of await outbox.list(binding(current))) {
+        if (disposed || scope!==current) return;
+        if (row.state==='new') {
+          if (row.visit.original.fence!==current.fence && !overlappingScopes.has(row.visit.original.fence)) {fail('SCOPE_CHANGED');await outbox.settle(row,'held');continue;}
+          if (!await outbox.settle(row,'submitted')) continue;
+        }
+        // The exact submitted body may have committed before its ACK was lost.
+        // The receiver checks the original scope and handles replay across lease renewal.
+        try {
+          const ack=await getAuth().browserRecordVisit(owner,row.visit);
+          if (!UUID.test(ack?.event_id) || !['ACCEPTED','DUPLICATE'].includes(ack.status)) {fail('ACK_INVALID');return;}
+          await outbox.settle(row,'ack');counters.acknowledged++;lastFailure=null;
+          accepted=true;
+        } catch(error) {
+          fail(Number.isInteger(error?.status)?'HTTP_'+error.status:'DELIVERY_UNCONFIRMED');
+          if ([400,409,422].includes(error?.status)) { await outbox.settle(row,'held'); continue; }
+          return;
+        }
+      }
+    } finally {
+      if (accepted && !disposed)
+        void Promise.resolve().then(()=>onAccessAccepted(owner)).catch(()=>{});
+    }
+  }
+  function flush() {
+    if (disposed) return Promise.resolve();
+    if (sending) needsDrain=true;
+    else sending=(async()=>{do {needsDrain=false;await drain();} while(needsDrain&&!disposed);})().finally(()=>{sending=null;});
+    return sending;
+  }
+  function invalidate() {forget();return flush().then(refresh);}
+  function capture(detail) {
+    // The owned redirect may itself emit a before-navigation notification.
+    const old=drafts.get(detail.tabId);
+    if(old?.draft.outcome==='BLOCKED' && detail.url.split(/[?#]/,1)[0]===blockedPage) return;
+    drafts.delete(detail.tabId);
+    if(!scope || !inWindow(scope,detail.timeStamp) || !inWindow(scope,now())) return;
+    const site=selectSite(scope.sites,detail.url);
+    if(!site) return;
+    const draft=observeBefore(scope,{...detail,navigation_id:uuid()},featureDisposition(site,detail.url),selectSite);
+    if(draft){counters.matched++;drafts.set(detail.tabId,{draft,url:detail.url,site,observationScope:scope});}
+  }
+  function before(detail) {
+    if(detail.frameId!==0 || detail.tabId<0) return;
+    // A redirect's second BEFORE may arrive while the original HTTP BEFORE is
+    // waiting for its already-issued lease on worker startup.
+    if(detail.url.split(/[?#]/,1)[0]===blockedPage && pendingBefore.has(detail.tabId)) return;
+    pendingBefore.delete(detail.tabId);
+    if(scope || !refreshing) {capture(detail);return;}
+    // A worker can wake for this navigation. Use only a pre-existing lease
+    // whose server-issued window already included the actual BEFORE timestamp.
+    const attempt=generation, pending={url:detail.url,timeStamp:detail.timeStamp};
+    pendingBefore.set(detail.tabId,pending);
+    pending.ready=refreshing.then(()=>{
+      if(!disposed&&attempt===generation&&pendingBefore.get(detail.tabId)===pending) capture(detail);
+    }).finally(()=>{
+      if(pendingBefore.get(detail.tabId)===pending) pendingBefore.delete(detail.tabId);
+    });
+  }
+  async function commit(detail,receipt=null) {
+    if(detail.frameId!==0 || detail.tabId<0) return;
+    const pending=pendingBefore.get(detail.tabId);
+    if(pending) await pending.ready;
+    const entry=drafts.get(detail.tabId), current=entry?.observationScope;
+    const stillCurrent=()=>current===scope || overlappingScopes.get(current?.fence)===current;
+    if(!entry || !current || !stillCurrent() || detail.timeStamp<entry.draft.started_at) return false;
+    if(receipt && (entry.draft.outcome!=='BLOCKED' || typeof receipt.sourceUrl!=='string' ||
+      entry.url.split('#',1)[0]!==receipt.sourceUrl.split('#',1)[0] ||
+      !Number.isFinite(receipt.redirectedAt) || receipt.redirectedAt<entry.draft.started_at ||
+      receipt.redirectedAt>detail.timeStamp)) return false;
+    // In production, the bridge independently observes the network redirect and
+    // the loaded extension document. A native notification must not consume its draft.
+    if(!receipt && blockedRedirect && entry.draft.outcome==='BLOCKED' && detail.url.split(/[?#]/,1)[0]===blockedPage) return false;
+    drafts.delete(detail.tabId);
+    if(!inWindow(current,detail.timeStamp) || !inWindow(current,now())) return;
+    const qualified=entry.draft.outcome==='ALLOWED' && detail.url!==entry.url
+      ?followAllowedServerRedirect(entry,detail,current,selectSite):entry;
+    if(!qualified) {fail('NAVIGATION_CHANGED');return;}
+    const {draft,site}=qualified;
+    if(!validDocumentId(detail.documentId)) {fail('DOCUMENT_FORMAT');return;}
+    const effect=draft.outcome==='BLOCKED'?await getOwnedEffect(draft,detail,receipt):null;
+    if(!stillCurrent()) return;
+    const original=observeCommit(draft,current,{...detail,navigation_id:draft.navigation_id},
+      draft.outcome==='BLOCKED'?'SITE':featureDisposition(site,detail.url),effect,blockedPage,selectSite,receipt);
+    if (!original) {fail(draft.outcome==='BLOCKED'&&!effect?'RULE_EFFECT_UNCONFIRMED':'COMMIT_NOT_QUALIFIED');return;}
+    const isBlocked=draft.outcome==='BLOCKED', location=isBlocked?blockedPage:new URL(detail.url).origin;
+    const contentEffect=isBlocked?null:await getContentEffect(detail);
+    if(!stillCurrent()) return false;
+    if(contentEffect && (contentEffect.confirmed!==true || !UUID.test(contentEffect.packageId) ||
+       !['keyword','adult'].includes(contentEffect.reason))) {
+      fail('CONTENT_EFFECT_UNCONFIRMED');return false;
+    }
+    if(contentEffect) original.outcome='BLOCKED';
+    if(receipt && (!await receipt.isCurrent() || !stillCurrent())) return false;
+    const evidence=receipt?{observation:'OWN_REDIRECT_DOCUMENT',redirected_at:receipt.redirectedAt,confirmed_at:receipt.confirmedAt}:
+      {transition_type:detail.transitionType,transition_qualifiers:detail.transitionQualifiers,committed_at:detail.timeStamp};
+    const observed={frame_id:0,document_id:detail.documentId,tab_id:detail.tabId,
+      document_lifecycle:detail.documentLifecycle,...evidence,location,...(original.session_id?{session_id:original.session_id}:{})};
+    await outbox.add({original,commit:observed,...(isBlocked?{effect:{kind:effect.kind,fence:effect.fence,
+      owner_key:effect.owner_key,executor_id:effect.executor_id,site_id:effect.site_id,policy_version:effect.policy_version,
+      navigation_id:effect.navigation_id,tab_id:effect.tab_id,document_id:effect.document_id,target_host:effect.target_host,
+      rule_id:effect.rule_id,redirect_url:location}}:contentEffect?{effect:{kind:'OWN_CONTENT_COVER',
+      package_id:contentEffect.packageId,reason:contentEffect.reason}}:{})});
+    counters.queued++;await flush();return true;
+  }
+  let activeTab=null;
+  async function activated({tabId,windowId}) {
+    const key=String(windowId)+':'+String(tabId);
+    if (activeTab===key) return;
+    activeTab=key;
+    const startedAt=now();
+    const current=scope;
+    const stillCurrent=()=>scope===current || overlappingScopes.get(current?.fence)===current;
+    if (!current || !inWindow(current,startedAt) || drafts.has(tabId)) return;
+    const tab=await api.tabs.get(tabId);
+    if (tab.incognito || tab.status!=='complete' || !/^https?:\/\//i.test(tab.url??'')) return;
+    if (api.windows?.get && !(await api.windows.get(windowId)).focused) return;
+    const frame=await api.webNavigation.getFrame({tabId,frameId:0});
+    if (!stillCurrent() || drafts.has(tabId) ||
+        frame?.url!==tab.url || frame.documentLifecycle!=='active' || !validDocumentId(frame.documentId)) return;
+    const site=selectSite(current.sites,tab.url);
+    const detail={tabId,frameId:0,url:tab.url,timeStamp:startedAt,navigation_id:uuid()};
+    const draft=observeBefore(current,detail,featureDisposition(site,tab.url),selectSite);
+    if (draft?.outcome!=='ALLOWED') return;
+    if (await getContentEffect({...frame,tabId,frameId:0}) || !stillCurrent() || drafts.has(tabId)) return;
+    const observedAt=now();
+    if (!inWindow(current,observedAt)) return;
+    await outbox.add({original:{...draft,document_id:frame.documentId,committed_at:observedAt},
+      commit:{frame_id:0,document_id:frame.documentId,tab_id:tabId,document_lifecycle:'active',
+        observation:'FOREGROUND_TAB_ACTIVATION',confirmed_at:observedAt,location:new URL(tab.url).origin,
+        ...(draft.session_id?{session_id:draft.session_id}:{})}});
+    counters.queued++;await flush();
+  }
+  const onActivated=info=>{void activated(info).catch(()=>fail('FOREGROUND_CAPTURE_UNCONFIRMED'));};
+  const onCommit=detail=>{void commit(detail).catch(()=>fail('LOCAL_CAPTURE_UNCONFIRMED'));};
+  const onAlarm=alarm=>{if(alarm.name===VISIT_ALARM)void flush().catch(()=>{});};
+  const onError=detail=>{
+    const pending=pendingBefore.get(detail.tabId);
+    if(detail.frameId===0 && pending?.url===detail.url && detail.timeStamp>=pending.timeStamp) pendingBefore.delete(detail.tabId);
+    const entry=drafts.get(detail.tabId);
+    if(detail.frameId===0 && entry?.url===detail.url && detail.timeStamp>=entry.draft.started_at) drafts.delete(detail.tabId);
+  };
+  const onRemoved=tabId=>{drafts.delete(tabId);pendingBefore.delete(tabId);};
+  const onStorage=(changes,area)=>{
+    if(area!=='local') return;
+    const auth=changes.focurve_member_auth;
+    const identity=value=>JSON.stringify([value?.phase,value?.account_channel,value?.owner_user_id,value?.executor_id,
+      value?.web_origin,value?.server_url,value?.recovery_mode,value?.error]);
+    if((auth&&identity(auth.oldValue)!==identity(auth.newValue)) || changes.focurve_user_ui_hold) {
+      void invalidate().catch(()=>{});
+    }
+  };
+  const listeners=[[api.webNavigation.onBeforeNavigate,before],[api.webNavigation.onCommitted,onCommit],
+    [api.webNavigation.onErrorOccurred,onError],[api.tabs.onRemoved,onRemoved],
+    [api.alarms.onAlarm,onAlarm],[api.storage.onChanged,onStorage]];
+  if(api.tabs.onActivated && api.tabs.get && api.webNavigation.getFrame) listeners.push([api.tabs.onActivated,onActivated]);
+  for(const [event,handler] of listeners) event.addListener(handler);
+  const unregister=blockedRedirect?.register('ALWAYS',receipt=>commit({
+    tabId:receipt.tabId,frameId:receipt.frameId,documentId:receipt.documentId,documentLifecycle:receipt.documentLifecycle,
+    url:receipt.redirectUrl,timeStamp:receipt.confirmedAt
+  },receipt));
+  void Promise.resolve(api.alarms.create(VISIT_ALARM,{periodInMinutes:1})).catch(()=>{});
+  void flush().catch(()=>{});
+  return {invalidate,refresh,flush,hasPendingOwnerDelivery:identity=>outbox.hasPendingOwnerDelivery(identity),diagnostics:()=>({...counters,scope_ready:inWindow(scope,now()),last_failure:lastFailure}),dispose(){
+    disposed=true;forget();unregister?.();
+    for(const [event,handler] of listeners)event.removeListener(handler);
+  }};
+}
+;return {observeBefore,observeCommit,BrowserVisitOutbox,installBrowserVisitObserver};})();
+modules["integration/always-site-dnr.mjs"]=(()=>{const {digest}=modules["a1/contract.mjs"];
+const KEY='member:always-site-dnr',uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const need=(v,c)=>{if(!v)throw Error(c);},clone=structuredClone;
+const strict=fn=>{try{const v=fn();if(v&&typeof v.then==='function')Promise.resolve(v).catch(()=>{});return v===true;}catch{return false;}};
+const freeze=x=>{if(x&&typeof x==='object'){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
+// One installation service. Uses existing root metadata/claims and writer lock.
+// Source is authenticated current configuration, never raw popup/settings JSON.
+class AlwaysSiteDnr {
+ constructor({coordinator,hostPolicy,source,blockedPageUrl,verifyCoexistence=async()=>false,now=Date.now}){Object.assign(this,{coordinator,hostPolicy,source,blockedPageUrl,verifyCoexistence,now});this.localEpoch=0;}
+ read(){return this.coordinator.store.db.transaction('readonly',(tx,done)=>{const q=tx.objectStore('metadata').get(KEY);q.onsuccess=()=>done(q.result??null);});}
+ save(row){return this.coordinator.store.db.transaction('readwrite',(tx,done)=>{tx.objectStore('metadata').put({key:KEY,...clone(row)});done(row);});}
+ serial(fn){need(typeof this.coordinator.locks?.request==='function','DNR_WRITER_LOCK_UNAVAILABLE');return this.coordinator.locks.request('focurve:site-always-controller',{mode:'exclusive'},fn);}
+ async drain(row,reason){
+  if(!row)return {state:'CLOSED'};
+  const epoch=(await this.coordinator.store.read()).writer_epoch;
+  row={...row,phase:'RELEASING',reason};await this.save(row);
+  for(const group of row.groups.filter(g=>!g.released)){
+   const state=await this.coordinator.store.read();
+   const claims=state.claims.filter(c=>c.owner_binding_id===row.owner_binding_id&&c.generation===group.generation&&c.restore_state!=='RELEASED');
+   if(claims.length)await this.coordinator.releaseOwner(epoch,{operationId:group.release_id,ownerBindingId:row.owner_binding_id,generation:group.generation});
+   group.released=true;await this.save(row);
+  }
+  row.phase='CLOSED';await this.save(row);return {state:'CLOSED'};
+ }
+ close(reason='LOGOUT'){this.localEpoch++;return this.serial(async()=>this.drain(await this.read(),reason));}
+ async onStartup(token){const row=await this.read();if(row&&row.phase!=='CLOSED'&&(row.phase!=='ACTIVE'||this.now()>=row.current_expires_at_ms))await this.recover();return this.reconcile(token);}
+ onSettingsChanged(token){return this.reconcile(token);}
+ onLogout(){return this.close('LOGOUT');}
+ async onDeadline(){const row=await this.read();if(row?.phase==='ACTIVE'&&this.now()>=row.current_expires_at_ms)return this.close('SOURCE_EXPIRED');return {state:row?.phase??'CLOSED'};}
+ recover(){this.localEpoch++;return this.serial(async()=>this.drain(await this.read(),'RESTART_RECONCILE'));}
+ reconcile(token){const localEpoch=this.localEpoch;return this.serial(async()=>{
+  const source=this.source,read=source?.read,verify=source?.verifyOriginal,current=source?.isCurrent;
+  need([read,verify,current].every(x=>typeof x==='function'),'ALWAYS_SOURCE_REQUIRED');
+  const lease=await read.call(source,token),original=freeze(clone(lease?.original));
+  need(original?.purpose==='SITE_ALWAYS'&&/^MEMBER:[1-9][0-9]*$/.test(original.owner_key)&&uuid.test(original.executor_id)&&uuid.test(original.configuration_id)&&Number.isSafeInteger(original.revision)&&original.revision>0&&Array.isArray(original.sites)&&original.catalog_complete===true,'ALWAYS_SOURCE_INVALID');
+  let last=this.now();
+  const check=()=>{const now=this.now();need(this.localEpoch===localEpoch&&this.source===source&&source.read===read&&source.verifyOriginal===verify&&source.isCurrent===current&&Number.isSafeInteger(now)&&now>=last&&Number.isSafeInteger(original.expires_at_ms)&&now<original.expires_at_ms&&strict(()=>lease.isCurrent())&&strict(()=>current.call(source,token,original)),'ALWAYS_NOT_CURRENT');last=now;return true;};
+  check();need(await verify.call(source,clone(original),token)===true,'ALWAYS_SOURCE_UNVERIFIED');check();
+  let row=await this.read();check();
+  if(row&&row.phase!=='ACTIVE'&&row.phase!=='CLOSED'){await this.drain(row,'RECOVER_UNCONFIRMED');row=await this.read();check();}
+  if(row&&(row.owner_key!==original.owner_key||row.executor_id!==original.executor_id)){await this.drain(row,'OWNER_CHANGED');row=null;check();}
+  const originalHash=await digest(original);check();
+  const active=row?.groups.filter(g=>!g.released)??[];
+  // Current source leases may renew expiry; configuration identity/version and
+  // immutable site content define idempotency, not a new claim per poll.
+  const catalogueHash=await digest({owner:original.owner_key,executor:original.executor_id,id:original.configuration_id,revision:original.revision,sites:original.sites});check();
+  const scheduled=lease.reservations??[],deadline_snapshot=lease.deadlineSnapshot??null;
+  const deadline_snapshot_sha256=deadline_snapshot?await digest(deadline_snapshot):null;check();
+  const policyHash=scheduled.length?await digest({catalogueHash,scheduled}):catalogueHash;check();
+  if(active.length&&row.policy_sha256===policyHash)return this.coordinator.exclusive(async()=>{check();const dynamic=await this.coordinator.dnr.getDynamicRules(),session=await this.coordinator.dnr.getSessionRules();need(await this.verifyCoexistence({rules:active.flatMap(g=>clone(g.rules)),dynamic,session,original:clone(original)})===true,'ALWAYS_PRIORITY_UNCONFIRMED');await this.verifyFootprint(row);need(await this.coordinator.assertWritersGuarded()===true,'LEGACY_WRITER_NOT_FENCED');check();row.previous_source=clone(row.current_source??row.groups.at(-1).original);row.current_source=clone(original);row.current_expires_at_ms=original.expires_at_ms;row.current_source_sha256=originalHash;row.reservation_boundary_ms=scheduled.length?lease.reservationBoundary:null;row.deadline_snapshot=deadline_snapshot;row.deadline_snapshot_sha256=deadline_snapshot_sha256;await this.save(row);check();return {state:'APPLIED',generation:active.at(-1).generation,unchanged:true};});
+  if(row&&row.configuration_id===original.configuration_id){need(original.revision>=row.revision,'ALWAYS_STALE_REVISION');if(original.revision===row.revision&&(row.catalogue_sha256??row.policy_sha256)!==catalogueHash)throw Error('ALWAYS_REVISION_CONFLICT');}
+  // Keep every host row so a more-specific ALLOW/FOCUS-only row remains an
+  // exception to an ALWAYS ancestor. Do not turn ALLOW into a global whitelist.
+  const sites=original.sites.map(site=>{
+   need(typeof site.canonical_host==='string'&&/^[a-z0-9.-]+$/.test(site.canonical_host)&&typeof site.include_subdomains==='boolean'&&['ALLOW','RECORD','BLOCK'].includes(site.access_policy),'INVALID_ALWAYS_SITE');
+   if(site.access_policy==='BLOCK')need(['FOCUS','ALWAYS'].includes(site.block_timing??'FOCUS'),'INVALID_ALWAYS_TIMING');
+   return {...site,access_policy:site.access_policy==='BLOCK'&&site.block_timing==='ALWAYS'?'BLOCK':'ALLOW'};
+  });need(new Set(sites.map(s=>s.canonical_host)).size===sites.length,'ALWAYS_SCOPE_CONFLICT');
+  const registry=await this.coordinator.store.read(),epoch=registry.writer_epoch;need(epoch>0,'STALE_DNR_WRITER');
+  const dynamic=await this.coordinator.dnr.getDynamicRules(),session=await this.coordinator.dnr.getSessionRules();check();
+  const reserved=registry.claims.filter(c=>c.restore_state!=='RELEASED'&&c.rule_key.rule_store==='DYNAMIC').map(c=>({id:c.rule_key.rule_id}));
+  const used=[...dynamic,...reserved];
+  const ordinaryRules=buildAlwaysSiteRules(sites,used,this.blockedPageUrl,this.hostPolicy);
+  const reservationRules=this.hostPolicy.partitionedRules(scheduled,[...used,...ordinaryRules],
+    site=>this.blockedPageUrl+'?host='+encodeURIComponent(site.canonical_host)+'&purpose='+(site.purpose==='QUOTA'?'QUOTA':'RESERVATION'),1400000,1500,()=>true);
+  const rules=[...ordinaryRules,...reservationRules];
+  need(await this.verifyCoexistence({rules:clone(rules),dynamic:clone(dynamic),session:clone(session),original:clone(original)})===true,'ALWAYS_PRIORITY_UNCONFIRMED');check();
+  if(!rules.length){await this.drain(row,'POLICY_DISABLED');return {state:'CLOSED'};}
+  const ownerBinding=row?.owner_binding_id??crypto.randomUUID(),generation=(row?.next_generation??0)+1;need(Number.isSafeInteger(generation),'ALWAYS_GENERATION_LIMIT');
+  const claims=await Promise.all(rules.map(async rule=>({claim_id:crypto.randomUUID(),owner_binding_id:ownerBinding,generation,writer_epoch:epoch,rule_key:{rule_store:'DYNAMIC',rule_id:rule.id},rule_sha256:await digest(rule),restore_state:'RESERVED'})));check();
+  row={...(row??{}),owner_key:original.owner_key,executor_id:original.executor_id,configuration_id:original.configuration_id,revision:original.revision,owner_binding_id:ownerBinding,next_generation:generation,policy_sha256:policyHash,catalogue_sha256:catalogueHash,reservation_boundary_ms:scheduled.length?lease.reservationBoundary:null,deadline_snapshot,deadline_snapshot_sha256,phase:'PREPARED',current_source:clone(original),previous_source:null,current_expires_at_ms:original.expires_at_ms,current_source_sha256:originalHash,groups:[...(row?.groups??[]),{generation,release_id:crypto.randomUUID(),original:clone(original),original_sha256:originalHash,rules,claims,released:false}]};
+  await this.save(row);check();
+  try{
+   await this.coordinator.applyOwned(epoch,claims,rules,{check,verifyCoexistence:input=>this.verifyCoexistence({...input,original:clone(original)}),retiring:active.map(g=>({owner_binding_id:ownerBinding,generation:g.generation}))});
+   for(const group of row.groups.filter(g=>!g.released&&g.generation!==generation)){await this.coordinator.releaseOwner(epoch,{operationId:group.release_id,ownerBindingId:ownerBinding,generation:group.generation});group.released=true;}
+   check();row.groups.at(-1).effect_evidence={kind:'OWNED_DNR_READBACK',observed_at_ms:this.now(),rule_sha256:claims.map(c=>c.rule_sha256),actual_access_proven:false};row.phase='ACTIVE';await this.save(row);check();await this.verifyFootprint(row);check();
+   return {state:'APPLIED',generation,original_sha256:originalHash,evidence_kind:'OWNED_DNR_READBACK',actual_access_proven:false};
+  }catch(error){try{await this.save({...row,phase:'IN_DOUBT'});}catch{}throw error;}
+ });}
+ async verifyFootprint(row){
+  const actual=await this.coordinator.dnr.getDynamicRules();
+  for(const group of row.groups.filter(g=>!g.released))for(const rule of group.rules){const found=actual.find(r=>r.id===rule.id);need(found&&await digest(found)===await digest(rule),'ALWAYS_EFFECT_UNCONFIRMED');}
+  return {kind:'OWNED_DNR_FOOTPRINT',owner_binding_id:row.owner_binding_id,generations:row.groups.filter(g=>!g.released).map(g=>g.generation)};
+ }
+}
+
+// Only BLOCK/redirect rules: own exceptions must never whitelist a different
+// purpose. excludedRequestDomains includes descendants, so exact-only child
+// rows get a separate strict-descendant continuation of their nearest ancestor.
+function buildAlwaysSiteRules(sites,existing,blockedPageUrl,policy=globalThis.FocurveHostPolicy){
+ return policy.partitionedRules(sites,existing,site=>blockedPageUrl+'?host='+encodeURIComponent(site.canonical_host)+'&purpose=ALWAYS',1200000,2000,site=>site.access_policy==='BLOCK');
+}
+;return {AlwaysSiteDnr,buildAlwaysSiteRules};})();
+modules["src/additional-dnr-inventory.js"]=(()=>{const { digest }=modules["a1/contract.mjs"];
+const contract={
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:focurve:additional:rc2:schema",
+  "title": "AMVP-CONTRACT-20261029-RC2",
+  "$defs": {
+    "Empty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {},
+      "required": []
+    },
+    "Uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "Hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+    },
+    "Version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "Host": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+    },
+    "Quality": {
+      "type": "string",
+      "enum": [
+        "COMPLETE",
+        "PARTIAL",
+        "UNKNOWN",
+        "NOT_COLLECTED",
+        "NO_DATA"
+      ]
+    },
+    "HostScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+        },
+        "include_subdomains": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "host",
+        "include_subdomains"
+      ]
+    },
+    "FeatureSetting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "feature_id": {
+          "type": "string",
+          "enum": [
+            "YT-01",
+            "YT-02",
+            "YT-03",
+            "YT-04",
+            "YT-05",
+            "YT-06",
+            "YT-07",
+            "YT-08",
+            "YT-09",
+            "YT-10",
+            "IG-01",
+            "IG-02",
+            "IG-03",
+            "IG-04",
+            "IG-05",
+            "IG-06"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "required": {
+          "const": true
+        }
+      },
+      "required": [
+        "feature_id",
+        "enabled",
+        "required"
+      ]
+    },
+    "KeywordConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "match_profile": {
+          "const": "URL_BOUNDARY_1"
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "minItems": 0,
+          "maxItems": 200,
+          "uniqueItems": true
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HostScope"
+          },
+          "minItems": 0,
+          "maxItems": 500,
+          "uniqueItems": true
+        },
+        "scope": {
+          "const": "FOCUS_FROZEN"
+        }
+      },
+      "required": [
+        "enabled",
+        "match_profile",
+        "terms",
+        "exceptions",
+        "scope"
+      ]
+    },
+    "AdultConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "artifact_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "artifact_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "custom_hosts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HostScope"
+          },
+          "minItems": 0,
+          "maxItems": 500,
+          "uniqueItems": true
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HostScope"
+          },
+          "minItems": 0,
+          "maxItems": 500,
+          "uniqueItems": true
+        },
+        "scope": {
+          "const": "FOCUS_FROZEN"
+        }
+      },
+      "required": [
+        "enabled",
+        "artifact_id",
+        "artifact_sha256",
+        "custom_hosts",
+        "exceptions",
+        "scope"
+      ]
+    },
+    "BlurConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "sensitivity": {
+          "const": "HIGH"
+        },
+        "model_profile_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "profile_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope": {
+          "const": "FOCUS_FROZEN"
+        }
+      },
+      "required": [
+        "enabled",
+        "sensitivity",
+        "model_profile_id",
+        "profile_sha256",
+        "scope"
+      ]
+    },
+    "ContentConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "CONTENT"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FeatureSetting"
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "keyword": {
+          "$ref": "#/$defs/KeywordConfig"
+        },
+        "adult": {
+          "$ref": "#/$defs/AdultConfig"
+        },
+        "blur": {
+          "$ref": "#/$defs/BlurConfig"
+        }
+      },
+      "required": [
+        "kind",
+        "features",
+        "keyword",
+        "adult",
+        "blur"
+      ]
+    },
+    "Window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "window_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "BLOCK_WINDOW",
+            "ALLOW_WINDOW"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "recurrence": {
+                  "const": "ONCE"
+                },
+                "start_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                },
+                "end_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                }
+              },
+              "required": [
+                "recurrence",
+                "start_at",
+                "end_at"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "recurrence": {
+                  "const": "WEEKLY"
+                },
+                "weekdays": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7
+                  },
+                  "minItems": 1,
+                  "maxItems": 7,
+                  "uniqueItems": true
+                },
+                "start_local": {
+                  "type": "string",
+                  "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+                },
+                "end_local": {
+                  "type": "string",
+                  "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+                },
+                "end_day_offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "timezone": {
+                  "type": "string",
+                  "format": "iana-zone",
+                  "maxLength": 80
+                },
+                "dst_gap": {
+                  "const": "SKIP"
+                },
+                "dst_overlap": {
+                  "const": "EARLIER_ONCE"
+                }
+              },
+              "required": [
+                "recurrence",
+                "weekdays",
+                "start_local",
+                "end_local",
+                "end_day_offset",
+                "timezone",
+                "dst_gap",
+                "dst_overlap"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "window_id",
+        "kind",
+        "enabled",
+        "when"
+      ]
+    },
+    "SiteTimePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "SITE_TIME"
+        },
+        "policy_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "site_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,19}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope": {
+          "$ref": "#/$defs/HostScope"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "tracking_scope": {
+          "const": "BROWSER_ALWAYS"
+        },
+        "reservation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "maxLength": 80 },
+            "additional_scopes": {
+              "type": "array", "maxItems": 49, "uniqueItems": true,
+              "items": { "$ref": "#/$defs/HostScope" }
+            },
+            "start_date": { "type": ["string", "null"], "format": "date" },
+            "end_date": { "type": ["string", "null"], "format": "date" }
+          },
+          "required": ["name", "additional_scopes", "start_date", "end_date"]
+        },
+        "quota_schedule": {"type":"object","additionalProperties":false,"properties":{"weekdays":{"type":"array","items":{"type":"integer","minimum":1,"maximum":7},"minItems":1,"maxItems":7,"uniqueItems":true},"start_local":{"type":"string","pattern":"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"},"end_local":{"type":"string","pattern":"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"},"end_day_offset":{"type":"integer","enum":[0,1]},"timezone":{"const":"Asia/Seoul"},"start_date":{"type":["string","null"],"format":"date"},"end_date":{"type":["string","null"],"format":"date"}},"required":["weekdays","start_local","end_local","end_day_offset","timezone","start_date","end_date"]},
+        "quota_lock": {"type":"object","additionalProperties":false,"properties":{"duration_ms":{"type":"integer","minimum":60000,"maximum":86400000,"multipleOf":60000},"repeat":{"type":"boolean"}},"required":["duration_ms","repeat"]},
+        "daily_limit_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 60000,
+              "maximum": 86400000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Window"
+          },
+          "minItems": 0,
+          "maxItems": 100,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "kind",
+        "policy_id",
+        "version",
+        "site_id",
+        "scope",
+        "enabled",
+        "tracking_scope",
+        "daily_limit_ms",
+        "windows"
+      ]
+    },
+    "FocusSchedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "FOCUS_SCHEDULE"
+        },
+        "schedule_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "recurrence": {
+                  "const": "ONCE"
+                },
+                "start_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                }
+              },
+              "required": [
+                "recurrence",
+                "start_at"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "recurrence": {
+                  "const": "WEEKLY"
+                },
+                "weekdays": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7
+                  },
+                  "minItems": 1,
+                  "maxItems": 7,
+                  "uniqueItems": true
+                },
+                "start_local": {
+                  "type": "string",
+                  "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+                },
+                "timezone": {
+                  "type": "string",
+                  "format": "iana-zone",
+                  "maxLength": 80
+                },
+                "dst_gap": {
+                  "const": "SKIP"
+                },
+                "dst_overlap": {
+                  "const": "EARLIER_ONCE"
+                }
+              },
+              "required": [
+                "recurrence",
+                "weekdays",
+                "start_local",
+                "timezone",
+                "dst_gap",
+                "dst_overlap"
+              ]
+            }
+          ]
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 180
+        },
+        "conflict": {
+          "const": "WAIT_FIXED_END"
+        },
+        "minimum_remaining_ms": {
+          "const": 60000
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "kind",
+        "schedule_id",
+        "enabled",
+        "when",
+        "duration_minutes",
+        "conflict",
+        "minimum_remaining_ms",
+        "name"
+      ]
+    },
+    "CadenceConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "CADENCE"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "focus_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 180
+        },
+        "rest_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 180
+        },
+        "cycles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "auto_start_next": {
+          "type": "boolean"
+        },
+        "rest_clock": {
+          "const": "ELAPSED_WALL_CLOCK"
+        },
+        "missed_focus": {
+          "const": "WAIT_USER"
+        },
+        "deadline_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "enabled",
+        "focus_minutes",
+        "rest_minutes",
+        "cycles",
+        "auto_start_next",
+        "rest_clock",
+        "missed_focus",
+        "deadline_at"
+      ]
+    },
+    "ConfigValue": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ContentConfig"
+        },
+        {
+          "$ref": "#/$defs/SiteTimePolicy"
+        },
+        {
+          "$ref": "#/$defs/FocusSchedule"
+        },
+        {
+          "$ref": "#/$defs/CadenceConfig"
+        }
+      ]
+    },
+    "ConfigWrite": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "value": {
+          "$ref": "#/$defs/ConfigValue"
+        }
+      },
+      "required": [
+        "executor_id",
+        "value"
+      ]
+    },
+    "ConfigRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "config_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "value": {
+          "$ref": "#/$defs/ConfigValue"
+        },
+        "deleted_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saved_state": {
+          "const": "SAVED"
+        },
+        "runtime_apply_state": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "APPLIED",
+            "UNKNOWN",
+            "UNSUPPORTED",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "saved_runtime_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "applied_runtime_revision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_focus_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "config_id",
+        "executor_id",
+        "version",
+        "value",
+        "deleted_at",
+        "saved_state",
+        "runtime_apply_state",
+        "saved_runtime_revision",
+        "applied_runtime_revision",
+        "next_focus_revision",
+        "updated_at"
+      ]
+    },
+    "ConfigList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConfigRecord"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "has_more": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor",
+        "has_more"
+      ]
+    },
+    "FocusRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "snapshot_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "snapshot_format": {
+          "type": "string",
+          "enum": [
+            "1.1",
+            "1.2",
+            "1.3"
+          ]
+        },
+        "snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "desired_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "session_id",
+        "snapshot_id",
+        "snapshot_format",
+        "snapshot_sha256",
+        "desired_revision"
+      ]
+    },
+    "RuntimePackage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_revision": {
+          "const": "AMVP-CONTRACT-20261029-RC2"
+        },
+        "format_version": {
+          "const": "AMVP_RUNTIME_PACKAGE_1"
+        },
+        "package_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "runtime_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "timezone": {
+          "type": "string",
+          "format": "iana-zone",
+          "maxLength": 80
+        },
+        "timezone_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "time_match_strategy": {
+          "const": "ALL_MATCHING_CONSTRAINTS"
+        },
+        "runtime_policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SiteTimePolicy"
+          },
+          "minItems": 0,
+          "maxItems": 200
+        },
+        "next_focus_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "focus_defaults": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentConfig"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capability_receipt_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "stream": {
+          "const": "RUNTIME_POLICY"
+        }
+      },
+      "required": [
+        "contract_revision",
+        "format_version",
+        "package_id",
+        "owner_binding_id",
+        "executor_id",
+        "runtime_revision",
+        "issued_at",
+        "payload_sha256",
+        "timezone",
+        "timezone_version",
+        "time_match_strategy",
+        "runtime_policies",
+        "next_focus_revision",
+        "focus_defaults",
+        "capability_receipt_id",
+        "stream"
+      ]
+    },
+    "FocusAttachment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format_version": {
+          "const": "AMVP_FOCUS_ATTACHMENT_1"
+        },
+        "attachment_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "focus_ref": {
+          "$ref": "#/$defs/FocusRef"
+        },
+        "config_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "content": {
+          "$ref": "#/$defs/ContentConfig"
+        },
+        "capability_receipt_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "format_version",
+        "attachment_id",
+        "owner_binding_id",
+        "executor_id",
+        "focus_ref",
+        "config_revision",
+        "content",
+        "capability_receipt_id",
+        "payload_sha256"
+      ]
+    },
+    "Streams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "RUNTIME_POLICY": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "RUNTIME_USAGE": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "RUNTIME_REPORT": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "ADDITIONAL_CONTENT": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "ADDITIONAL_EVENT": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "FOCUS_CONTROL": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        }
+      },
+      "required": [],
+      "minProperties": 1
+    },
+    "CapabilityOffer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "negotiation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "artifact_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "contract_revision": {
+          "const": "AMVP-CONTRACT-20261029-RC2"
+        },
+        "supported": {
+          "$ref": "#/$defs/Streams"
+        },
+        "feature_registry_version": {
+          "const": "AMVP_FEATURES_1"
+        },
+        "supported_feature_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "YT-01",
+              "YT-02",
+              "YT-03",
+              "YT-04",
+              "YT-05",
+              "YT-06",
+              "YT-07",
+              "YT-08",
+              "YT-09",
+              "YT-10",
+              "IG-01",
+              "IG-02",
+              "IG-03",
+              "IG-04",
+              "IG-05",
+              "IG-06"
+            ]
+          },
+          "maxItems": 16,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "negotiation_id",
+        "executor_id",
+        "artifact_sha256",
+        "contract_revision",
+        "supported",
+        "feature_registry_version",
+        "supported_feature_ids"
+      ]
+    },
+    "CapabilitySelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "negotiation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "result": {
+          "const": "SELECTED_VERIFIED"
+        },
+        "capability_receipt_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "verified_artifact_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "verification_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "selected": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "RUNTIME_POLICY": {
+              "const": "AMVP_RUNTIME_PACKAGE_1"
+            },
+            "RUNTIME_USAGE": {
+              "const": "AMVP_BROWSER_USAGE_2"
+            },
+            "RUNTIME_REPORT": {
+              "const": "AMVP_RUNTIME_REPORT_1"
+            },
+            "ADDITIONAL_CONTENT": {
+              "const": "AMVP_CONTENT_2"
+            },
+            "ADDITIONAL_EVENT": {
+              "const": "AMVP_ACCESS_EVENT_1"
+            },
+            "FOCUS_CONTROL": {
+              "const": "AMVP_FOCUS_CONTROL_1"
+            }
+          },
+          "required": [],
+          "minProperties": 1
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "selected_feature_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "YT-01",
+              "YT-02",
+              "YT-03",
+              "YT-04",
+              "YT-05",
+              "YT-06",
+              "YT-07",
+              "YT-08",
+              "YT-09",
+              "YT-10",
+              "IG-01",
+              "IG-02",
+              "IG-03",
+              "IG-04",
+              "IG-05",
+              "IG-06"
+            ]
+          },
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "owner_epoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "negotiation_id",
+        "executor_id",
+        "result",
+        "capability_receipt_id",
+        "verified_artifact_sha256",
+        "verification_ref",
+        "selected",
+        "expires_at",
+        "selected_feature_ids",
+        "owner_binding_id",
+        "owner_epoch"
+      ]
+    },
+    "BindingScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "owner_epoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "runtime_execution_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "package_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "runtime_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "scope_epoch": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "tab_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "frame_id": {
+          "const": 0
+        },
+        "document_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "document_instance_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "url_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "focus_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FocusRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "owner_binding_id",
+        "owner_epoch",
+        "executor_id",
+        "runtime_execution_id",
+        "package_id",
+        "runtime_revision",
+        "binding_id",
+        "scope_epoch",
+        "generation",
+        "tab_id",
+        "frame_id",
+        "document_id",
+        "document_instance_id",
+        "url_sha256",
+        "focus_ref"
+      ]
+    },
+    "Projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FeatureSetting"
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentConfig"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "access_block_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "USER_SITE",
+              "ADULT_DOMAIN",
+              "KEYWORD",
+              "BLOCK_WINDOW",
+              "OUTSIDE_ALLOW_WINDOW",
+              "DAILY_LIMIT"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "host": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+        },
+        "matched_policy_host": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 253,
+              "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "artifact_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "minItems": 0,
+          "maxItems": 10,
+          "uniqueItems": true
+        },
+        "document_context": {
+          "$ref": "#/$defs/DocumentContext"
+        }
+      },
+      "required": [
+        "features",
+        "content",
+        "access_block_reasons",
+        "host",
+        "matched_policy_host",
+        "artifact_ids",
+        "document_context"
+      ]
+    },
+    "Control": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "D06_ADDITIONAL_CONTROL"
+        },
+        "schema_version": {
+          "const": "AMVP_CONTENT_2"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "operation_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "semantic_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "scope": {
+                  "$ref": "#/$defs/BindingScope"
+                },
+                "channel_credential": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "control_seq": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "operation": {
+                  "type": "string",
+                  "enum": [
+                    "APPLY",
+                    "UPDATE"
+                  ]
+                },
+                "projection": {
+                  "$ref": "#/$defs/Projection"
+                },
+                "cleanup_grant_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "execute_before": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                }
+              },
+              "required": [
+                "operation_id",
+                "semantic_sha256",
+                "scope",
+                "channel_credential",
+                "control_seq",
+                "operation",
+                "projection",
+                "cleanup_grant_id",
+                "execute_before"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "operation_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "semantic_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "scope": {
+                  "$ref": "#/$defs/BindingScope"
+                },
+                "channel_credential": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "control_seq": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "operation": {
+                  "const": "RELEASE"
+                },
+                "cleanup_grant_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "release_mode": {
+                  "const": "NORMAL"
+                },
+                "expected_footprint_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "operation_id",
+                "semantic_sha256",
+                "scope",
+                "channel_credential",
+                "control_seq",
+                "operation",
+                "cleanup_grant_id",
+                "release_mode",
+                "expected_footprint_sha256"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "operation_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "semantic_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "scope": {
+                  "$ref": "#/$defs/BindingScope"
+                },
+                "channel_credential": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "control_seq": {
+                  "const": null
+                },
+                "operation": {
+                  "const": "RELEASE"
+                },
+                "cleanup_grant_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "release_mode": {
+                  "const": "CLEANUP_ONLY"
+                },
+                "expected_footprint_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "operation_id",
+                "semantic_sha256",
+                "scope",
+                "channel_credential",
+                "control_seq",
+                "operation",
+                "cleanup_grant_id",
+                "release_mode",
+                "expected_footprint_sha256"
+              ]
+            }
+          ]
+        },
+        "stream": {
+          "const": "ADDITIONAL_CONTENT"
+        }
+      },
+      "required": [
+        "type",
+        "schema_version",
+        "request_id",
+        "payload",
+        "stream"
+      ]
+    },
+    "EffectEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "FEATURE"
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "evidence_scope_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "APPLY",
+            "RELEASE"
+          ]
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "APPLIED",
+            "NOT_APPLICABLE",
+            "OBSERVING",
+            "FAILED",
+            "UNCONFIRMED",
+            "RELEASED",
+            "RELEASE_FAILED",
+            "UNSUPPORTED"
+          ]
+        },
+        "observer_ready": {
+          "type": "boolean"
+        },
+        "scan_complete": {
+          "type": "boolean"
+        },
+        "remaining_claim_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "error_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "ledger_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "restore": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RestoreEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feature_id": {
+          "type": "string",
+          "enum": [
+            "YT-01",
+            "YT-02",
+            "YT-03",
+            "YT-04",
+            "YT-05",
+            "YT-06",
+            "YT-07",
+            "YT-08",
+            "YT-09",
+            "YT-10",
+            "IG-01",
+            "IG-02",
+            "IG-03",
+            "IG-04",
+            "IG-05",
+            "IG-06"
+          ]
+        },
+        "eligible_target_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "restricted_target_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "presentation": {
+          "type": "string",
+          "enum": [
+            "DIRECT_VIEWER",
+            "ENTRY_SURFACE",
+            "DOM_REGION"
+          ]
+        },
+        "route_profile_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scan_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "media": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MediaObservation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "media_stopped": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "owner_binding_id",
+        "evidence_scope_sha256",
+        "action",
+        "result",
+        "observer_ready",
+        "scan_complete",
+        "remaining_claim_count",
+        "error_count",
+        "ledger_sha256",
+        "restore",
+        "feature_id",
+        "eligible_target_count",
+        "restricted_target_count",
+        "presentation",
+        "route_profile_sha256",
+        "scan_id",
+        "media",
+        "media_stopped"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "RELEASE"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "restore": {
+                "$ref": "#/$defs/RestoreEvidence"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "restore": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "presentation": {
+                "const": "DIRECT_VIEWER"
+              },
+              "action": {
+                "const": "APPLY"
+              },
+              "result": {
+                "const": "APPLIED"
+              }
+            },
+            "required": [
+              "presentation",
+              "action",
+              "result"
+            ]
+          },
+          "then": {
+            "properties": {
+              "media_stopped": {
+                "const": true
+              },
+              "media": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MediaObservation"
+                  },
+                  {
+                    "properties": {
+                      "viewer_count": {
+                        "minimum": 1
+                      },
+                      "target_count": {
+                        "minimum": 1
+                      },
+                      "playing_count": {
+                        "const": 0
+                      },
+                      "stop_error_count": {
+                        "const": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "APPLY"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "enum": [
+                  "APPLIED",
+                  "NOT_APPLICABLE",
+                  "OBSERVING",
+                  "FAILED",
+                  "UNCONFIRMED",
+                  "UNSUPPORTED"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "result": {
+                "enum": [
+                  "RELEASED",
+                  "RELEASE_FAILED",
+                  "UNCONFIRMED",
+                  "UNSUPPORTED"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ContentResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "D06_ADDITIONAL_RESULT"
+        },
+        "schema_version": {
+          "const": "AMVP_CONTENT_2"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "operation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "semantic_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scope": {
+          "$ref": "#/$defs/BindingScope"
+        },
+        "control_seq": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ACK",
+            "NACK"
+          ]
+        },
+        "result_state": {
+          "type": "string",
+          "enum": [
+            "RECEIVED",
+            "APPLYING",
+            "APPLIED",
+            "NOT_APPLICABLE",
+            "RELEASED",
+            "FAILED",
+            "UNCONFIRMED",
+            "RELEASE_FAILED",
+            "UNSUPPORTED",
+            "OBSERVING",
+            "PARTIAL"
+          ]
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/EffectEvidence"
+              },
+              {
+                "$ref": "#/$defs/ContentPolicyEvidence"
+              }
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "remaining_claim_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1024
+        },
+        "footprint_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stream": {
+          "const": "ADDITIONAL_CONTENT"
+        }
+      },
+      "required": [
+        "type",
+        "schema_version",
+        "request_id",
+        "operation_id",
+        "semantic_sha256",
+        "scope",
+        "control_seq",
+        "status",
+        "result_state",
+        "effects",
+        "remaining_claim_count",
+        "footprint_sha256",
+        "observed_at",
+        "error_code",
+        "stream"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "control_seq": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "control_seq"
+            ]
+          },
+          "then": {
+            "properties": {
+              "result_state": {
+                "type": "string",
+                "enum": [
+                  "RECEIVED",
+                  "APPLYING",
+                  "RELEASED",
+                  "FAILED",
+                  "UNCONFIRMED",
+                  "RELEASE_FAILED",
+                  "UNSUPPORTED"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "NACK"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "error_code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "ACK"
+              },
+              "result_state": {
+                "enum": [
+                  "APPLIED",
+                  "NOT_APPLICABLE",
+                  "RELEASED"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "result_state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "error_code": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "PolicyAttribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "policy_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "matched_policy_host": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+        }
+      },
+      "required": [
+        "policy_id",
+        "policy_version",
+        "matched_policy_host"
+      ]
+    },
+    "UsageSegment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "segment_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "collector_epoch": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "local_usage_seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "previous_segment_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "package_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "runtime_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "actual_host": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+        },
+        "start_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "end_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "confirmed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "uncertain_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "day_start_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "day_end_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "timezone": {
+          "type": "string",
+          "format": "iana-zone",
+          "maxLength": 80
+        },
+        "timezone_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "enforcement_day_chain_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "policy_attributions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PolicyAttribution"
+          },
+          "minItems": 0,
+          "maxItems": 200
+        },
+        "focus_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FocusRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quality": {
+          "type": "string",
+          "enum": [
+            "COMPLETE",
+            "PARTIAL"
+          ]
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "segment_id",
+        "owner_binding_id",
+        "executor_id",
+        "collector_epoch",
+        "local_usage_seq",
+        "previous_segment_sha256",
+        "package_id",
+        "runtime_revision",
+        "actual_host",
+        "start_at",
+        "end_at",
+        "confirmed_ms",
+        "uncertain_ms",
+        "day_start_at",
+        "day_end_at",
+        "timezone",
+        "timezone_version",
+        "enforcement_day_chain_id",
+        "policy_attributions",
+        "focus_ref",
+        "quality",
+        "payload_sha256"
+      ]
+    },
+    "UsageBatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stream": {
+          "const": "RUNTIME_USAGE"
+        },
+        "schema_version": {
+          "const": "AMVP_BROWSER_USAGE_2"
+        },
+        "batch_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ClockedUsageSegment"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "stream",
+        "schema_version",
+        "batch_id",
+        "executor_id",
+        "segments"
+      ]
+    },
+    "ItemAck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ACCEPTED",
+            "DUPLICATE",
+            "PENDING_DEPENDENCY",
+            "REJECTED",
+            "NOT_RECEIVED"
+          ]
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "item_id",
+        "payload_sha256",
+        "status",
+        "error_code"
+      ]
+    },
+    "BatchAck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "batch_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ItemAck"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "batch_id",
+        "items"
+      ]
+    },
+    "StatusRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "item_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "item_ids"
+      ]
+    },
+    "StatusResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ItemAck"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "RuntimeReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "report_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "runtime_execution_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "report_epoch": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "report_seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "operation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "package_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "runtime_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "APPLYING",
+            "APPLIED",
+            "UNKNOWN",
+            "RELEASING",
+            "RELEASED",
+            "FAILED"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "CONFIG_CHANGE",
+            "BLOCK_WINDOW",
+            "OUTSIDE_ALLOW_WINDOW",
+            "DAILY_LIMIT",
+            "OWNER_TRANSFER",
+            "RESTART",
+            "ERROR"
+          ]
+        },
+        "evidence_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "report_id",
+        "owner_binding_id",
+        "executor_id",
+        "runtime_execution_id",
+        "report_epoch",
+        "report_seq",
+        "operation_id",
+        "package_id",
+        "runtime_revision",
+        "state",
+        "reason",
+        "evidence_sha256",
+        "observed_at",
+        "payload_sha256"
+      ]
+    },
+    "ReportBatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stream": {
+          "const": "RUNTIME_REPORT"
+        },
+        "schema_version": {
+          "const": "AMVP_RUNTIME_REPORT_1"
+        },
+        "batch_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "reports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeReport"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "stream",
+        "schema_version",
+        "batch_id",
+        "executor_id",
+        "reports"
+      ]
+    },
+    "AccessEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "schema_version": {
+          "const": "AMVP_ACCESS_EVENT_1"
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "event_epoch": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "local_event_seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "navigation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "analysis_group_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "target_kind": {
+          "type": "string",
+          "enum": [
+            "SITE",
+            "FEATURE"
+          ]
+        },
+        "target_host": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+        },
+        "target_key": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+        },
+        "matched_policy_host": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 253,
+              "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feature_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "YT-02",
+                "IG-02"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "event_type": {
+          "type": "string",
+          "enum": [
+            "RECORDED_ACCESS",
+            "BLOCKED_SITE_ACCESS",
+            "BLOCKED_FEATURE_ACCESS"
+          ]
+        },
+        "blocked_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "USER_SITE",
+              "ADULT_DOMAIN",
+              "KEYWORD",
+              "BLOCK_WINDOW",
+              "OUTSIDE_ALLOW_WINDOW",
+              "DAILY_LIMIT",
+              "FEATURE"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 7,
+          "uniqueItems": true
+        },
+        "package_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "runtime_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "focus_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FocusRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quality": {
+          "$ref": "#/$defs/Quality"
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "event_id",
+        "schema_version",
+        "owner_binding_id",
+        "executor_id",
+        "event_epoch",
+        "local_event_seq",
+        "navigation_id",
+        "analysis_group_id",
+        "occurred_at",
+        "target_kind",
+        "target_host",
+        "target_key",
+        "matched_policy_host",
+        "feature_id",
+        "event_type",
+        "blocked_reasons",
+        "package_id",
+        "runtime_revision",
+        "focus_ref",
+        "quality",
+        "payload_sha256"
+      ]
+    },
+    "EventBatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stream": {
+          "const": "ADDITIONAL_EVENT"
+        },
+        "schema_version": {
+          "const": "AMVP_ACCESS_EVENT_1"
+        },
+        "batch_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AccessEvent"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "stream",
+        "schema_version",
+        "batch_id",
+        "executor_id",
+        "events"
+      ]
+    },
+    "TimezoneWrite": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timezone": {
+          "type": "string",
+          "format": "iana-zone",
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "timezone"
+      ]
+    },
+    "TimezoneRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timezone_change_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "desired_timezone": {
+          "type": "string",
+          "format": "iana-zone",
+          "maxLength": 80
+        },
+        "desired_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "applied_timezone": {
+          "type": "string",
+          "format": "iana-zone",
+          "maxLength": 80
+        },
+        "applied_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "effective_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING_CURRENT_DAY_END",
+            "APPLIED"
+          ]
+        },
+        "budget_reset": {
+          "const": false
+        }
+      },
+      "required": [
+        "timezone_change_id",
+        "desired_timezone",
+        "desired_version",
+        "applied_timezone",
+        "applied_version",
+        "effective_at",
+        "status",
+        "budget_reset"
+      ]
+    },
+    "DailyUsage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "day_start_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "day_end_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "timezone": {
+          "type": "string",
+          "format": "iana-zone",
+          "maxLength": 80
+        },
+        "timezone_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "day_kind": {
+          "type": "string",
+          "enum": [
+            "NORMAL",
+            "TRANSITION"
+          ]
+        },
+        "confirmed_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "budget_carry_debit_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "remaining_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "daily_limit_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 60000,
+              "maximum": 86400000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "active_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "minItems": 0,
+          "maxItems": 10,
+          "uniqueItems": true
+        },
+        "enforcement_state": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "APPLIED",
+            "UNKNOWN",
+            "UNLIMITED"
+          ]
+        },
+        "next_usable_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_usable_status": {
+          "type": "string",
+          "enum": [
+            "KNOWN",
+            "UNKNOWN",
+            "SETTINGS_REQUIRED"
+          ]
+        },
+        "quality": {
+          "$ref": "#/$defs/Quality"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "policy_id",
+        "executor_id",
+        "day_start_at",
+        "day_end_at",
+        "timezone",
+        "timezone_version",
+        "day_kind",
+        "confirmed_ms",
+        "budget_carry_debit_ms",
+        "remaining_ms",
+        "daily_limit_ms",
+        "active_reasons",
+        "enforcement_state",
+        "next_usable_at",
+        "next_usable_status",
+        "quality",
+        "as_of"
+      ]
+    },
+    "Statistics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "type": "string",
+          "enum": [
+            "INSTALLATION",
+            "ACCOUNT_TOTAL"
+          ]
+        },
+        "quota_debit": {
+          "const": false
+        },
+        "aggregation": {
+          "const": "SUM_OF_DEVICE_USAGE"
+        },
+        "from_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "to_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "browser_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "focus_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repeat_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repeat_ratio": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quality": {
+          "$ref": "#/$defs/Quality"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "scope",
+        "quota_debit",
+        "aggregation",
+        "from_date",
+        "to_date",
+        "browser_ms",
+        "focus_ms",
+        "repeat_count",
+        "repeat_ratio",
+        "quality",
+        "as_of"
+      ]
+    },
+    "CompletedImportItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_installation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "source_record_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "source_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "record_state": {
+          "const": "COMPLETED"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "segment_manifest_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "source_installation_id",
+        "source_record_id",
+        "source_hash",
+        "record_state",
+        "completed_at",
+        "segment_manifest_sha256"
+      ]
+    },
+    "ImportSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "explicit_selection": {
+          "const": true
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompletedImportItem"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "request_id",
+        "executor_id",
+        "explicit_selection",
+        "items"
+      ]
+    },
+    "ImportResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ItemAck"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "quota_debit": {
+          "const": false
+        },
+        "source_deleted": {
+          "const": false
+        }
+      },
+      "required": [
+        "request_id",
+        "items",
+        "quota_debit",
+        "source_deleted"
+      ]
+    },
+    "OwnerTransfer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "transfer_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "from_owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "to_owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "expected_owner_epoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "enforcement_day_chain_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "transfer_id",
+        "from_owner_binding_id",
+        "to_owner_binding_id",
+        "executor_id",
+        "expected_owner_epoch",
+        "enforcement_day_chain_id"
+      ]
+    },
+    "TransferState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "transfer_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "FENCED",
+            "CLOSING_OLD",
+            "RELEASING_OLD",
+            "VERIFYING_NEW",
+            "COMMITTED",
+            "UNKNOWN"
+          ]
+        },
+        "old_capture_closed": {
+          "type": "boolean"
+        },
+        "old_rules_released": {
+          "type": "boolean"
+        },
+        "new_capture_open": {
+          "type": "boolean"
+        },
+        "source_deleted": {
+          "const": false
+        },
+        "new_owner_epoch": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "transfer_id",
+        "state",
+        "old_capture_closed",
+        "old_rules_released",
+        "new_capture_open",
+        "source_deleted",
+        "new_owner_epoch"
+      ]
+    },
+    "FocusCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "focus_ref": {
+          "$ref": "#/$defs/FocusRef"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "START",
+            "PAUSE",
+            "RESUME",
+            "END"
+          ]
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "attachment_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_minutes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 180
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation_id",
+        "focus_ref",
+        "action",
+        "expected_version",
+        "attachment_id",
+        "duration_minutes"
+      ]
+    },
+    "FocusState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "focus_ref": {
+          "$ref": "#/$defs/FocusRef"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "STARTING",
+            "RUNNING",
+            "PAUSING",
+            "PAUSED",
+            "RESUMING",
+            "ENDING",
+            "ENDED",
+            "START_FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "confirmed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "remaining_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "runtime_policy_unchanged": {
+          "const": true
+        },
+        "last_error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation_id",
+        "focus_ref",
+        "state",
+        "confirmed_ms",
+        "remaining_ms",
+        "runtime_policy_unchanged",
+        "last_error_code"
+      ]
+    },
+    "OperationState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "IN_FLIGHT",
+            "IN_DOUBT",
+            "CONFIRMED",
+            "FAILED",
+            "RELEASE_PENDING"
+          ]
+        },
+        "actual_effect_confirmed": {
+          "type": "boolean"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation_id",
+        "state",
+        "actual_effect_confirmed",
+        "error_code"
+      ]
+    },
+    "UIState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "config_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "saved_state": {
+          "type": "string",
+          "enum": [
+            "SAVING",
+            "SAVED",
+            "ERROR"
+          ]
+        },
+        "applied_revision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runtime_state": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "APPLYING",
+            "APPLIED",
+            "UNKNOWN",
+            "UNSUPPORTED",
+            "RELEASE_PENDING"
+          ]
+        },
+        "focus_state": {
+          "type": "string",
+          "enum": [
+            "IDLE",
+            "STARTING",
+            "RUNNING",
+            "PAUSING",
+            "PAUSED",
+            "RESUMING",
+            "ENDING",
+            "ENDED",
+            "UNKNOWN"
+          ]
+        },
+        "quality": {
+          "$ref": "#/$defs/Quality"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "config_version",
+        "saved_state",
+        "applied_revision",
+        "runtime_state",
+        "focus_state",
+        "quality",
+        "as_of"
+      ]
+    },
+    "ArtifactDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ADULT_DOMAINS",
+            "MODEL_PROFILE"
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 536870912
+        },
+        "source_commit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "source_urls": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "license_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "license_review": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "APPROVED"
+          ]
+        },
+        "built_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "remote_executable_code": {
+          "const": false
+        }
+      },
+      "required": [
+        "artifact_id",
+        "kind",
+        "version",
+        "sha256",
+        "size_bytes",
+        "source_commit",
+        "source_urls",
+        "license_refs",
+        "license_review",
+        "built_at",
+        "remote_executable_code"
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "VALIDATION_FAILED",
+                "UNAUTHENTICATED",
+                "FORBIDDEN_EXECUTOR",
+                "VERSION_CONFLICT",
+                "VERSION_LIMIT",
+                "IDEMPOTENCY_CONFLICT",
+                "UNSUPPORTED_CONTRACT",
+                "CAPABILITY_NOT_VERIFIED",
+                "UNSUPPORTED_ACTIVE_POLICY",
+                "STALE_OWNER",
+                "STALE_SCOPE",
+                "STALE_GENERATION",
+                "INVALID_EVIDENCE",
+                "RELEASE_UNCONFIRMED",
+                "SOURCE_CONFLICT",
+                "PENDING_DEPENDENCY",
+                "STORAGE_UNCONFIRMED",
+                "ARTIFACT_UNVERIFIED",
+                "INVALID_TIMEZONE",
+                "OVERLAPPING_USAGE",
+                "TRANSACTION_REJECTED",
+                "RATE_LIMITED",
+                "TEMPORARILY_UNAVAILABLE",
+                "RESOURCE_NOT_FOUND",
+                "PRECONDITION_REQUIRED",
+                "TOO_LARGE",
+                "CONTROL_SEQUENCE_LIMIT",
+                "CLEANUP_RESERVATION_EXHAUSTED",
+                "INVALID_CLEANUP_GRANT",
+                "RESERVATION_MISMATCH",
+                "CLOCK_EVIDENCE_UNVERIFIED",
+                "MONOTONIC_OVERLAP",
+                "ANCHOR_PROJECTION_MISMATCH",
+                "STALE_DNR_WRITER",
+                "LEGACY_WRITER_NOT_FENCED",
+                "RULE_ID_COLLISION",
+                "DNR_QUOTA_EXCEEDED",
+                "TARGET_EFFECT_UNCONFIRMED",
+                "MISSING_ISSUED_OPERATION",
+                "DUPLICATE_EFFECT_RESULT",
+                "MISSING_OR_UNREQUESTED_EFFECT_RESULT",
+                "FEATURE_MIRROR_CONFLICT",
+                "MEDIA_STOP_FAILED",
+                "MEDIA_TARGET_UNCONFIRMED",
+                "CONTENT_RESULT_BINDING_MISMATCH",
+                "EFFECT_OWNER_SCOPE_ACTION_MISMATCH",
+                "POLICY_HASH_MISMATCH",
+                "RESTORE_UNCONFIRMED",
+                "DNR_ID_RESERVATION_EXHAUSTED",
+                "DNR_REGEX_QUOTA_EXCEEDED",
+                "DNR_UNSAFE_QUOTA_EXCEEDED"
+              ]
+            },
+            "retryable": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "code",
+            "retryable"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "error",
+        "request_id"
+      ]
+    },
+    "FocusAttachmentRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "executor_id",
+        "focus_ref",
+        "config_revision"
+      ],
+      "properties": {
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "focus_ref": {
+          "$ref": "#/$defs/FocusRef"
+        },
+        "config_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "FocusControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stream",
+        "schema_version",
+        "request_id",
+        "command",
+        "owner_binding_id",
+        "executor_id",
+        "owner_epoch",
+        "capability_receipt_id",
+        "execute_before"
+      ],
+      "properties": {
+        "stream": {
+          "const": "FOCUS_CONTROL"
+        },
+        "schema_version": {
+          "const": "AMVP_FOCUS_CONTROL_1"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "command": {
+          "$ref": "#/$defs/FocusCommand"
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "owner_epoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "capability_receipt_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "execute_before": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        }
+      }
+    },
+    "CleanupGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "grant_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "footprint_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "reserved_operation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "reserved_receipt_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "operation_slots": {
+          "const": 1
+        },
+        "receipt_slots": {
+          "const": 1
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "scope": {
+          "$ref": "#/$defs/BindingScope"
+        }
+      },
+      "required": [
+        "grant_id",
+        "owner_binding_id",
+        "binding_id",
+        "generation",
+        "footprint_sha256",
+        "reserved_operation_id",
+        "reserved_receipt_id",
+        "operation_slots",
+        "receipt_slots",
+        "expires_at",
+        "scope"
+      ]
+    },
+    "ClockMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clock_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "boot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "anchor_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "anchor_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "anchor_mono_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "mono_start_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "mono_end_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "quality": {
+          "type": "string",
+          "enum": [
+            "TRUSTED",
+            "ROLLBACK",
+            "FORWARD_JUMP",
+            "RESTART_UNCONFIRMED"
+          ]
+        },
+        "observed_wall_start_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "observed_wall_end_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "clock_epoch",
+        "boot_id",
+        "anchor_id",
+        "anchor_utc",
+        "anchor_mono_ms",
+        "mono_start_ms",
+        "mono_end_ms",
+        "quality",
+        "observed_wall_start_at",
+        "observed_wall_end_at"
+      ]
+    },
+    "ClockedUsageSegment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "segment_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "executor_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "collector_epoch": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "local_usage_seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "previous_segment_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "package_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "runtime_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "actual_host": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+        },
+        "start_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "end_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "confirmed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "uncertain_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "day_start_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "day_end_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "timezone": {
+          "type": "string",
+          "format": "iana-zone",
+          "maxLength": 80
+        },
+        "timezone_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "enforcement_day_chain_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "policy_attributions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PolicyAttribution"
+          },
+          "minItems": 0,
+          "maxItems": 200
+        },
+        "focus_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FocusRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quality": {
+          "type": "string",
+          "enum": [
+            "COMPLETE",
+            "PARTIAL"
+          ]
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "clock": {
+          "$ref": "#/$defs/ClockMetadata"
+        }
+      },
+      "required": [
+        "segment_id",
+        "owner_binding_id",
+        "executor_id",
+        "collector_epoch",
+        "local_usage_seq",
+        "previous_segment_sha256",
+        "package_id",
+        "runtime_revision",
+        "actual_host",
+        "start_at",
+        "end_at",
+        "confirmed_ms",
+        "uncertain_ms",
+        "day_start_at",
+        "day_end_at",
+        "timezone",
+        "timezone_version",
+        "enforcement_day_chain_id",
+        "policy_attributions",
+        "focus_ref",
+        "quality",
+        "payload_sha256",
+        "clock"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "clock": {
+                "properties": {
+                  "quality": {
+                    "const": "TRUSTED"
+                  }
+                },
+                "required": [
+                  "quality"
+                ]
+              }
+            },
+            "required": [
+              "clock"
+            ]
+          },
+          "then": {
+            "properties": {
+              "uncertain_ms": {
+                "const": 0
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "confirmed_ms": {
+                "const": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "UsageItemAck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ACCEPTED",
+            "DUPLICATE",
+            "PENDING_DEPENDENCY",
+            "REJECTED",
+            "NOT_RECEIVED"
+          ]
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "measurement_state": {
+          "type": "string",
+          "enum": [
+            "COUNTED",
+            "QUARANTINED",
+            "UNCONFIRMED",
+            "NOT_RECEIVED"
+          ]
+        }
+      },
+      "required": [
+        "item_id",
+        "payload_sha256",
+        "status",
+        "error_code",
+        "measurement_state"
+      ]
+    },
+    "UsageBatchAck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "batch_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UsageItemAck"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "batch_id",
+        "items"
+      ]
+    },
+    "UsageStatusResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UsageItemAck"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "ClockResolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resolution_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "segment_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "source_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "anchor_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "evidence_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "confirmed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "day_start_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "day_end_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "state": {
+          "const": "VERIFIED"
+        },
+        "resolved_start_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "resolved_end_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "timezone": {
+          "type": "string",
+          "format": "iana-zone",
+          "maxLength": 80
+        },
+        "timezone_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "enforcement_day_chain_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "resolution_id",
+        "segment_id",
+        "source_hash",
+        "anchor_id",
+        "evidence_sha256",
+        "confirmed_ms",
+        "day_start_at",
+        "day_end_at",
+        "state",
+        "resolved_start_at",
+        "resolved_end_at",
+        "timezone",
+        "timezone_version",
+        "enforcement_day_chain_id"
+      ]
+    },
+    "DnrRuleKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rule_store": {
+          "type": "string",
+          "enum": [
+            "SESSION",
+            "DYNAMIC"
+          ]
+        },
+        "rule_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "rule_store",
+        "rule_id"
+      ]
+    },
+    "DnrClaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "owner_binding_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "rule_key": {
+          "$ref": "#/$defs/DnrRuleKey"
+        },
+        "rule_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "writer_epoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "restore_state": {
+          "type": "string",
+          "enum": [
+            "RESERVED",
+            "APPLIED",
+            "RELEASE_PENDING",
+            "RELEASED",
+            "UNCONFIRMED"
+          ]
+        }
+      },
+      "required": [
+        "claim_id",
+        "owner_binding_id",
+        "generation",
+        "rule_key",
+        "rule_sha256",
+        "writer_epoch",
+        "restore_state"
+      ]
+    },
+    "DocumentContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "route_kind": {
+          "type": "string",
+          "enum": [
+            "DIRECT_VIEWER",
+            "ENTRY_SURFACE",
+            "NON_TARGET"
+          ]
+        },
+        "viewer_feature_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "YT-02",
+                "IG-02"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "route_profile_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scan_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "route_kind",
+        "viewer_feature_id",
+        "route_profile_sha256",
+        "scan_id"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "route_kind": {
+                "const": "DIRECT_VIEWER"
+              }
+            },
+            "required": [
+              "route_kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "viewer_feature_id": {
+                "enum": [
+                  "YT-02",
+                  "IG-02"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "viewer_feature_id": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "MediaObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "viewer_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "target_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "stopped_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "hidden_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "inert_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "playing_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "stop_error_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "media_generation_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "observation_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "audio_verification": {
+          "const": "NOT_VERIFIED"
+        }
+      },
+      "required": [
+        "viewer_count",
+        "target_count",
+        "stopped_count",
+        "hidden_count",
+        "inert_count",
+        "playing_count",
+        "stop_error_count",
+        "media_generation_sha256",
+        "observation_sha256",
+        "audio_verification"
+      ]
+    },
+    "RestoreEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dom_restored": {
+          "type": "boolean"
+        },
+        "own_observer_claim_removed": {
+          "type": "boolean"
+        },
+        "policy_resources_released": {
+          "type": "boolean"
+        },
+        "other_owner_claims_preserved": {
+          "type": "boolean"
+        },
+        "restored_properties_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "media_restore_state": {
+          "type": "string",
+          "enum": [
+            "NOT_OWNED",
+            "USER_CONTROL_RESTORED",
+            "STILL_BLOCKED_OTHER_OWNER",
+            "UNCONFIRMED"
+          ]
+        },
+        "playback_restart": {
+          "const": "NOT_FORCED"
+        },
+        "audio_verification": {
+          "const": "NOT_VERIFIED"
+        }
+      },
+      "required": [
+        "dom_restored",
+        "own_observer_claim_removed",
+        "policy_resources_released",
+        "other_owner_claims_preserved",
+        "restored_properties_sha256",
+        "media_restore_state",
+        "playback_restart",
+        "audio_verification"
+      ]
+    },
+    "KeywordEvidenceDetails": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "match_profile": {
+          "const": "URL_BOUNDARY_1"
+        },
+        "checked_url_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "url_check_result": {
+          "type": "string",
+          "enum": [
+            "MATCH",
+            "NO_MATCH",
+            "UNVERIFIABLE",
+            "EXEMPT"
+          ]
+        },
+        "exception_scope_applied": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "match_profile",
+        "checked_url_sha256",
+        "url_check_result",
+        "exception_scope_applied"
+      ]
+    },
+    "BlurEvidenceDetails": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "profile_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "image_generation_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "eligible_image_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "classified_image_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "masked_image_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "failed_image_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fail_safe_masked_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "stale_results_applied_count": {
+          "const": 0
+        },
+        "click_toggle_ready": {
+          "type": "boolean"
+        },
+        "sensitive_image_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "revealed_image_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "reveal_intent_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "profile_id",
+        "profile_sha256",
+        "image_generation_sha256",
+        "eligible_image_count",
+        "classified_image_count",
+        "masked_image_count",
+        "failed_image_count",
+        "fail_safe_masked_count",
+        "stale_results_applied_count",
+        "click_toggle_ready",
+        "sensitive_image_count",
+        "revealed_image_count",
+        "reveal_intent_sha256"
+      ]
+    },
+    "AdultEvidenceDetails": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "artifact_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "domain_check_result": {
+          "type": "string",
+          "enum": [
+            "MATCH",
+            "NO_MATCH",
+            "UNVERIFIABLE"
+          ]
+        },
+        "dnr_effect_claimed": {
+          "const": false
+        }
+      },
+      "required": [
+        "artifact_id",
+        "artifact_sha256",
+        "domain_check_result",
+        "dnr_effect_claimed"
+      ]
+    },
+    "PageGateEvidenceDetails": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "blocked_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "USER_SITE",
+              "ADULT_DOMAIN",
+              "KEYWORD",
+              "BLOCK_WINDOW",
+              "OUTSIDE_ALLOW_WINDOW",
+              "DAILY_LIMIT"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "gate_visible": {
+          "type": "boolean"
+        },
+        "body_hidden": {
+          "type": "boolean"
+        },
+        "body_inert": {
+          "type": "boolean"
+        },
+        "media_target_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "media_stopped_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "stop_error_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "audio_verification": {
+          "const": "NOT_VERIFIED"
+        }
+      },
+      "required": [
+        "blocked_reasons",
+        "gate_visible",
+        "body_hidden",
+        "body_inert",
+        "media_target_count",
+        "media_stopped_count",
+        "stop_error_count",
+        "audio_verification"
+      ]
+    },
+    "ContentPolicyEvidence": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "CONTENT_POLICY"
+            },
+            "owner_binding_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "evidence_scope_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "APPLY",
+                "RELEASE"
+              ]
+            },
+            "result": {
+              "type": "string",
+              "enum": [
+                "APPLIED",
+                "NOT_APPLICABLE",
+                "OBSERVING",
+                "FAILED",
+                "UNCONFIRMED",
+                "RELEASED",
+                "RELEASE_FAILED",
+                "UNSUPPORTED"
+              ]
+            },
+            "observer_ready": {
+              "type": "boolean"
+            },
+            "scan_complete": {
+              "type": "boolean"
+            },
+            "remaining_claim_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "error_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "ledger_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "restore": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RestoreEvidence"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "policy_type": {
+              "const": "KEYWORD"
+            },
+            "policy_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "details": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/KeywordEvidenceDetails"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scan_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "required": [
+            "kind",
+            "owner_binding_id",
+            "evidence_scope_sha256",
+            "action",
+            "result",
+            "observer_ready",
+            "scan_complete",
+            "remaining_claim_count",
+            "error_count",
+            "ledger_sha256",
+            "restore",
+            "policy_type",
+            "policy_sha256",
+            "details",
+            "scan_id"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "RELEASE"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "details": {
+                    "type": "null"
+                  },
+                  "restore": {
+                    "$ref": "#/$defs/RestoreEvidence"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "details": {
+                    "$ref": "#/$defs/KeywordEvidenceDetails"
+                  },
+                  "restore": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "APPLY"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "result": {
+                    "enum": [
+                      "APPLIED",
+                      "NOT_APPLICABLE",
+                      "OBSERVING",
+                      "FAILED",
+                      "UNCONFIRMED",
+                      "UNSUPPORTED"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "result": {
+                    "enum": [
+                      "RELEASED",
+                      "RELEASE_FAILED",
+                      "UNCONFIRMED",
+                      "UNSUPPORTED"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "CONTENT_POLICY"
+            },
+            "owner_binding_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "evidence_scope_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "APPLY",
+                "RELEASE"
+              ]
+            },
+            "result": {
+              "type": "string",
+              "enum": [
+                "APPLIED",
+                "NOT_APPLICABLE",
+                "OBSERVING",
+                "FAILED",
+                "UNCONFIRMED",
+                "RELEASED",
+                "RELEASE_FAILED",
+                "UNSUPPORTED"
+              ]
+            },
+            "observer_ready": {
+              "type": "boolean"
+            },
+            "scan_complete": {
+              "type": "boolean"
+            },
+            "remaining_claim_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "error_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "ledger_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "restore": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RestoreEvidence"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "policy_type": {
+              "const": "BLUR"
+            },
+            "policy_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "details": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BlurEvidenceDetails"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scan_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "required": [
+            "kind",
+            "owner_binding_id",
+            "evidence_scope_sha256",
+            "action",
+            "result",
+            "observer_ready",
+            "scan_complete",
+            "remaining_claim_count",
+            "error_count",
+            "ledger_sha256",
+            "restore",
+            "policy_type",
+            "policy_sha256",
+            "details",
+            "scan_id"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "RELEASE"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "details": {
+                    "type": "null"
+                  },
+                  "restore": {
+                    "$ref": "#/$defs/RestoreEvidence"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "details": {
+                    "$ref": "#/$defs/BlurEvidenceDetails"
+                  },
+                  "restore": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "APPLY"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "result": {
+                    "enum": [
+                      "APPLIED",
+                      "NOT_APPLICABLE",
+                      "OBSERVING",
+                      "FAILED",
+                      "UNCONFIRMED",
+                      "UNSUPPORTED"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "result": {
+                    "enum": [
+                      "RELEASED",
+                      "RELEASE_FAILED",
+                      "UNCONFIRMED",
+                      "UNSUPPORTED"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "CONTENT_POLICY"
+            },
+            "owner_binding_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "evidence_scope_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "APPLY",
+                "RELEASE"
+              ]
+            },
+            "result": {
+              "type": "string",
+              "enum": [
+                "APPLIED",
+                "NOT_APPLICABLE",
+                "OBSERVING",
+                "FAILED",
+                "UNCONFIRMED",
+                "RELEASED",
+                "RELEASE_FAILED",
+                "UNSUPPORTED"
+              ]
+            },
+            "observer_ready": {
+              "type": "boolean"
+            },
+            "scan_complete": {
+              "type": "boolean"
+            },
+            "remaining_claim_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "error_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "ledger_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "restore": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RestoreEvidence"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "policy_type": {
+              "const": "ADULT_DOMAIN"
+            },
+            "policy_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "details": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AdultEvidenceDetails"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scan_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "required": [
+            "kind",
+            "owner_binding_id",
+            "evidence_scope_sha256",
+            "action",
+            "result",
+            "observer_ready",
+            "scan_complete",
+            "remaining_claim_count",
+            "error_count",
+            "ledger_sha256",
+            "restore",
+            "policy_type",
+            "policy_sha256",
+            "details",
+            "scan_id"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "RELEASE"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "details": {
+                    "type": "null"
+                  },
+                  "restore": {
+                    "$ref": "#/$defs/RestoreEvidence"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "details": {
+                    "$ref": "#/$defs/AdultEvidenceDetails"
+                  },
+                  "restore": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "APPLY"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "result": {
+                    "enum": [
+                      "APPLIED",
+                      "NOT_APPLICABLE",
+                      "OBSERVING",
+                      "FAILED",
+                      "UNCONFIRMED",
+                      "UNSUPPORTED"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "result": {
+                    "enum": [
+                      "RELEASED",
+                      "RELEASE_FAILED",
+                      "UNCONFIRMED",
+                      "UNSUPPORTED"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "CONTENT_POLICY"
+            },
+            "owner_binding_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "evidence_scope_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "APPLY",
+                "RELEASE"
+              ]
+            },
+            "result": {
+              "type": "string",
+              "enum": [
+                "APPLIED",
+                "NOT_APPLICABLE",
+                "OBSERVING",
+                "FAILED",
+                "UNCONFIRMED",
+                "RELEASED",
+                "RELEASE_FAILED",
+                "UNSUPPORTED"
+              ]
+            },
+            "observer_ready": {
+              "type": "boolean"
+            },
+            "scan_complete": {
+              "type": "boolean"
+            },
+            "remaining_claim_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "error_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "ledger_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "restore": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RestoreEvidence"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "policy_type": {
+              "const": "PAGE_GATE"
+            },
+            "policy_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "details": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PageGateEvidenceDetails"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scan_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "required": [
+            "kind",
+            "owner_binding_id",
+            "evidence_scope_sha256",
+            "action",
+            "result",
+            "observer_ready",
+            "scan_complete",
+            "remaining_claim_count",
+            "error_count",
+            "ledger_sha256",
+            "restore",
+            "policy_type",
+            "policy_sha256",
+            "details",
+            "scan_id"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "RELEASE"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "details": {
+                    "type": "null"
+                  },
+                  "restore": {
+                    "$ref": "#/$defs/RestoreEvidence"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "details": {
+                    "$ref": "#/$defs/PageGateEvidenceDetails"
+                  },
+                  "restore": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "APPLY"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "result": {
+                    "enum": [
+                      "APPLIED",
+                      "NOT_APPLICABLE",
+                      "OBSERVING",
+                      "FAILED",
+                      "UNCONFIRMED",
+                      "UNSUPPORTED"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "result": {
+                    "enum": [
+                      "RELEASED",
+                      "RELEASE_FAILED",
+                      "UNCONFIRMED",
+                      "UNSUPPORTED"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "ContentQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "D06_ADDITIONAL_QUERY"
+        },
+        "schema_version": {
+          "const": "AMVP_CONTENT_2"
+        },
+        "stream": {
+          "const": "ADDITIONAL_CONTENT"
+        },
+        "request_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "query_sha256": {
+          "$ref": "#/$defs/Hash"
+        },
+        "target_operation_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "target_semantic_sha256": {
+          "$ref": "#/$defs/Hash"
+        },
+        "scope": {
+          "$ref": "#/$defs/BindingScope"
+        },
+        "channel_credential": {
+          "$ref": "#/$defs/Hash"
+        },
+        "cleanup_grant_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "schema_version",
+        "stream",
+        "request_id",
+        "query_sha256",
+        "target_operation_id",
+        "target_semantic_sha256",
+        "scope",
+        "channel_credential",
+        "cleanup_grant_id"
+      ]
+    },
+    "ContentQueryResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "D06_ADDITIONAL_QUERY_RESULT"
+        },
+        "schema_version": {
+          "const": "AMVP_CONTENT_2"
+        },
+        "stream": {
+          "const": "ADDITIONAL_CONTENT"
+        },
+        "request_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "query_sha256": {
+          "$ref": "#/$defs/Hash"
+        },
+        "target_operation_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "target_semantic_sha256": {
+          "$ref": "#/$defs/Hash"
+        },
+        "scope": {
+          "$ref": "#/$defs/BindingScope"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ACK",
+            "NACK"
+          ]
+        },
+        "lookup_state": {
+          "type": "string",
+          "enum": [
+            "FOUND",
+            "NOT_FOUND",
+            "EVICTED",
+            "UNKNOWN"
+          ]
+        },
+        "historical_receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentResult"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "progress_state": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "IN_DOUBT",
+            "TERMINAL",
+            "UNKNOWN"
+          ]
+        },
+        "current_effect": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "APPLIED",
+                    "RELEASED",
+                    "UNCONFIRMED"
+                  ]
+                },
+                "footprint_sha256": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Hash"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "observed_at": {
+                  "$ref": "#/$defs/Utc"
+                }
+              },
+              "required": [
+                "state",
+                "footprint_sha256",
+                "observed_at"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "APPLIED",
+                          "RELEASED"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "footprint_sha256": {
+                        "$ref": "#/$defs/Hash"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_at": {
+          "$ref": "#/$defs/Utc"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "schema_version",
+        "stream",
+        "request_id",
+        "query_sha256",
+        "target_operation_id",
+        "target_semantic_sha256",
+        "scope",
+        "status",
+        "lookup_state",
+        "historical_receipt",
+        "progress_state",
+        "current_effect",
+        "observed_at",
+        "error_code"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "lookup_state": {
+                "const": "UNKNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "status": {
+                "const": "NACK"
+              },
+              "error_code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "status": {
+                "const": "ACK"
+              },
+              "error_code": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "lookup_state": {
+                "enum": [
+                  "NOT_FOUND",
+                  "EVICTED",
+                  "UNKNOWN"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "historical_receipt": {
+                "type": "null"
+              },
+              "current_effect": {
+                "type": "null"
+              },
+              "progress_state": {
+                "const": "UNKNOWN"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Control"
+    },
+    {
+      "$ref": "#/$defs/ContentResult"
+    },
+    {
+      "$ref": "#/$defs/UsageBatch"
+    },
+    {
+      "$ref": "#/$defs/ReportBatch"
+    },
+    {
+      "$ref": "#/$defs/EventBatch"
+    },
+    {
+      "$ref": "#/$defs/FocusControl"
+    },
+    {
+      "$ref": "#/$defs/ContentQuery"
+    },
+    {
+      "$ref": "#/$defs/ContentQueryResult"
+    }
+  ]
+}
+;
+
+const stores = ['SESSION', 'DYNAMIC'];
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const hash = /^[a-f0-9]{64}$/;
+const positive = value => Number.isSafeInteger(value) && value > 0;
+const keyOf = key => `${key.rule_store}:${key.rule_id}`;
+const exactKeys = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
+  && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
+
+// These are durable, trusted registry claims, never claims supplied by a web page.
+function validateDnrClaims(claims) {
+  if (!Array.isArray(claims)) throw new Error('INVALID_DNR_CLAIMS');
+  const seen = new Set();
+  for (const claim of claims) {
+    if (!exactKeys(claim, contract.$defs.DnrClaim.required)
+      || !uuid.test(claim.claim_id) || !uuid.test(claim.owner_binding_id)
+      || !positive(claim.generation) || !positive(claim.writer_epoch)
+      || !hash.test(claim.rule_sha256)
+      || !contract.$defs.DnrClaim.properties.restore_state.enum.includes(claim.restore_state)
+      || !exactKeys(claim.rule_key, contract.$defs.DnrRuleKey.required)
+      || !stores.includes(claim.rule_key.rule_store)
+      || !positive(claim.rule_key.rule_id) || claim.rule_key.rule_id > 2147483647
+      || seen.has(claim.claim_id)) throw new Error('INVALID_DNR_CLAIMS');
+    seen.add(claim.claim_id);
+  }
+}
+
+async function readStore(dnr, store) {
+  try {
+    const method = store === 'SESSION' ? 'getSessionRules' : 'getDynamicRules';
+    if (typeof dnr?.[method] !== 'function') return { status: 'UNKNOWN', error: 'DNR_API_UNAVAILABLE', rules: [] };
+    const rules = structuredClone(await dnr[method]());
+    if (!Array.isArray(rules)) throw new Error('INVALID_RULES');
+    const ids = new Set();
+    for (const rule of rules) {
+      if (!rule || !positive(rule.id) || rule.id > 2147483647 || ids.has(rule.id)
+        || !rule.action || !rule.condition) throw new Error('INVALID_RULES');
+      ids.add(rule.id);
+    }
+    return {
+      status: 'OBSERVED', error: null,
+      rules: await Promise.all(rules.map(async rule => ({
+        rule_key: { rule_store: store, rule_id: rule.id }, rule_sha256: await digest(rule), rule,
+      }))),
+    };
+  } catch {
+    // Do not leak rule URLs or browser error messages to diagnostic consumers.
+    return { status: 'UNKNOWN', error: 'DNR_READ_UNCONFIRMED', rules: [] };
+  }
+}
+
+/** Read-only comparison. Two Chrome stores are NOT an atomic snapshot. No result
+ * authorizes removal, adoption, a RELEASED receipt or session completion. A writer
+ * must revalidate under the shared fence/lock immediately before any mutation.
+ */
+async function inspectAdditionalDnr(dnr, registryClaims) {
+  validateDnrClaims(registryClaims);
+  const claims = structuredClone(registryClaims);
+  const [session, dynamic] = await Promise.all(stores.map(store => readStore(dnr, store)));
+  const observations = { SESSION: session, DYNAMIC: dynamic };
+  const active = claims.filter(claim => claim.restore_state !== 'RELEASED');
+  const groups = new Map();
+  for (const claim of active) {
+    const key = keyOf(claim.rule_key);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(claim);
+  }
+  const comparisons = active.map(claim => {
+    const group = groups.get(keyOf(claim.rule_key));
+    const store = observations[claim.rule_key.rule_store];
+    const actual = store.rules.find(row => row.rule_key.rule_id === claim.rule_key.rule_id);
+    const conflict = new Set(group.map(row => row.rule_sha256)).size !== 1;
+    const comparison = conflict ? 'CLAIM_CONFLICT' : store.status !== 'OBSERVED' ? 'UNKNOWN'
+      : !actual ? 'MISSING' : actual.rule_sha256 !== claim.rule_sha256 ? 'MISMATCH' : 'MATCH';
+    return {
+      claim_id: claim.claim_id, owner_binding_id: claim.owner_binding_id,
+      generation: claim.generation, writer_epoch: claim.writer_epoch,
+      restore_state: claim.restore_state, rule_key: claim.rule_key, comparison,
+      actual_rule_sha256: actual?.rule_sha256 ?? null,
+      other_owner_claim_ids: group.filter(row => row.owner_binding_id !== claim.owner_binding_id
+        || row.generation !== claim.generation).map(row => row.claim_id),
+    };
+  });
+  return {
+    observations, comparisons,
+    unmanaged_rule_keys: stores.flatMap(store => observations[store].rules)
+      .filter(row => !groups.has(keyOf(row.rule_key))).map(row => row.rule_key),
+  };
+}
+;return {validateDnrClaims,inspectAdditionalDnr};})();
+modules["src/additional-dnr-coordinator.js"]=(()=>{const { digest }=modules["a1/contract.mjs"];
+const { inspectAdditionalDnr, validateDnrClaims }=modules["src/additional-dnr-inventory.js"];
+
+const LOCK = 'focurve:amvp:dnr-writer';
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const key = c => `${c.rule_key.rule_store}:${c.rule_key.rule_id}`;
+const active = state => state.claims.filter(c => c.restore_state !== 'RELEASED');
+const sameOwner = (c, owner, generation) => c.owner_binding_id === owner && c.generation === generation;
+const fail = code => { throw new Error(code); };
+const fence = (state, epoch) => { if (state.writer_epoch !== epoch) fail('STALE_DNR_WRITER'); };
+function pendingKeys(state, except) {
+  return new Set(state.operations.filter(op => op.state !== 'RELEASED' && op.id !== except)
+    .flatMap(op => op.claim_ids.map(id => key(state.claims.find(c => c.claim_id === id)))));
+}
+
+/** Internal Worker service, not an RPC endpoint. All legacy writers must first
+ * use this SAME lock and honor pending claims. Production activation is denied
+ * until the integration adapter proves that coverage. No in-memory lock fallback.
+ */
+class AdditionalDnrCoordinator {
+  constructor({ store, dnr, locks = globalThis.navigator?.locks,
+    assertWritersGuarded = () => fail('LEGACY_WRITER_NOT_FENCED'),
+    verifyAdoption = () => false, cleanupCapacity = 1024 }) {
+    if (!Number.isSafeInteger(cleanupCapacity) || cleanupCapacity < 0) fail('INVALID_CLEANUP_CAPACITY');
+    Object.assign(this, { store, dnr, locks, assertWritersGuarded, verifyAdoption, cleanupCapacity });
+  }
+  async exclusive(work) {
+    if (typeof this.locks?.request !== 'function') fail('DNR_WRITER_LOCK_UNAVAILABLE');
+    return this.locks.request(LOCK, { mode: 'exclusive' }, async () => {
+      if (await this.assertWritersGuarded() !== true) fail('LEGACY_WRITER_NOT_FENCED');
+      return work();
+    });
+  }
+  startWriter() {
+    return this.exclusive(() => this.store.mutate(state => {
+      if (state.writer_epoch === Number.MAX_SAFE_INTEGER) fail('DNR_WRITER_EPOCH_LIMIT');
+      return ++state.writer_epoch;
+    }));
+  }
+  async adopt(epoch, suppliedClaim, suppliedRule) {
+    validateDnrClaims([suppliedClaim]);
+    const claim = structuredClone(suppliedClaim), rule = structuredClone(suppliedRule);
+    return this.exclusive(async () => {
+      const state = await this.store.read(); fence(state, epoch);
+      if (claim.writer_epoch !== epoch || claim.restore_state !== 'APPLIED'
+        || rule.id !== claim.rule_key.rule_id || await digest(rule) !== claim.rule_sha256) fail('DNR_ADOPTION_MISMATCH');
+      if (await this.verifyAdoption(claim, rule) !== true) fail('DNR_OWNERSHIP_UNVERIFIED');
+      if (state.closed.some(c => sameOwner(c, claim.owner_binding_id, claim.generation))) fail('DNR_OWNER_CLOSED');
+      const previous = state.claims.find(c => c.claim_id === claim.claim_id);
+      if (previous) {
+        if (await digest(previous) !== await digest(claim)) fail('DNR_CLAIM_CONFLICT');
+        return 'DUPLICATE';
+      }
+      if (pendingKeys(state).has(key(claim))) fail('DNR_RELEASE_PENDING');
+      const claims = [...active(state), claim];
+      const observed = await inspectAdditionalDnr(this.dnr, claims);
+      if (observed.comparisons.find(c => c.claim_id === claim.claim_id)?.comparison !== 'MATCH') fail('DNR_FOOTPRINT_UNCONFIRMED');
+      return this.store.mutate(current => {
+        fence(current, epoch);
+        if (active(current).length >= this.cleanupCapacity) fail('CLEANUP_RESERVATION_EXHAUSTED');
+        // Claim admission itself reserves one unresolved cleanup obligation.
+        current.claims.push(claim);
+        return 'ADOPTED';
+      });
+    });
+  }
+  // Reserve exact cleanup claims before one shared-lock Dynamic mutation.
+  async applyOwned(epoch, suppliedClaims, suppliedRules, { check = () => false, retiring = [], verifyCoexistence = async () => false } = {}) {
+    validateDnrClaims(suppliedClaims);
+    const claims = structuredClone(suppliedClaims), rules = structuredClone(suppliedRules), old = structuredClone(retiring);
+    if (!claims.length || claims.length !== rules.length || claims.some((c,i) => c.writer_epoch !== epoch || c.restore_state !== 'RESERVED' || c.rule_key.rule_store !== 'DYNAMIC' || c.rule_key.rule_id !== rules[i].id)) fail('INVALID_DNR_APPLY');
+    if(new Set(claims.map(key)).size!==claims.length||claims.some(c=>c.owner_binding_id!==claims[0].owner_binding_id||c.generation!==claims[0].generation)||!Array.isArray(old)||old.some(o=>o.owner_binding_id!==claims[0].owner_binding_id||o.generation===claims[0].generation||!Number.isSafeInteger(o.generation)||o.generation<1))fail('INVALID_DNR_APPLY');
+    for (let i=0;i<claims.length;i++) if(await digest(rules[i])!==claims[i].rule_sha256) fail('DNR_APPLY_MISMATCH');
+    const current = () => { const result=check(); if(result&&typeof result.then==='function')Promise.resolve(result).catch(()=>{}); if(result!==true)fail('DNR_APPLY_NOT_CURRENT'); };
+    return this.exclusive(async () => {
+      current(); let state=await this.store.read(); fence(state,epoch);
+      const prior=claims.map(c=>state.claims.find(x=>x.claim_id===c.claim_id));
+      if(prior.some((p,i)=>p && (p.owner_binding_id!==claims[i].owner_binding_id || p.generation!==claims[i].generation || p.rule_sha256!==claims[i].rule_sha256 || key(p)!==key(claims[i]) || ['RELEASE_PENDING','RELEASED'].includes(p.restore_state))))fail('DNR_CLAIM_CONFLICT');
+      if(claims.some(c=>state.closed.some(x=>sameOwner(c,x.owner_binding_id,x.generation)) || active(state).some(x=>key(x)===key(c)&&x.claim_id!==c.claim_id)))fail('DNR_CLAIM_CONFLICT');
+      const selected=active(state).filter(c=>old.some(o=>sameOwner(c,o.owner_binding_id,o.generation)));
+      const before=await inspectAdditionalDnr(this.dnr,[...active(state),...claims.filter((_,i)=>!prior[i])]);
+      if(Object.values(before.observations).some(x=>x.status!=='OBSERVED'))fail('DNR_READ_UNCONFIRMED');
+      for(let i=0;i<claims.length;i++){const row=before.comparisons.find(x=>x.claim_id===claims[i].claim_id);if(!row||!['MISSING',...(prior[i]?['MATCH']:[])].includes(row.comparison)||row.other_owner_claim_ids.length)fail('DNR_FOOTPRINT_UNCONFIRMED');}
+      if(selected.some(c=>c.restore_state==='RELEASE_PENDING'))fail('DNR_RELEASE_PENDING');
+      this.checkObservation(before,selected,false);
+      if(await verifyCoexistence({rules:structuredClone(rules),dynamic:before.observations.DYNAMIC.rules.map(r=>r.rule),session:before.observations.SESSION.rules.map(r=>r.rule)})!==true)fail('ALWAYS_PRIORITY_UNCONFIRMED');
+      current();
+      if(selected.some(c=>c.rule_key.rule_store!=='DYNAMIC'||before.comparisons.find(x=>x.claim_id===c.claim_id).other_owner_claim_ids.length))fail('SHARED_DNR_UNCONFIRMED');
+      await this.store.mutate(s=>{fence(s,epoch);current();if(active(s).length+prior.filter(x=>!x).length>this.cleanupCapacity)fail('CLEANUP_RESERVATION_EXHAUSTED');for(let i=0;i<claims.length;i++)if(!prior[i])s.claims.push(claims[i]);});
+      state=await this.store.read();fence(state,epoch);if(await this.assertWritersGuarded()!==true)fail('LEGACY_WRITER_NOT_FENCED');current();
+      // No await after the final local check; other purposes retain their claims.
+      await this.dnr.updateDynamicRules({removeRuleIds:selected.map(c=>c.rule_key.rule_id),addRules:rules});
+      const after=await inspectAdditionalDnr(this.dnr,active(await this.store.read()));
+      if(claims.some(c=>after.comparisons.find(x=>x.claim_id===c.claim_id)?.comparison!=='MATCH') || selected.some(c=>after.comparisons.find(x=>x.claim_id===c.claim_id)?.comparison!=='MISSING'))fail('DNR_APPLY_UNCONFIRMED');
+      current();await this.store.mutate(s=>{fence(s,epoch);current();for(const c of s.claims)if(claims.some(x=>x.claim_id===c.claim_id))c.restore_state='APPLIED';});
+      return {state:'APPLIED',claim_ids:claims.map(c=>c.claim_id)};
+    });
+  }
+  async releaseOwner(epoch, { operationId, ownerBindingId, generation }) {
+    if (!uuid.test(operationId) || !uuid.test(ownerBindingId)
+      || !Number.isSafeInteger(generation) || generation < 1) fail('INVALID_DNR_RELEASE');
+    const hash = await digest({ operation: 'RELEASE', owner_binding_id: ownerBindingId, generation });
+    return this.exclusive(async () => {
+      let state = await this.store.read(); fence(state, epoch);
+      let op = state.operations.find(o => o.id === operationId);
+      if (op && op.hash !== hash) fail('IDEMPOTENCY_CONFLICT');
+      if (op?.state === 'RELEASED') return 'DUPLICATE';
+      if (!op) {
+        const claims = active(state).filter(c => sameOwner(c, ownerBindingId, generation));
+        if (!claims.length) fail('UNOWNED_RELEASE');
+        const pending = pendingKeys(state);
+        if (claims.some(c => pending.has(key(c)))) fail('DNR_RELEASE_PENDING');
+        // Freeze the exact claim set BEFORE invoking either Chrome mutation.
+        await this.store.mutate(current => {
+          fence(current, epoch);
+          const ids = claims.map(c => c.claim_id);
+          current.operations.push({ id: operationId, hash, state: 'PREPARED', claim_ids: ids });
+          current.closed.push({ owner_binding_id: ownerBindingId, generation });
+          for (const c of current.claims) if (ids.includes(c.claim_id)) c.restore_state = 'RELEASE_PENDING';
+        });
+        state = await this.store.read(); op = state.operations.find(o => o.id === operationId);
+      }
+      const selected = active(state).filter(c => op.claim_ids.includes(c.claim_id));
+      if (selected.length !== op.claim_ids.length || selected.some(c => !sameOwner(c, ownerBindingId, generation))) fail('INVALID_DNR_RELEASE_INTENT');
+      try {
+        const before = await inspectAdditionalDnr(this.dnr, active(state));
+        this.checkObservation(before, selected, false);
+        for (const store of ['SESSION', 'DYNAMIC']) {
+          const removeRuleIds = [...new Set(selected.filter(c => c.rule_key.rule_store === store)
+            .filter(c => {
+              const row = before.comparisons.find(r => r.claim_id === c.claim_id);
+              return row.comparison === 'MATCH' && row.other_owner_claim_ids.length === 0;
+            }).map(c => c.rule_key.rule_id))];
+          if (removeRuleIds.length) {
+            fence(await this.store.read(), epoch);
+            const method = store === 'SESSION' ? 'updateSessionRules' : 'updateDynamicRules';
+            if (typeof this.dnr?.[method] !== 'function') fail('DNR_API_UNAVAILABLE');
+            await this.dnr[method]({ removeRuleIds });
+          }
+        }
+        const after = await inspectAdditionalDnr(this.dnr, active(state));
+        this.checkObservation(after, selected, true);
+        return await this.store.mutate(current => {
+          fence(current, epoch);
+          const intent = current.operations.find(o => o.id === operationId);
+          if (!intent || intent.hash !== hash || intent.state === 'RELEASED') fail('INVALID_DNR_RELEASE_INTENT');
+          for (const c of current.claims) if (intent.claim_ids.includes(c.claim_id)) c.restore_state = 'RELEASED';
+          intent.state = 'RELEASED'; // Claim discharge + receipt commit is atomic.
+          return 'RELEASED';
+        });
+      } catch (error) {
+        // Even if this diagnostic update fails, the committed PREPARED intent
+        // remains the recovery obligation. Never erase intent or recycle identity.
+        try {
+          await this.store.mutate(current => {
+            fence(current, epoch);
+            const intent = current.operations.find(o => o.id === operationId);
+            if (intent && intent.state !== 'RELEASED') intent.state = 'IN_DOUBT';
+          });
+        } catch { /* preserve the original failure; durable intent already exists */ }
+        throw error;
+      }
+    });
+  }
+  checkObservation(observed, selected, after) {
+    if (Object.values(observed.observations).some(store => store.status !== 'OBSERVED')) fail('DNR_READ_UNCONFIRMED');
+    for (const claim of selected) {
+      const row = observed.comparisons.find(c => c.claim_id === claim.claim_id);
+      if (!row || ['MISMATCH', 'CLAIM_CONFLICT', 'UNKNOWN'].includes(row.comparison)) fail('DNR_FOOTPRINT_UNCONFIRMED');
+      if (row.other_owner_claim_ids.length && row.comparison !== 'MATCH') fail('SHARED_DNR_UNCONFIRMED');
+      if (after && !row.other_owner_claim_ids.length && row.comparison !== 'MISSING') fail('DNR_RELEASE_UNCONFIRMED');
+    }
+  }
+}
+;return {AdditionalDnrCoordinator};})();
+modules["src/additional-dnr-store.js"]=(()=>{const { validateDnrClaims }=modules["src/additional-dnr-inventory.js"];
+
+const KEY = 'amvp_journal_v1:dnr';
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const fresh = () => ({ key: KEY, version: 1, writer_epoch: 0, claims: [], operations: [], closed: [] });
+function validate(state) {
+  if (!state || state.key !== KEY || state.version !== 1
+    || !Number.isSafeInteger(state.writer_epoch) || state.writer_epoch < 0
+    || !Array.isArray(state.operations) || !Array.isArray(state.closed)) throw new Error('INVALID_DNR_JOURNAL');
+  validateDnrClaims(state.claims);
+  const ids = new Set();
+  for (const op of state.operations) {
+    if (!op || !uuid.test(op.id) || ids.has(op.id)
+      || !['PREPARED', 'IN_DOUBT', 'RELEASED'].includes(op.state)
+      || !Array.isArray(op.claim_ids) || !op.claim_ids.length
+      || new Set(op.claim_ids).size !== op.claim_ids.length
+      || op.claim_ids.some(id => !state.claims.some(c => c.claim_id === id
+        && c.restore_state === (op.state === 'RELEASED' ? 'RELEASED' : 'RELEASE_PENDING')))
+      || !/^[a-f0-9]{64}$/.test(op.hash)) throw new Error('INVALID_DNR_JOURNAL');
+    ids.add(op.id);
+  }
+  if (state.closed.some(c => !c || !uuid.test(c.owner_binding_id)
+    || !Number.isSafeInteger(c.generation) || c.generation < 1)) throw new Error('INVALID_DNR_JOURNAL');
+}
+
+/** Existing execution DB transaction interface; no legacy Journal1.1 rewrite or
+ * new DB version. The synchronous reducer must never await Chrome/network work.
+ */
+class AdditionalDnrStore {
+  constructor(executionDB) { this.db = executionDB; }
+  async transact(mode, reducer) {
+    let reason;
+    try {
+      return await this.db.transaction(mode, (tx, done) => {
+        const metadata = tx.objectStore('metadata');
+        const request = metadata.get(KEY);
+        request.onsuccess = () => {
+          try {
+            const state = request.result ?? fresh();
+            validate(state);
+            const result = reducer(state);
+            if (result?.then) throw new Error('ASYNC_DNR_TRANSACTION');
+            validate(state);
+            if (mode === 'readwrite') metadata.put(state);
+            done(structuredClone(result));
+          } catch (error) { reason = error; tx.abort(); }
+        };
+      });
+    } catch (error) { throw reason ?? new Error('DNR_STORAGE_UNCONFIRMED', { cause: error }); }
+  }
+  read() { return this.transact('readonly', state => state); }
+  mutate(reducer) { return this.transact('readwrite', reducer); }
+}
+;return {AdditionalDnrStore};})();
+modules["member-a1/db.mjs"]=(()=>{// 기존 설정 DB는 그대로 두고 실행 데이터만 새 DB v1에 원자 저장합니다.
+function createMemberDB(indexedDB,name) {
+ const stores = ['metadata','sessions','journal','events','intervals','outbox'];
+ // Cache only the connection handle. Every value and authority is read in a new transaction.
+ let connection=null,opening=null;
+ function open(){
+  if(connection)return Promise.resolve(connection);if(opening)return opening;
+  const pending=new Promise((resolve,reject)=>{
+   const r=indexedDB.open(name,1);let abandoned=false;
+   r.onupgradeneeded=()=>{if(abandoned){r.transaction.abort();return;}for(const s of stores)r.result.createObjectStore(s,{keyPath:s==='metadata'?'key':s==='sessions'||s==='journal'?['owner_key','session_id']:s==='events'?['owner_key','event_id']:s==='intervals'?['owner_key','interval_id']:['owner_key','item_id']});};
+   r.onerror=()=>reject(new Error('LOCAL_STORAGE_UNAVAILABLE'));r.onblocked=()=>{abandoned=true;reject(new Error('LOCAL_STORAGE_BLOCKED'));};
+   r.onsuccess=()=>{const db=r.result;if(abandoned){db.close();return;}connection=db;db.onversionchange=()=>{if(connection===db)connection=null;db.close();};db.onclose=()=>{if(connection===db)connection=null;};resolve(db);};
+  });opening=pending;pending.then(()=>{if(opening===pending)opening=null;},()=>{if(opening===pending)opening=null;});return pending;
+ }
+ async function transact(mode,work){
+  let db=await open(),tx;
+  try{tx=db.transaction(stores,mode);}catch(error){
+   // InvalidStateError here proves no transaction was created. Never retry a begun/aborted write.
+   if(error?.name!=='InvalidStateError')throw error;if(connection===db)connection=null;db=await open();tx=db.transaction(stores,mode);
+  }
+  return new Promise((resolve,reject)=>{let result;tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(new Error('LOCAL_STORAGE_UNAVAILABLE'));try{work(tx,value=>{result=value;});}catch{tx.abort();}});
+ }
+ function load(key="current"){return transact('readonly',(tx,done)=>{
+  const r=tx.objectStore('metadata').get(key);r.onsuccess=()=>{
+   if(!r.result){done(null);return;}const s=tx.objectStore('sessions').get([r.result.owner_key,r.result.session_id]);
+   s.onsuccess=()=>{if(!s.result){tx.abort();return;}const j=tx.objectStore('journal').get([s.result.owner_key,s.result.session_id]);j.onsuccess=()=>{if(!j.result){tx.abort();return;}done({session:s.result,journal:j.result,...(r.result.execution_contract?{execution_contract:r.result.execution_contract}:{})});};};
+  };
+ });}
+ function save(state,event=null){if(state.execution_contract)throw new Error('EXECUTION_ROUTE_MISMATCH');return transact('readwrite',(tx,done)=>{
+  const current=tx.objectStore('metadata').get('current');current.onsuccess=()=>{
+  if(current.result?.execution_contract){tx.abort();return;}
+  const s=state.session; tx.objectStore('sessions').put(s);tx.objectStore('journal').put(state.journal);
+  tx.objectStore('metadata').put({key:'start:'+s.start_request_id,owner_key:s.owner_key,session_id:s.session_id});
+  tx.objectStore('metadata').put({key:'current',owner_key:s.owner_key,session_id:s.session_id});
+  if(state.interval)tx.objectStore('intervals').put(state.interval);
+  if(event)tx.objectStore('events').put(event);
+  done(state);
+  };
+ });}
+ // 현 단계에는 guest 기록만 있습니다. 미확인/활성 세션은 만료하지 않습니다.
+ function expire(){return transact('readwrite',(tx,done)=>{
+  const r=tx.objectStore('sessions').openCursor();r.onsuccess=()=>{const c=r.result;if(!c){done(null);return;}
+   const s=c.value;if(s.execution_contract){c.continue();return;}if(s.owner_key.startsWith('GUEST:')&&s.expires_at&&Date.parse(s.expires_at)<=Date.now()&&['ENDED','INTERRUPTED','START_FAILED'].includes(s.status)){
+    c.delete();tx.objectStore('metadata').delete('start:'+s.start_request_id);tx.objectStore('journal').delete([s.owner_key,s.session_id]);
+    for(const name of ['events','intervals']){const children=tx.objectStore(name).openCursor();children.onsuccess=()=>{const child=children.result;if(child){if(child.value.owner_key===s.owner_key&&child.value.session_id===s.session_id)child.delete();child.continue();}};}
+    const current=tx.objectStore('metadata').get('current');current.onsuccess=()=>{if(current.result?.session_id===s.session_id&&current.result.owner_key===s.owner_key)tx.objectStore('metadata').delete('current');};
+   }c.continue();
+  };
+ });}
+ return Object.freeze({transaction:transact,load,byRequest:id=>load("start:"+id),save,expire});
+}
+;return {createMemberDB};})();
+modules["integration/focus/expired-focus-release-evidence.mjs"]=(()=>{const {canonical, digest}=modules["a1/contract.mjs"];
+
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const sha = /^[a-f0-9]{64}$/;
+const positive = value => Number.isSafeInteger(value) && value > 0;
+
+const ids = ['observation_id','obligation_id','recovery_operation_id','session_id',
+    'executor_id','owner_binding_id','writer_fence_id','boot_id'];
+const counts = ['owner_epoch','focus_generation','writer_fence_generation','observation_seq'];
+
+function validateExpiredFocusReleaseScope(scope) {
+  if (!scope || !ids.every(key => typeof scope[key] === 'string' && uuid.test(scope[key])) ||
+      !counts.every(key => positive(scope[key])) ||
+      !Number.isSafeInteger(scope.mono_ms) || scope.mono_ms < 0 ||
+      typeof scope.observed_at !== 'string' ||
+      !Number.isFinite(Date.parse(scope.observed_at)) ||
+      new Date(scope.observed_at).toISOString() !== scope.observed_at) {
+    throw Error('FOCUS_RELEASE_SCOPE_INVALID');
+  }
+}
+
+/** Serialize a complete Chrome readback captured under the protected writer fence. */
+async function expiredFocusReleaseEvidence(scope, ownedRules, sessionRules) {
+  validateExpiredFocusReleaseScope(scope);
+  const owned = ownedRules.map(({id, canonical_sha256}) => ({id, canonical_sha256}))
+    .sort((a,b) => a.id - b.id);
+  const observedIds = sessionRules.map(rule => rule.id).sort((a,b) => a - b);
+  const observedSet = new Set(observedIds);
+  if (new Set(owned.map(rule => rule.id)).size !== owned.length ||
+      owned.some(rule => !positive(rule.id) || typeof rule.canonical_sha256 !== 'string' ||
+        !sha.test(rule.canonical_sha256) || observedSet.has(rule.id)) ||
+      observedSet.size !== observedIds.length || !observedIds.every(positive)) {
+    throw Error('FOCUS_RELEASE_UNCONFIRMED');
+  }
+  const observation = {
+    ...Object.fromEntries([...ids,...counts,'mono_ms','observed_at'].map(key => [key,scope[key]])),
+    owned_rules_sha256: await digest(owned),
+    observed_session_rule_ids: observedIds
+  };
+  const ref = {observation_id: observation.observation_id, canonical_sha256: await digest(observation)};
+  const result = {
+    version:'1', kind:'FOCUS_SESSION_RELEASE_CONFIRMED',
+    ...Object.fromEntries(['obligation_id','recovery_operation_id','executor_id',
+      'owner_binding_id','owner_epoch','session_id','focus_generation','observed_at']
+      .map(key => [key,observation[key]])),
+    release_observation_ref:ref
+  };
+  return {observation:canonical(observation), result:canonical(result)};
+}
+;return {validateExpiredFocusReleaseScope,expiredFocusReleaseEvidence};})();
+modules["src/additional-dnr-legacy-writer.js"]=(()=>{const { AdditionalDnrStore }=modules["src/additional-dnr-store.js"];
+const { createMemberDB }=modules["member-a1/db.mjs"];
+const { canonical, digest }=modules["a1/contract.mjs"];
+const { expiredFocusReleaseEvidence, validateExpiredFocusReleaseScope }=modules["integration/focus/expired-focus-release-evidence.mjs"];
+
+const LOCK = 'focurve:amvp:dnr-writer';
+const positiveId = n => Number.isSafeInteger(n) && n > 0 && n <= 2147483647;
+const fail = code => { throw Error(code); };
+function orderedRules(rules) {
+  if (!Array.isArray(rules) || rules.some(rule => !positiveId(rule?.id)) ||
+      new Set(rules.map(rule => rule.id)).size !== rules.length) fail('DNR_INVENTORY_UNCONFIRMED');
+  return [...rules].sort((a, b) => a.id - b.id);
+}
+// Reuse the existing installation-wide RootAuthority DB/metadata, not an owner DB.
+const LEGACY_DNR_REGISTRY_DB = 'focurve-member-a1-root-authority';
+
+class LegacyDnrWriter {
+  constructor({ store, dnr, locks = globalThis.navigator?.locks }) { Object.assign(this, { store, dnr, locks }); }
+  writeObservedFocus({ action, rules, released = false }, dispatchAtCurrentState) {
+    if (!['START', 'PAUSE', 'RESUME', 'END'].includes(action) || typeof released !== 'boolean' ||
+        (released && action !== 'END') || !Array.isArray(rules) ||
+        rules.some(rule => !positiveId(rule?.id)) || new Set(rules.map(rule => rule.id)).size !== rules.length) {
+      fail('INVALID_FOCUS_DNR_FOOTPRINT');
+    }
+
+    const expected = orderedRules(structuredClone(rules));
+    const applying = action === 'START' || action === 'RESUME';
+    const request = applying ? { addRules: expected } : { removeRuleIds: expected.map(rule => rule.id) };
+    return this.#write('SESSION', request, dispatchAtCurrentState, { action, expected, applying, released });
+  }
+
+  write(storeName, supplied, dispatchAtCurrentState) {
+    return this.#write(storeName, supplied, dispatchAtCurrentState);
+  }
+
+  async withReleasedFocusRules(rules, confirm) {
+    const expected = orderedRules(structuredClone(rules));
+    return this.locks.request(LOCK, {mode:'exclusive'}, async () => {
+      const inventory = await this.#focusInventory(expected);
+      if (inventory.focus.length) return false;
+      return confirm();
+    });
+  }
+
+  recoverExpiredFocus(scope, rules, dispatchAtCurrentState) {
+    const expected=orderedRules(structuredClone(rules));
+    const recovery=structuredClone(scope);
+    validateExpiredFocusReleaseScope(recovery);
+    return this.#write('SESSION',{removeRuleIds:expected.map(rule=>rule.id)},dispatchAtCurrentState,
+      {action:'END',expected,applying:false,released:false,recovery});
+  }
+
+  #write(storeName, supplied, dispatchAtCurrentState, focus) {
+    const request = structuredClone(supplied);
+    if (!['SESSION', 'DYNAMIC'].includes(storeName) || !request || Array.isArray(request)
+      || Object.keys(request).some(k => !['addRules', 'removeRuleIds'].includes(k))
+      || !Object.keys(request).length || typeof dispatchAtCurrentState !== 'function') fail('INVALID_LEGACY_DNR_WRITE');
+    const adds = request.addRules ?? [], removes = request.removeRuleIds ?? [];
+    if (!Array.isArray(adds) || !Array.isArray(removes) || adds.some(r => !positiveId(r?.id)) || removes.some(n => !positiveId(n))
+      || new Set(adds.map(r => r.id)).size !== adds.length || new Set(removes).size !== removes.length) fail('INVALID_LEGACY_DNR_WRITE');
+    if (typeof this.locks?.request !== 'function') fail('DNR_WRITER_LOCK_UNAVAILABLE');
+    return this.locks.request(LOCK, { mode: 'exclusive' }, async () => {
+      const journal = await this.store.read();
+      const ids = new Set([...adds.map(r => r.id), ...removes]);
+      // RESERVED/UNCONFIRMED/old-epoch claims still carry obligations. Same hash
+      // does not grant a legacy actor permission to overwrite/remove a runtime claim.
+      if (journal.claims.some(c => c.restore_state !== 'RELEASED' && c.rule_key.rule_store === storeName && ids.has(c.rule_key.rule_id))) fail('DNR_RUNTIME_CLAIM_PROTECTED');
+      const allows = adds.filter(rule => ['allow','allowAllRequests'].includes(rule.action?.type));
+      const dynamicClaims = journal.claims.filter(c => c.restore_state !== 'RELEASED' && c.rule_key.rule_store === 'DYNAMIC');
+      if (allows.length && dynamicClaims.length) {
+        const installed = await this.dnr.getDynamicRules();
+        for (const claim of dynamicClaims) {
+          const rule = installed.find(r => r.id === claim.rule_key.rule_id);
+          if (!rule || await digest(rule) !== claim.rule_sha256) fail('DNR_RUNTIME_PRIORITY_UNCONFIRMED');
+          if (rule.action?.type === 'redirect' || rule.action?.type === 'block') {
+            const priority = rule.priority ?? 1;
+            if (!positiveId(priority) || allows.some(r => !positiveId(r.priority ?? 1) || (r.priority ?? 1) >= priority)) fail('DNR_RUNTIME_PRIORITY_CONFLICT');
+          }
+        }
+      }
+      const method = storeName === 'SESSION' ? 'updateSessionRules' : 'updateDynamicRules';
+      if (typeof this.dnr?.[method] !== 'function') fail('DNR_API_UNAVAILABLE');
+      const before = focus ? await this.#focusInventory(focus.expected) : null;
+      if (focus) {
+        // END may follow PAUSE. A foreign replacement or partial footprint
+        // is never eligible for a successful observation.
+        const validBefore = focus.applying || focus.released
+          ? before.focus.length === 0
+          : canonical(before.focus) === canonical(focus.expected) ||
+            (focus.action === 'END' && before.focus.length === 0);
+        if (!validBefore) fail('FOCUS_DNR_SCOPE_UNCONFIRMED');
+      }
+      let dispatched = false;
+      const send = () => {
+        if (dispatched) fail('DNR_WRITE_ALREADY_DISPATCHED');
+        dispatched = true;
+        // Box an immediately handled Promise: IndexedDB must not wait for Chrome.
+        return { outcome: Promise.resolve(this.dnr[method](request)).then(value => ({ ok: true, value }), error => ({ ok: false, error })) };
+      };
+      // The actor invokes send synchronously within its final local state check.
+      // No authentication/storage await may be appended after that check.
+      const box = await dispatchAtCurrentState(send);
+      if (!dispatched || !box?.outcome) fail('DNR_WRITE_NOT_DISPATCHED');
+      const outcome = await box.outcome;
+      if (!outcome.ok) throw outcome.error;
+      if (!focus) return outcome.value;
+
+      const after = await this.#focusInventory(focus.expected);
+      const expectedAfter = focus.applying ? focus.expected : [];
+      if (canonical(after.focus) !== canonical(expectedAfter) ||
+          canonical(before.unrelated) !== canonical(after.unrelated)) {
+        fail('FOCUS_DNR_READBACK_UNCONFIRMED');
+      }
+      if(focus.recovery){
+        const observed={...focus.recovery,observed_at:new Date().toISOString(),mono_ms:Math.floor(performance.now())};
+        const owned=await Promise.all(focus.expected.map(async rule=>({
+          id:rule.id,canonical_sha256:await digest(rule)
+        })));
+        return expiredFocusReleaseEvidence(observed,owned,after.unrelated.session);
+      }
+      return {
+        action: focus.action,
+        focus_sha256: await digest(focus.expected),
+        session_rules_sha256: await digest(after.focus),
+        unrelated_rules_sha256: await digest(after.unrelated)
+      };
+    });
+  }
+
+  async #focusInventory(expected) {
+    const ids = new Set(expected.map(rule => rule.id));
+    const session = orderedRules(await this.dnr.getSessionRules());
+    const dynamic = orderedRules(await this.dnr.getDynamicRules());
+    return {
+      focus: session.filter(rule => ids.has(rule.id)),
+      unrelated: { session: session.filter(rule => !ids.has(rule.id)), dynamic }
+    };
+  }
+}
+
+/** One gate for each SESSION writer loaded by the shipped, classic Worker. */
+function installMemberDnrWriter(chromeApi, indexedDB, locks, world = globalThis) {
+  if (Object.hasOwn(world, 'FocurveMemberDnrWriter') || Object.hasOwn(world, 'FocurveBrowserDnrCoverage')) fail('DNR_WRITER_ALREADY_INSTALLED');
+  const store = new AdditionalDnrStore(createMemberDB(indexedDB, LEGACY_DNR_REGISTRY_DB));
+  const writer = new LegacyDnrWriter({ store, dnr: chromeApi.declarativeNetRequest, locks });
+  const service = Object.freeze({ store, registry_db: LEGACY_DNR_REGISTRY_DB,
+    write: (request, dispatch) => writer.write('SESSION', request, dispatch),
+    withReleasedFocusRules: (rules, confirm) => writer.withReleasedFocusRules(rules, confirm),
+    recoverExpiredFocus: (scope, rules, dispatch) => writer.recoverExpiredFocus(scope, rules, dispatch),
+    observeFocusWrite: (focus, dispatch) => writer.writeObservedFocus(focus, dispatch) });
+  Object.defineProperty(world, 'FocurveMemberDnrWriter', { value: service, configurable: false, writable: false });
+  const dnr = chromeApi.declarativeNetRequest;
+  const native = ['getSessionRules','updateSessionRules','getDynamicRules','updateDynamicRules'].map(k => [k,dnr[k]]);
+  const actors = new Set(['guest-session','guest-a1','member-site','member-a1']), loaded = new Set();
+  const sameRuntime = () => world.chrome === chromeApi && world.indexedDB === indexedDB && world.navigator?.locks === locks
+    && typeof locks?.request === 'function' && chromeApi.declarativeNetRequest === dnr
+    && native.every(([key,fn]) => typeof fn === 'function' && dnr[key] === fn);
+  const coverage = Object.freeze({
+    bind(actor) {
+      if (!actors.has(actor) || loaded.has(actor)) fail('DNR_WRITER_BINDING_CONFLICT');
+      loaded.add(actor);
+      return service.write;
+    },
+    isCurrent() { return loaded.size === actors.size && sameRuntime(); }
+  });
+  Object.defineProperty(world, 'FocurveBrowserDnrCoverage', { value: coverage, configurable: false, writable: false });
+  return service;
+}
+;return {LEGACY_DNR_REGISTRY_DB,LegacyDnrWriter,installMemberDnrWriter};})();
+modules["src/site-quota-ledger.js"]=(()=>{
+const keyPrefix='focurve.daily-quota:';
+const dayMs=86400000;
+const kstZone='Asia/Seoul';
+const kstOffset=9*3600000;
+const wallTime=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const datePattern=/^\d{4}-\d{2}-\d{2}$/;
+const include=(scope,host)=>host===scope.host||scope.include_subdomains&&host.endsWith('.'+scope.host);
+const scopeKey=scope=>JSON.stringify([scope.host,scope.include_subdomains]);
+const localDay=(zone,now)=>new Intl.DateTimeFormat('en-CA-u-ca-iso8601-nu-latn',{
+ timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'
+}).format(now);
+const dateIndex=utc=>Math.floor((utc+kstOffset)/dayMs)*dayMs;
+const unboundedStart=-Infinity,unboundedEnd=Infinity;
+
+function dayBoundary(zone,now,date){
+ if(zone===kstZone)return dateIndex(now)+dayMs-kstOffset;
+ let low=now,high=now+2*dayMs;
+ while(high-low>1){
+  const mid=Math.floor((low+high)/2);
+  if(localDay(zone,mid)===date)low=mid;else high=mid;
+ }
+ return high;
+}
+
+function preciseDate(value) {
+ if(typeof value!=='string'||!datePattern.test(value))return NaN;
+ const date=Date.parse(value+'T00:00:00.000Z');
+ return Number.isFinite(date)&&new Date(date).toISOString().slice(0,10)===value?date:NaN;
+}
+
+function quotaSchedule(value){
+ if(value===undefined)return null;
+ const invalid=()=>{throw Error('INVALID_QUOTA_SCHEDULE');};
+ if(!value||typeof value!=='object'||Array.isArray(value))invalid();
+ const {weekdays,start_local,end_local,end_day_offset,timezone,start_date,end_date}=value;
+ if(timezone!==kstZone||!Array.isArray(weekdays)||!weekdays.length||new Set(weekdays).size!==weekdays.length||
+  !weekdays.every(day=>Number.isInteger(day)&&day>=1&&day<=7)||
+  typeof start_local!=='string'||typeof end_local!=='string'||!wallTime.test(start_local)||!wallTime.test(end_local)||
+  ![0,1].includes(end_day_offset)||(start_date===null)!==(end_date===null))invalid();
+ const clock=hhmm=>(Number(hhmm.slice(0,2))*60+Number(hhmm.slice(3)))*60000;
+ const start=clock(start_local),end=clock(end_local)+end_day_offset*dayMs;
+ if(end<=start||end-start>dayMs)invalid();
+ const from=start_date===null?unboundedStart:preciseDate(start_date);
+ const until=end_date===null?unboundedEnd:preciseDate(end_date);
+ if(!(from<=until))invalid();
+ return {weekdays,start,end,from,until};
+}
+
+function interval(schedule,day){
+ if(day<schedule.from||day>schedule.until||!schedule.weekdays.includes(new Date(day).getUTCDay()||7))return null;
+ return [day+schedule.start-kstOffset,day+schedule.end-kstOffset];
+}
+
+function scheduleState(schedule,now){
+ if(!schedule)return {active:true,boundary:null};
+ const day=dateIndex(now);
+ let active=false,boundary=Infinity;
+ for(const anchor of [day-dayMs,day]){
+  const bounds=interval(schedule,anchor);
+  if(bounds&&bounds[0]<=now&&now<bounds[1]){
+   active=true;boundary=bounds[1];
+  }
+ }
+ const first=Math.max(schedule.from,day);
+ for(let anchor=first;anchor<=schedule.until&&anchor<=first+7*dayMs;anchor+=dayMs){
+  const bounds=interval(schedule,anchor);
+  if(bounds&&bounds[0]>now){
+   boundary=Math.min(boundary,bounds[0]);break;
+  }
+ }
+ return {active,boundary:Number.isFinite(boundary)?boundary:null};
+}
+
+function* applicationIntervals(schedule,start,end){
+ if(!schedule){yield [start,end,Infinity];return;}
+ for(let anchor=dateIndex(start)-dayMs;anchor<=dateIndex(end-1);anchor+=dayMs){
+  const bounds=interval(schedule,anchor);
+  if(!bounds)continue;
+  const from=Math.max(start,bounds[0]),to=Math.min(end,bounds[1]);
+  if(to>from)yield [from,to,bounds[1]];
+ }
+}
+
+function scheduledDuration(schedule,start,end){
+ let duration=0;
+ for(const [from,to] of applicationIntervals(schedule,start,end))duration+=to-from;
+ return duration;
+}
+
+function quotaLock(policy,schedule){
+ const value=policy.quota_lock;
+ if(value===undefined)return null;
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==2||
+  !Number.isSafeInteger(value.duration_ms)||value.duration_ms<60000||value.duration_ms>dayMs||
+  value.duration_ms%60000!==0||typeof value.repeat!=='boolean')throw Error('INVALID_QUOTA_LOCK');
+ // Package refreshes renew authorization without resetting an existing cycle.
+ // A new limit, schedule or lock starts a new cycle. A title edit keeps the current one.
+ const signature=JSON.stringify([
+  scopeKey(policy.scope),policy.daily_limit_ms,value.duration_ms,value.repeat,
+  schedule&&[[...schedule.weekdays].sort(),schedule.start,schedule.end,schedule.from,schedule.until],
+ ]);
+ return {...value,signature};
+}
+
+function timedState(cycle,lock,now){
+ if(cycle?.signature!==lock.signature)return {used:0,until:null,state:'CHARGING'};
+ if(cycle.until===null)return {used:cycle.used,until:null,state:'CHARGING'};
+ if(now<cycle.until)return {...cycle,state:'LOCKED'};
+ if(!lock.repeat)return {used:cycle.used,until:null,state:'RELEASED'};
+ return {used:0,until:null,state:'CHARGING'};
+}
+
+function timedObservation(entry,cycle,from,end,dayEnd){
+ const {policy,schedule,lock}=entry;
+ const before=timedState(cycle,lock,from);
+ if(before.state==='RELEASED'||before.state==='LOCKED'&&(!lock.repeat||before.until>=end))return null;
+ let used=before.state==='LOCKED'?0:before.used;
+ for(const [start,stop,windowEnd] of applicationIntervals(schedule,Math.max(from,before.until??from),end)){
+  const duration=stop-start;
+  const remaining=policy.daily_limit_ms-used;
+  if(duration>=remaining){
+   const threshold=start+remaining;
+   const until=Math.min(threshold+lock.duration_ms,windowEnd,dayEnd);
+   return {cycle:{signature:lock.signature,used:policy.daily_limit_ms,until},reached:end<until};
+  }
+  used+=duration;
+ }
+ return used===before.used&&before.state==='CHARGING'?null:
+  {cycle:{signature:lock.signature,used,until:null},reached:false};
+}
+
+function quotaPolicies(pack,host){
+ return (pack?.runtime_policies??[]).filter(p=>p.kind==='SITE_TIME'&&p.enabled===true&&
+   Number.isSafeInteger(p.daily_limit_ms)&&p.daily_limit_ms>0&&(!host||include(p.scope,host)));
+}
+
+/** Local quota observations use the selected installation and owner. A
+ * scheduled policy owns a Seoul day, even if a legacy policy uses another zone. */
+function createSiteQuotaLedger(storage,locks){
+ const read=async key=>(await storage.get(key))[key];
+ const key=pack=>keyPrefix+pack.owner_binding_id+':'+pack.executor_id;
+ function groups(pack,host){
+  const byZone=new Map();
+  for(const policy of quotaPolicies(pack,host)){
+   const schedule=quotaSchedule(policy.quota_schedule),lock=quotaLock(policy,schedule);
+   const zone=schedule||lock?kstZone:pack.timezone;
+   if(!byZone.has(zone))byZone.set(zone,[]);
+   byZone.get(zone).push({policy,schedule,lock});
+  }
+  return [...byZone].map(([zone,entries])=>({zone,entries,
+   id:key(pack)+(zone===pack.timezone?'':':'+zone)}));
+ }
+ async function dayTotals(group,now){
+  const date=localDay(group.zone,now),record=await read(group.id);
+  const today=record?.timezone===group.zone&&record?.date===date?record:null;
+  return {date,totals:today?.totals??{},cycles:today?.cycles??{}};
+ }
+ async function plan(pack,now){
+  let boundary=Infinity;
+  const blocked=[],timedCutoffs=[],dailyBlocked=[];
+  let dailyBoundary=Infinity;
+  for(const group of groups(pack)){
+   const {date,totals,cycles}=await dayTotals(group,now);
+   const midnight=dayBoundary(group.zone,now,date);
+   boundary=Math.min(boundary,midnight);
+   for(const {policy,schedule,lock} of group.entries){
+    const state=scheduleState(schedule,now);
+    if(state.boundary!==null)boundary=Math.min(boundary,state.boundary);
+    if(!lock)dailyBoundary=Math.min(dailyBoundary,midnight,state.boundary??Infinity);
+    if(!state.active)continue;
+    if(lock){
+     const cycle=timedState(cycles[policy.policy_id],lock,now);
+     if(cycle.state==='LOCKED'){
+      blocked.push(policy.scope);
+      timedCutoffs.push({scope:policy.scope,until:cycle.until});
+      boundary=Math.min(boundary,cycle.until);
+     }
+    }else if((totals[scopeKey(policy.scope)]??0)>=policy.daily_limit_ms){
+     blocked.push(policy.scope);dailyBlocked.push(policy.scope);
+    }
+   }
+  }
+  return {boundary:Number.isFinite(boundary)?boundary:null,blocked,
+   ...(timedCutoffs.length?{timedCutoffs,dailyBlocked,dailyBoundary:Number.isFinite(dailyBoundary)?dailyBoundary:null}:{})};
+ }
+ async function usage(pack,now){
+  const rows=[];
+  for(const group of groups(pack)){
+   const {date,totals,cycles}=await dayTotals(group,now);
+   for(const {policy:{policy_id,version,scope,daily_limit_ms},schedule,lock} of group.entries){
+    const active=scheduleState(schedule,now).active;
+    const cycle=lock?timedState(cycles[policy_id],lock,now):null;
+    const used_ms=cycle?.used??totals[scopeKey(scope)]??0;
+    rows.push({policy_id,version,date,timezone:group.zone,scope,used_ms,daily_limit_ms,
+     remaining_ms:Math.max(0,daily_limit_ms-used_ms),in_schedule:active,
+     ...(cycle?{lock_mode:'TIMED',lock_state:cycle.state,locked_until_ms:active?cycle.until:null,repeat:lock.repeat}:{})});
+   }
+  }
+  return rows;
+ }
+ async function record(pack,host,start,end,isCurrent){
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<=start||end-start>40000)return false;
+  const selected=groups(pack,host);
+  if(!selected.length)return false;
+  return locks.request(key(pack),async()=>{
+   const updated={};
+   let reached=false;
+   for(const group of selected){
+    if(!isCurrent())return false;
+    const {id,zone,entries}=group,stored=await read(id);
+    if(!isCurrent())return false;
+    const date=localDay(zone,end-1);
+    if(stored?.timezone===zone&&stored.date>date)continue;
+    const same=stored?.timezone===zone&&stored.date===date;
+    const totals=same?{...stored.totals}:{};
+    const cycles=same?{...stored.cycles}:{};
+    let from=Math.max(start,same?stored.lastEnd:0);
+    if(from>=end)continue;
+    const first=localDay(zone,from);
+    if(first!==date)from=dayBoundary(zone,from,first);
+    const durations=new Map();
+    let changed=false;
+    const dayEnd=entries.some(entry=>entry.lock)?dayBoundary(zone,from,date):null;
+    for(const entry of entries){
+     const {policy,schedule,lock}=entry;
+     if(lock){
+      const result=timedObservation(entry,cycles[policy.policy_id],from,end,dayEnd);
+      if(result){cycles[policy.policy_id]=result.cycle;reached||=result.reached;changed=true;}
+      continue;
+     }
+     const scope=scopeKey(policy.scope),duration=scheduledDuration(schedule,from,end);
+     if(duration>0)durations.set(scope,Math.max(duration,durations.get(scope)??0));
+     const before=totals[scope]??0;
+     reached||=before<policy.daily_limit_ms&&before+duration>=policy.daily_limit_ms;
+    }
+    if(!durations.size&&!changed)continue;
+    for(const [scope,duration] of durations)totals[scope]=Math.min(2*dayMs,(totals[scope]??0)+duration);
+    updated[id]={timezone:zone,date,lastEnd:end,totals,...(Object.keys(cycles).length?{cycles}:{})};
+   }
+   if(!isCurrent())return false;
+   if(Object.keys(updated).length)await storage.set(updated);
+   return reached&&isCurrent();
+  });
+ }
+ return {plan,record,usage};
+}
+;return {quotaPolicies,createSiteQuotaLedger};})();
+modules["src/additional-site-windows.js"]=(()=>{const {weeklyStart}=modules["src/additional-schedule-plan.js"];
+
+const day = 86_400_000;
+const wallTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const utcTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const fail = () => { throw Error('INVALID_SITE_TIME_WINDOW'); };
+
+function timestamp(value) {
+  if (typeof value !== 'string' || !utcTime.test(value)) fail();
+  const at = Date.parse(value);
+  if (!Number.isFinite(at) || new Date(at).toISOString() !== value) fail();
+  return at;
+}
+
+function weeklyIntervals(when, now, includeEnded = false, period) {
+  const {weekdays, start_local: start, end_local: end, end_day_offset: offset, timezone} = when;
+  if (!wallTime.test(start ?? '') || !wallTime.test(end ?? '') || ![0,1].includes(offset)
+      || (offset === 0 ? end <= start : end > start)
+      || when.dst_gap !== 'SKIP' || when.dst_overlap !== 'EARLIER_ONCE') fail();
+  const formatter = new Intl.DateTimeFormat('en-CA-u-ca-iso8601-nu-latn', {
+    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  const localDate = formatter.format(now);
+  const today = timestamp(localDate + 'T00:00:00.000Z');
+  const intervals = [];
+  const fromDate=period?.start_date,toDate=period?.end_date;
+  const first=fromDate?timestamp(fromDate+'T00:00:00.000Z'):null;
+  const last=toDate?timestamp(toDate+'T00:00:00.000Z'):null;
+  if((first===null)!==(last===null)||first!==null&&first>last)fail();
+  const firstDay=first===null?today-day:Math.max(today-day,first);
+  const lastDay=last===null?firstDay+15*day:Math.min(last,firstDay+15*day);
+  // Yesterday can still be active for an overnight window. A second week
+  // supplies the next boundary if this week's occurrence crosses a DST gap.
+  for (let startDay = firstDay; startDay <= lastDay; startDay += day) {
+    const date = new Date(startDay).toISOString().slice(0,10);
+    const opening = weeklyStart({localDate:date,startLocal:start,timezone,weekdays});
+    if (opening.status !== 'SCHEDULED') continue;
+    const endDay = startDay + offset * day;
+    const closing = weeklyStart({
+      localDate:new Date(endDay).toISOString().slice(0,10),startLocal:end,timezone,
+      weekdays:[new Date(endDay).getUTCDay() || 7],
+    });
+    if (closing.status !== 'SCHEDULED') continue;
+    const from = timestamp(opening.startAt);
+    const until = timestamp(closing.startAt);
+    if (until <= from || !includeEnded && until <= now) continue;
+    intervals.push([from,until]);
+    if (from > now) break;
+  }
+  return intervals;
+}
+
+function reservationWindowPhase(window, now, period) {
+  if (window.enabled === false) return 'DISABLED';
+  const {when} = window;
+  if (when.recurrence === 'ONCE') {
+    if (now >= timestamp(when.end_at)) return 'ENDED';
+    return now >= timestamp(when.start_at) ? 'ACTIVE' : 'WAITING';
+  }
+  const intervals = weeklyIntervals(when,now,true,period);
+  if (intervals.some(([start,end]) => start <= now && now < end)) return 'ACTIVE';
+  const date = new Intl.DateTimeFormat('en-CA',{timeZone:when.timezone,dateStyle:'short'});
+  if(intervals.some(([,end]) => end <= now && date.format(end) === date.format(now)))return 'ENDED';
+  return period?.end_date&&intervals.every(([,end])=>end<=now)&&
+    new Intl.DateTimeFormat('en-CA-u-ca-iso8601-nu-latn',{timeZone:when.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now)>period.end_date?'ENDED':'WAITING';
+}
+
+/** Projects one already-validated site policy at the supplied time. The
+ * resulting reasons and deadline do not constitute an application receipt. */
+function evaluateSiteWindows(windows, now, period) {
+  if (!Array.isArray(windows) || !Number.isSafeInteger(now) || !Number.isFinite(new Date(now).getTime())) fail();
+  let inBlock = false, hasAllow = false, inAllow = false, next = Infinity;
+  for (const {enabled,kind,when} of windows) {
+    if (enabled === false) continue;
+    if (enabled !== true || !['BLOCK_WINDOW','ALLOW_WINDOW'].includes(kind) || !when) fail();
+    let intervals;
+    if (when.recurrence === 'ONCE') {
+      const start = timestamp(when.start_at), end = timestamp(when.end_at);
+      if (end <= start) fail();
+      intervals = [[start,end]];
+    } else if (when.recurrence === 'WEEKLY') intervals = weeklyIntervals(when,now,false,kind==='BLOCK_WINDOW'?period:undefined);
+    else fail();
+    let active = false;
+    for (const [start,end] of intervals) {
+      active ||= start <= now && now < end;
+      if (start > now) next = Math.min(next,start);
+      if (end > now) next = Math.min(next,end);
+    }
+    if (kind === 'BLOCK_WINDOW') inBlock ||= active;
+    else { hasAllow = true; inAllow ||= active; }
+  }
+  const reasons = [];
+  if (inBlock) reasons.push('BLOCK_WINDOW');
+  if (hasAllow && !inAllow) reasons.push('OUTSIDE_ALLOW_WINDOW');
+  return {reasons,nextCheckAtMs:Number.isFinite(next) ? next : null};
+}
+;return {reservationWindowPhase,evaluateSiteWindows};})();
+modules["integration/always-site-runtime.mjs"]=(()=>{const {AlwaysSiteDnr}=modules["integration/always-site-dnr.mjs"];
+const {AdditionalDnrCoordinator}=modules["src/additional-dnr-coordinator.js"];
+const {AdditionalDnrStore}=modules["src/additional-dnr-store.js"];
+const {createMemberDB}=modules["member-a1/db.mjs"];
+const {LEGACY_DNR_REGISTRY_DB}=modules["src/additional-dnr-legacy-writer.js"];
+const {digest}=modules["a1/contract.mjs"];
+const {createSiteQuotaLedger,quotaPolicies}=modules["src/site-quota-ledger.js"];
+const {evaluateSiteWindows,reservationWindowPhase}=modules["src/additional-site-windows.js"];
+const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const need=(v,c)=>{if(!v)throw Error(c);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Wait for mildly fast server clocks while retaining catalogue expiry and owner checks.
+const MAX_CATALOGUE_ISSUE_WAIT_MS=3000;
+const matches=(rule,url)=>{try{const u=new URL(url),host=u.hostname.toLowerCase().replace(/\.$/,'');return rule.condition.resourceTypes?.includes('main_frame')&&new RegExp(rule.condition.regexFilter,rule.condition.isUrlFilterCaseSensitive?'':'i').test(url)&&!(rule.condition.excludedRequestDomains??[]).some(d=>host===d||host.endsWith('.'+d));}catch{return false;}};
+// Private root composition only. No runtime message endpoint or login promotion.
+function createAlwaysSiteRuntime({chrome,indexedDB,locks,hostPolicy,auth,
+ getCatalogue,browserReservationUsage,assertWritersGuarded=()=>false,authWriteState=()=>globalThis.FocurveMemberAuth?.AuthStore.writeState(),
+ assertDeployment=state=>globalThis.FocurveDeploymentBinding.assertInput(state),now=Date.now,
+ waitForCatalogueIssue=delay=>new Promise(resolve=>setTimeout(resolve,delay))}){
+ need(chrome?.runtime?.id&&indexedDB&&hostPolicy&&auth,'ALWAYS_RUNTIME_DEPENDENCY_REQUIRED');
+ const dnr=chrome.declarativeNetRequest,db=createMemberDB(indexedDB,LEGACY_DNR_REGISTRY_DB),store=new AdditionalDnrStore(db);
+ const coordinator=new AdditionalDnrCoordinator({store,dnr,locks,assertWritersGuarded});
+ const blockedPage=chrome.runtime.getURL('blocked/blocked.html'),alarm='focurve-site-always-refresh';
+ let cache=null,epoch=0,disposed=false,pending=null,lastError=null,startupTask=null;
+ let timeSource=null, boundaryTimer=null, planQueue=Promise.resolve();
+ function serialPlan(operation){
+  const task=planQueue.then(operation);
+  planQueue=task.catch(()=>{});
+  return task;
+ }
+ function scopedPlan(base,timed,next,baseUntil){
+  const sites=new Map(base.map(site=>[site.canonical_host,site]));
+  for(const {scope} of timed){
+   const prior=sites.get(scope.host);
+   sites.set(scope.host,{...prior,canonical_host:scope.host,include_subdomains:scope.include_subdomains||prior?.include_subdomains===true,
+    ...(prior?{}:{purpose:'QUOTA'})});
+  }
+  return {next,sites:[...sites.values()].sort((a,b)=>a.canonical_host.localeCompare(b.canonical_host)),
+   deadlineSnapshot:timed.length?{base,timed,baseUntil}:null};
+ }
+ function persistedPlan(snapshot,timestamp){
+  const base=snapshot.baseUntil===null||timestamp<snapshot.baseUntil?snapshot.base:[];
+  const timed=snapshot.timed.filter(({until})=>timestamp<until);
+  const next=Math.min(...timed.map(({until})=>until),
+   base.length?(snapshot.baseUntil??Infinity):Infinity);
+  const plan=scopedPlan(base,timed,Number.isFinite(next)?next:null,base.length?snapshot.baseUntil:null);
+  if(!plan.deadlineSnapshot&&base.length)plan.deadlineSnapshot={base,timed,baseUntil:snapshot.baseUntil};
+  return plan;
+ }
+ const quota=chrome.storage?.local?createSiteQuotaLedger(chrome.storage.local,locks):null;
+ async function timePlan(entry,timestamp){
+  const sites=new Map();
+  let next=null;
+  for(const policy of entry?.pack.runtime_policies??[]){
+   if(policy.enabled!==true||policy.kind!=='SITE_TIME')continue;
+   const {reasons,nextCheckAtMs}=evaluateSiteWindows(policy.windows,timestamp,policy.reservation);
+   if(nextCheckAtMs!==null&&(next===null||nextCheckAtMs<next))next=nextCheckAtMs;
+   if(!reasons.length)continue;
+   for(const {host,include_subdomains} of [policy.scope,...(policy.reservation?.additional_scopes??[])]){
+    sites.set(host,{canonical_host:host,include_subdomains:include_subdomains||sites.get(host)?.include_subdomains===true});
+   }
+  }
+  if(quota&&entry){
+   const usage=await quota.plan(entry.pack,timestamp);
+   const baseDeadline=Math.min(next??Infinity,usage.dailyBoundary??Infinity);
+   if(usage.boundary!==null&&(next===null||usage.boundary<next))next=usage.boundary;
+   for(const scope of usage.dailyBlocked??usage.blocked){
+    const prior=sites.get(scope.host);
+    sites.set(scope.host,{canonical_host:scope.host,include_subdomains:scope.include_subdomains||prior?.include_subdomains===true,
+      ...(prior?{}:{purpose:'QUOTA'})});
+   }
+   return scopedPlan([...sites.values()],usage.timedCutoffs??[],next,Number.isFinite(baseDeadline)?baseDeadline:null);
+  }
+  return scopedPlan([...sites.values()],[],next,next);
+ }
+ const owner=async()=>{
+  const state=await (typeof auth.browserStatus==='function'?auth.browserStatus():auth.status());
+  need(state.phase==='LINKED'&&/^[1-9][0-9]*$/.test(state.owner_user_id)&&UUID.test(state.executor_id)&&!state.error&&!state.recovery_pending,'MEMBER_AUTH_REQUIRED');
+  assertDeployment(state);return state;
+ };
+ const liveCatalogue=entry=>!!entry&&!disposed&&cache===entry&&entry.epoch===epoch&&now()>=entry.original.issued_at_ms&&
+  now()<entry.original.expires_at_ms&&authWriteState()===entry.authToken&&!entry.authToken?.pending;
+ const current=entry=>liveCatalogue(entry)&&(!entry.timeSource||entry.timeSource===timeSource&&entry.timeSource.current())&&
+  (entry.timePlan.next===null||now()<entry.timePlan.next);
+ const source={read:async()=>{need(cache&&current(cache),'ALWAYS_NOT_CURRENT');const entry=cache;return {original:structuredClone(entry.original),reservations:structuredClone(entry.timePlan?.sites??[]),reservationBoundary:entry.timePlan?.next??null,deadlineSnapshot:structuredClone(entry.timePlan.deadlineSnapshot),isCurrent:()=>current(entry)};},verifyOriginal:async original=>cache&&current(cache)&&await digest(original)===cache.originalHash,isCurrent:()=>cache&&current(cache)};
+ const priorityProof=async({rules,dynamic,session})=>{
+  if(rules.some(r=>r.action?.type!=='redirect'))return false;
+  const minimum=Math.min(...rules.map(r=>r.priority));
+  // Our exceptions emit no allow action. Refuse any existing allow that could
+  // suppress our BLOCK; other purposes' block/redirect effects are left intact.
+  return [...dynamic,...session].every(r=>!['allow','allowAllRequests'].includes(r.action?.type)||Number.isSafeInteger(r.priority)&&r.priority<minimum);
+ };
+ const controller=new AlwaysSiteDnr({coordinator,hostPolicy,source,blockedPageUrl:blockedPage,verifyCoexistence:priorityProof,now});
+ // Recovery may retain an already installed effect only for its original, still-live lease.
+ // No account queue entry, network request, ledger write, or Chrome mutation is allowed here.
+ async function inspectRecovery(expected,{requireClosed=false}={}){
+  const {owner_user_id,executor_id,server_url,web_origin}=expected??{};
+  if(disposed||!/^[1-9][0-9]*$/.test(owner_user_id)||!UUID.test(executor_id))return false;
+  if(globalThis.FOCURVE_DEPLOYMENT?.contract==='TEAM_BETA_API_1'){
+   try{globalThis.FocurveDeploymentBinding.assertInput({server_url,web_origin});}catch{return false;}
+  }else if(server_url!=='https://localhost:18449/api/v1'||web_origin!=='https://localhost:18449')return false;
+  return controller.serial(()=>coordinator.exclusive(async()=>{
+   const row=await controller.read(),registry=await store.read(),dynamic=await dnr.getDynamicRules();
+   const claims=registry.claims.filter(c=>c.restore_state!=='RELEASED');
+   if(registry.operations.some(op=>op.state!=='RELEASED'))return false;
+   if(!row||row.phase==='CLOSED'){
+    if(dynamic.length||claims.length||row?.groups.some(g=>g.released!==true))return false;
+    return requireClosed?'CLOSED':true;
+   }
+   if(requireClosed)return false;
+   const live=row.groups.filter(g=>!g.released),original=row.current_source;
+   if(row.phase!=='ACTIVE'||live.length!==1||row.owner_key!=='MEMBER:'+owner_user_id||row.executor_id!==executor_id||
+      original?.owner_key!==row.owner_key||original.executor_id!==executor_id||original.installation_id!==executor_id||
+      original.extension_id!==chrome.runtime.id||original.web_origin!==web_origin||original.server_url!==server_url||
+      original.expires_at_ms!==row.current_expires_at_ms||!Number.isSafeInteger(row.current_expires_at_ms)||
+      row.reservation_boundary_ms!=null&&now()>=row.reservation_boundary_ms||
+      now()<original.issued_at_ms||now()>=original.expires_at_ms||await digest(original)!==row.current_source_sha256)return false;
+   const group=live[0];
+   if(group.effect_evidence?.kind!=='OWNED_DNR_READBACK'||!group.rules.length||
+      claims.length!==group.rules.length||group.claims.length!==claims.length||dynamic.length!==claims.length)return false;
+   for(const rule of group.rules){
+    const saved=group.claims.find(c=>c.rule_key.rule_id===rule.id),actual=claims.find(c=>c.claim_id===saved?.claim_id);
+    if(!saved||!actual||actual.restore_state!=='APPLIED'||actual.rule_key.rule_store!=='DYNAMIC'||
+       actual.rule_key.rule_id!==rule.id||actual.generation!==group.generation||actual.owner_binding_id!==row.owner_binding_id||
+       actual.rule_sha256!==saved.rule_sha256||actual.rule_sha256!==await digest(rule))return false;
+   }
+   await controller.verifyFootprint(row);
+   return !disposed&&now()<row.current_expires_at_ms;
+  }));
+ }
+ async function retainRecoveryLease(){
+  const retained=r=>r?.browser_lease_held===true&&r.account_channel==='BROWSER_LOGIN_1'&&
+   ['AUTH_RECOVERY_REQUIRED','REQUESTING','LINK_PENDING'].includes(r.phase);
+  const r=await auth.store?.get();
+  if(!retained(r)||!await inspectRecovery(r))return 0;
+  const row=await controller.read(),last=await auth.store.get();
+  if(!retained(last)||last.owner_user_id!==r.owner_user_id||last.executor_id!==r.executor_id||
+     last.server_url!==r.server_url||last.web_origin!==r.web_origin||row?.phase!=='ACTIVE'||
+     row.owner_key!=='MEMBER:'+r.owner_user_id||row.executor_id!==r.executor_id||now()>=row.current_expires_at_ms)return 0;
+  return row.current_expires_at_ms;
+ }
+ const rulePurpose=rule=>rule.action?.redirect?.url?.startsWith(blockedPage+'?')
+  ?new URL(rule.action.redirect.url).searchParams.get('purpose'):null;
+ const reservationRule=rule=>rulePurpose(rule)==='RESERVATION';
+ const siteTimeRule=rule=>['RESERVATION','QUOTA'].includes(rulePurpose(rule));
+ async function enforceOpenSiteTime(tabId,entry=cache){
+  if(!current(entry)||!entry.timePlan.sites.length||!chrome.tabs?.get)return;
+  const tab=await chrome.tabs.get(tabId).catch(()=>null);
+  if(!tab?.active||tab.incognito||tab.pendingUrl||!tab.url)return;
+  const rules=await dnr.getDynamicRules();
+  if(!rules.some(rule=>siteTimeRule(rule)&&matches(rule,tab.url)))return;
+  const latest=await chrome.tabs.get(tabId).catch(()=>null);
+  if(current(entry)&&latest?.active&&!latest.incognito&&!latest.pendingUrl&&latest.url===tab.url){
+   await chrome.tabs.update(tabId,{url:tab.url}).catch(()=>{});
+  }
+ }
+ const onTabActivated=({tabId})=>{void enforceOpenSiteTime(tabId).catch(()=>{});};
+ chrome.tabs?.onActivated?.addListener(onTabActivated);
+ function verifiedTime(executor){
+  return timeSource?.pack.executor_id===executor&&timeSource.current()?timeSource:null;
+ }
+ async function applyPlan(entry,timestamp){
+  const {original,timePlan:plan}=entry;
+  const hasNewSiteTimeBlock=plan.sites.some(site=>
+   !cache?.timePlan.sites.some(previous=>previous.canonical_host===site.canonical_host&&previous.include_subdomains===site.include_subdomains));
+  cache=entry;
+  // Share the installation writer epoch; do not take over every refresh.
+  if((await store.read()).writer_epoch===0)await coordinator.startWriter();
+  const result=await controller.onSettingsChanged({});
+  need(current(entry),'ALWAYS_NOT_CURRENT');
+  clearTimeout(boundaryTimer);boundaryTimer=null;
+  if(plan.next!==null)boundaryTimer=setTimeout(runRefresh,Math.min(2147483647,Math.max(0,plan.next-now())));
+  boundaryTimer?.unref?.();
+  await chrome.alarms.create(alarm,{when:Math.min(original.expires_at_ms,timestamp+30000,plan.next??Infinity)});
+  lastError=null;
+  if(browserReservationUsage&&entry.timeSource)void reportQuotaEnforcement(entry).catch(()=>{});
+  if(hasNewSiteTimeBlock&&chrome.tabs?.query){
+   void chrome.tabs.query({active:true}).then(tabs=>Promise.all(tabs.map(tab=>enforceOpenSiteTime(tab.id,entry)))).catch(()=>{});
+  }
+  return result;
+ }
+ function reconcileLocalTime(){
+  return serialPlan(async()=>{
+   const entry=cache;
+   if(!liveCatalogue(entry))return false;
+   const candidate=verifiedTime(entry.original.executor_id);
+   const snapshot=entry.restored&&entry.timePlan.deadlineSnapshot;
+   if(!candidate&&!snapshot)return false;
+   const timestamp=now();
+   const plan=candidate?await timePlan(candidate,timestamp):persistedPlan(snapshot,timestamp);
+   if(!liveCatalogue(entry)||candidate&&(candidate!==timeSource||!candidate.current()))return false;
+   await applyPlan({...entry,timeSource:candidate,timePlan:plan,restored:!candidate&&!!plan.deadlineSnapshot},timestamp);
+   return true;
+  });
+ }
+ function recoverTimedDeadline(row){
+  return serialPlan(async()=>{
+   if(cache||row?.phase!=='ACTIVE'||!row.deadline_snapshot||now()>=row.current_expires_at_ms)return false;
+   const before=await owner(),token=authWriteState(),attempt=epoch,original=row.current_source;
+   if(!token||token.pending||original?.purpose!=='SITE_ALWAYS'||original.owner_key!=='MEMBER:'+before.owner_user_id||
+      original.executor_id!==before.executor_id||original.installation_id!==before.executor_id||original.extension_id!==chrome.runtime.id||
+      original.web_origin!==before.web_origin||original.server_url!==before.server_url||
+      original.expires_at_ms!==row.current_expires_at_ms||await digest(original)!==row.current_source_sha256||
+      await digest(row.deadline_snapshot)!==row.deadline_snapshot_sha256||
+      !same(row,await controller.read())||epoch!==attempt||authWriteState()!==token||disposed)return false;
+   const timestamp=now();
+   if(timestamp<original.issued_at_ms||timestamp>=original.expires_at_ms)return false;
+   const plan=persistedPlan(row.deadline_snapshot,timestamp);
+   await applyPlan({original,originalHash:row.current_source_sha256,epoch,authToken:token,
+    timeSource:null,timePlan:plan,restored:!!plan.deadlineSnapshot},timestamp);
+   return true;
+  });
+ }
+ function refresh({afterPending=false}={}){
+  if(pending){
+   // Settings saved after an in-flight catalogue was read need a new read.
+   if(afterPending)return pending.catch(()=>{}).then(()=>refresh());
+   return pending;
+  }
+  const task=(async()=>{
+   need(!disposed,'ALWAYS_RUNTIME_DISPOSED');const attemptEpoch=epoch;
+   const before=await owner(),expected={owner_user_id:before.owner_user_id,executor_id:before.executor_id};
+   const fetchCatalogue=getCatalogue??(input=>auth.browserSiteCatalogue(input));
+   need(typeof fetchCatalogue==='function','ALWAYS_SOURCE_REQUIRED');
+   const token=authWriteState();need(token&&token.pending===false,'AUTH_WRITE_PENDING');
+   const original=await fetchCatalogue(expected),after=await owner();
+   need(after.owner_user_id===before.owner_user_id&&after.executor_id===before.executor_id&&authWriteState()===token&&!token?.pending,'AUTH_OWNER_MISMATCH');
+   const observedAt=now();
+   need(original?.purpose==='SITE_ALWAYS'&&original.owner_key==='MEMBER:'+before.owner_user_id&&original.executor_id===before.executor_id&&original.installation_id===before.executor_id&&original.extension_id===chrome.runtime.id&&original.server_url===before.server_url&&original.web_origin===before.web_origin&&UUID.test(original.configuration_id)&&Number.isSafeInteger(original.revision)&&original.revision>0&&original.catalog_complete===true&&Array.isArray(original.sites)&&Number.isSafeInteger(original.issued_at_ms)&&Number.isSafeInteger(original.expires_at_ms)&&original.issued_at_ms<original.expires_at_ms&&original.expires_at_ms>observedAt&&typeof original.server_instance==='string'&&original.server_instance.length>0,'ALWAYS_CATALOGUE_INVALID');
+   const hash=await digest({owner:original.owner_key,executor:original.executor_id,id:original.configuration_id,revision:original.revision,sites:original.sites});
+   need(hash===original.policy_sha256,'ALWAYS_CATALOGUE_HASH');
+   const originalHash=await digest(original);need(epoch===attemptEpoch&&!disposed,'ALWAYS_NOT_CURRENT');need(authWriteState()===token&&token.pending===false,'AUTH_WRITE_PENDING');
+   let timestamp=now();
+   if(original.issued_at_ms>timestamp){
+    // Keep a valid existing effect during the wait, without making the new catalogue eligible early.
+    const previous=cache,scheduled=timeSource;
+    // A saved schedule can supersede the cached plan before its new
+    // catalogue becomes usable. Verify the old catalogue lease independently.
+    const previousLeaseValid=()=>!previous||liveCatalogue(previous)&&
+      (previous.timePlan.next===null||now()<previous.timePlan.next);
+    const eligibleAt=original.issued_at_ms;
+    need(eligibleAt-timestamp<=MAX_CATALOGUE_ISSUE_WAIT_MS&&previousLeaseValid(),'ALWAYS_CATALOGUE_INVALID');
+    if(previous?.original.configuration_id===original.configuration_id){
+     need(original.revision>=previous.original.revision,'ALWAYS_STALE_REVISION');
+     need(original.revision!==previous.original.revision||original.policy_sha256===previous.original.policy_sha256,'ALWAYS_REVISION_CONFLICT');
+    }
+    const verifiedSchedule=scheduled?.pack.executor_id===before.executor_id&&scheduled.current()?scheduled:null;
+    const boundary=verifiedSchedule?(await timePlan(verifiedSchedule,timestamp)).next:null;
+    const deadline=Math.min(previous?.original.expires_at_ms??Infinity,previous?.timePlan.next??Infinity,boundary??Infinity);
+    const remaining=eligibleAt-now();
+    need(eligibleAt<deadline&&remaining<=MAX_CATALOGUE_ISSUE_WAIT_MS,'ALWAYS_CATALOGUE_INVALID');
+    if(remaining>0)await waitForCatalogueIssue(remaining);
+    const confirmed=await owner();
+    timestamp=now();
+    need(confirmed.owner_user_id===before.owner_user_id&&confirmed.executor_id===before.executor_id&&authWriteState()===token&&!token.pending,'AUTH_OWNER_MISMATCH');
+    need(epoch===attemptEpoch&&!disposed&&cache===previous&&timeSource===scheduled&&(!verifiedSchedule||verifiedSchedule.current()),'ALWAYS_NOT_CURRENT');
+    need(timestamp<deadline&&previousLeaseValid(),'ALWAYS_CATALOGUE_INVALID');
+   }
+   need(Number.isSafeInteger(timestamp)&&original.issued_at_ms<=timestamp&&original.expires_at_ms>timestamp,'ALWAYS_CATALOGUE_INVALID');
+   return serialPlan(async()=>{
+    const candidate=verifiedTime(before.executor_id);
+    const observed=now();
+    const snapshot=cache?.restored&&cache.original.executor_id===before.executor_id&&cache.authToken===token
+     ?cache.timePlan.deadlineSnapshot:null;
+    const plan=candidate||!snapshot?await timePlan(candidate,observed):persistedPlan(snapshot,observed);
+    need(epoch===attemptEpoch&&authWriteState()===token,'ALWAYS_NOT_CURRENT');
+    if(candidate)need(candidate===timeSource&&candidate.current(),'ALWAYS_NOT_CURRENT');
+    return applyPlan({original:structuredClone(original),originalHash,epoch,authToken:token,
+     timeSource:candidate,timePlan:plan,restored:!candidate&&!!plan.deadlineSnapshot},observed);
+   });
+  })().catch(async error=>{
+   lastError=error.message;cache=null;epoch++;
+   let deadline=0;
+   if(['MEMBER_AUTH_REQUIRED','AUTH_RESPONSE_UNCONFIRMED'].includes(error.message)){
+    try{deadline=await retainRecoveryLease();}catch{}
+   }
+   if(!deadline){try{await controller.close('AUTHORITY_UNCONFIRMED');}catch{}}
+   try{await chrome.alarms.create(alarm,{when:Math.min(now()+5000,deadline||Infinity)});}catch{}
+   throw error;
+  }).finally(()=>{if(pending===task)pending=null;});
+  pending=task;
+  return task;
+ }
+ // A focus snapshot can leave an effect to the independent dynamic writer only
+ // after its exact registered host versions and installed rules have been read back.
+ async function assertFocusCoverage(sites,identity){
+  const entry=cache;
+  need(current(entry)&&entry.original.owner_key===identity.owner_key&&entry.original.executor_id===identity.executor_id&&
+    Array.isArray(sites)&&sites.length===entry.original.sites.length,'ALWAYS_COVERAGE_UNCONFIRMED');
+  const registered=new Map(entry.original.sites.map(s=>[s.site_id,s]));
+  for(const site of sites){
+   const actual=registered.get(site.site_id);
+   need(actual&&actual.version===site.version&&actual.canonical_host===site.canonical_host&&
+      actual.include_subdomains===site.include_subdomains&&actual.access_policy===site.access_policy&&
+      actual.block_timing===site.block_timing,'ALWAYS_COVERAGE_CHANGED');
+  }
+  const row=await controller.read();
+  need(row?.phase==='ACTIVE'&&(row.catalogue_sha256??row.policy_sha256)===entry.original.policy_sha256,'ALWAYS_COVERAGE_UNCONFIRMED');
+  await controller.verifyFootprint(row);need(current(entry),'ALWAYS_NOT_CURRENT');
+ }
+ function refreshAtBoundary(){
+  return reconcileLocalTime().catch(error=>{lastError=error.message;}).then(()=>refresh());
+ }
+ function runRefresh(){
+  void refreshAtBoundary().catch(()=>{});
+ }
+ function setSiteTimePackage(pack,isCurrent){
+  if(disposed)return Promise.resolve();
+  const next=pack?.runtime_policies?.some(policy=>policy.kind==='SITE_TIME'&&(policy.windows?.length||policy.enabled===true&&policy.daily_limit_ms>0))
+   &&typeof isCurrent==='function'&&isCurrent() ? {pack:structuredClone(pack),current:isCurrent}:null;
+  if(next&&timeSource?.pack.package_id===next.pack.package_id){timeSource.current=isCurrent;return Promise.resolve();}
+  if(!next&&!timeSource)return Promise.resolve();
+  timeSource=next;
+  return refresh({afterPending:true});
+ }
+ async function logout(){epoch++;cache=null;startupTask=null;timeSource=null;clearTimeout(boundaryTimer);boundaryTimer=null;return controller.onLogout();}
+ function startup(){if(startupTask)return startupTask;const task=(async()=>{const row=await controller.read();if(row&&row.phase!=='CLOSED'&&(row.phase!=='ACTIVE'||now()>=row.current_expires_at_ms))await controller.recover();
+  else await recoverTimedDeadline(row).catch(error=>{lastError=error.message;});
+  return refresh();})();startupTask=task;task.catch(async error=>{if(startupTask===task)startupTask=null;lastError=error.message;try{await chrome.alarms.create(alarm,{when:now()+5000});}catch{}});return task;}
+ async function getOwnedEffect(draft,detail,receipt=null){
+  if(pending&&(!cache||!current(cache))){try{await pending;}catch{return null;}}
+  const observedNow=receipt&&now===Date.now?performance.timeOrigin+performance.now():now();
+  const entry=cache;if(!entry||!current(entry)||draft?.outcome!=='BLOCKED'||!Number.isSafeInteger(draft.fence)||draft.fence<1||draft.web_origin!==entry.original.web_origin||draft.owner_key!==entry.original.owner_key||draft.executor_id!==entry.original.executor_id||!UUID.test(draft.navigation_id)||!(UUID.test(detail?.documentId)||typeof detail?.documentId==='string'&&/^[0-9a-f]{32}$/i.test(detail.documentId))||detail.tabId!==draft.tab_id||detail.frameId!==0||detail.documentLifecycle!=='active'||!Number.isFinite(detail.timeStamp)||!Number.isFinite(draft.started_at)||detail.timeStamp<draft.started_at||detail.timeStamp>observedNow)return null;
+  let ruleTarget='https://'+draft.target_host+'/';
+  if(receipt){
+   if(receipt.kind!=='OWN_REDIRECT_DOCUMENT'||receipt.tabId!==detail.tabId||receipt.frameId!==0||receipt.documentId!==detail.documentId||
+     receipt.documentLifecycle!==detail.documentLifecycle||receipt.redirectUrl!==detail.url||receipt.confirmedAt!==detail.timeStamp||
+     !Number.isFinite(receipt.redirectedAt)||receipt.redirectedAt<draft.started_at||receipt.redirectedAt>detail.timeStamp||typeof receipt.isCurrent!=='function')return null;
+   if(!URL.canParse(receipt.sourceUrl))return null;
+   const url=new URL(receipt.sourceUrl);
+   if(!['http:','https:'].includes(url.protocol)||url.hostname.toLowerCase().replace(/\.$/,'')!==draft.target_host)return null;
+   ruleTarget=receipt.sourceUrl;
+  }else if(!Array.isArray(detail.transitionQualifiers)||detail.transitionQualifiers.includes('client_redirect'))return null;
+  const documentCurrent=async()=>{
+   if(receipt)return await receipt.isCurrent()===true;
+   const frame=await chrome.webNavigation.getFrame({tabId:detail.tabId,frameId:0,documentId:detail.documentId});
+   return frame?.documentId===detail.documentId&&(frame.frameId===undefined||frame.frameId===0)&&frame.documentLifecycle==='active'&&frame.url===detail.url&&!frame.errorOccurred;
+  };
+  const authenticated=await owner();if(authenticated.executor_id!==draft.executor_id||'MEMBER:'+authenticated.owner_user_id!==draft.owner_key||!current(entry))return null;
+  const row=await controller.read();if(row?.phase!=='ACTIVE'||row.owner_key!==draft.owner_key||row.executor_id!==draft.executor_id)return null;
+  const site=hostPolicy.select(entry.original.sites,'https://'+draft.target_host+'/');
+  if(!site||site.site_id!==draft.site_id||site.version!==draft.policy_version||site.canonical_host!==draft.policy_host||site.access_policy!=='BLOCK'||site.block_timing!=='ALWAYS')return null;
+  const group=row.groups.find(g=>!g.released&&g.effect_evidence?.kind==='OWNED_DNR_READBACK'&&g.effect_evidence.observed_at_ms<=draft.started_at&&g.original.configuration_id===entry.original.configuration_id&&g.original.revision===entry.original.revision);
+  if(!group)return null;
+  const historical=[row.current_source,row.previous_source,group.original].some(o=>o&&o.configuration_id===entry.original.configuration_id&&o.revision===entry.original.revision&&Number.isSafeInteger(o.issued_at_ms)&&o.issued_at_ms<=draft.started_at&&o.expires_at_ms>=detail.timeStamp);if(!historical)return null;
+  const rule=group.rules.find(r=>r.action.redirect.url===detail.url&&matches(r,ruleTarget));
+  if(!rule)return null;
+  if(!await documentCurrent())return null;
+  const inventory=await store.read(),claim=inventory.claims.find(c=>group.claims.some(g=>g.claim_id===c.claim_id)&&c.rule_key.rule_id===rule.id&&c.rule_key.rule_store==='DYNAMIC'&&c.owner_binding_id===row.owner_binding_id&&c.generation===group.generation&&c.restore_state==='APPLIED');
+  if(!claim)return null;
+  const actual=await dnr.getDynamicRules(),native=actual.find(r=>r.id===rule.id);if(!native||await digest(native)!==claim.rule_sha256||await digest(rule)!==claim.rule_sha256)return null;
+  const fresh=await controller.read();if(!await documentCurrent()||!current(entry)||fresh?.phase!=='ACTIVE'||fresh.policy_sha256!==row.policy_sha256||!same(fresh.groups,row.groups))return null;
+  return {kind:'MATCHED_OWN_RULE',fence:draft.fence,owner_key:draft.owner_key,executor_id:draft.executor_id,site_id:draft.site_id,policy_version:draft.policy_version,navigation_id:draft.navigation_id,tab_id:draft.tab_id,document_id:detail.documentId,target_host:draft.target_host,rule_id:rule.id,redirect_url:detail.url};
+ }
+ function shouldTrackQuota(executor,host){
+  const source=timeSource;
+  return !!quota&&source?.pack.executor_id===executor&&source.current()&&quotaPolicies(source.pack,host).length>0;
+ }
+ function captureQuota(executor,host){
+  if(disposed||!shouldTrackQuota(executor,host))return null;
+  const source=timeSource,authToken=authWriteState();
+  if(!authToken||authToken.pending)return null;
+  const isCurrent=()=>!disposed&&source===timeSource&&source.current()&&authWriteState()===authToken;
+  return (start,end)=>recordQuota(source,host,start,end,isCurrent);
+ }
+ async function observeQuota(executor,host,start,end){
+  return captureQuota(executor,host)?.(start,end);
+ }
+ async function recordQuota(source,host,start,end,isCurrent){
+  if(!isCurrent())return;
+  const from=Math.max(start,Date.parse(source.pack.issued_at));
+  const reached=await quota.record(source.pack,host,from,end,isCurrent);
+  if(browserReservationUsage&&isCurrent()) {
+   void owner().then(state=>browserReservationUsage.observe(state,source.pack,host,from,end,isCurrent)).catch(()=>{});
+  }
+  if(!reached||!isCurrent())return;
+  const applied=await reconcileLocalTime().catch(()=>false);
+  if(!applied&&isCurrent())await refresh({afterPending:true});
+ }
+ async function reportQuotaEnforcement(entry){
+  const installation=await owner();
+  if(!current(entry)||installation.phase!=='LINKED'||!installation.account_only||
+     installation.error||installation.executor_id!==entry.original.executor_id)return;
+  const proof=await siteTimeReadback(installation.executor_id);
+  if(!proof||!current(entry))return;
+  const pack=entry.timeSource.pack;
+  for(const claim of proof.quotaEnforcement){
+   if(!current(entry))return;
+   const sample={sample_id:crypto.randomUUID(),package_id:pack.package_id,
+    observed_ms:claim.observed_ms,locked_until_ms:claim.locked_until_ms};
+   try{await auth.browserRecordReservationUsage(installation,claim.policy_id,sample);}catch{}
+  }
+ }
+ async function siteTimeReadback(expectedExecutor){
+  const entry=cache;
+  if(!entry?.timeSource||!current(entry)||entry.original.executor_id!==expectedExecutor)return null;
+  return controller.serial(async()=>{
+   if(!current(entry))return null;
+   const row=await controller.read();
+   if(row&&(!['ACTIVE','CLOSED'].includes(row.phase)||row.executor_id!==expectedExecutor||
+      row.owner_key!==entry.original.owner_key))return null;
+   const timestamp=now(),pack=entry.timeSource.pack;
+   const owned=row?.phase==='ACTIVE'?row.groups.filter(group=>!group.released).flatMap(group=>group.rules):[];
+   const expected=owned.filter(siteTimeRule);
+   const actual=(await dnr.getDynamicRules()).filter(siteTimeRule);
+   if(expected.length!==actual.length)return null;
+   const hashes=new Map(await Promise.all(actual.map(async rule=>[rule.id,await digest(rule)])));
+   for(const rule of expected)if(hashes.get(rule.id)!==await digest(rule))return null;
+   const reservations=[],windowRules=actual.filter(reservationRule);
+   for(const policy of pack.runtime_policies){
+    if(policy.kind!=='SITE_TIME')continue;
+    const installed=[policy.scope,...(policy.reservation?.additional_scopes??[])].every(scope=>
+     windowRules.some(rule=>matches(rule,'https://'+scope.host+'/')));
+    for(const window of policy.windows){
+     if(window.kind!=='BLOCK_WINDOW')continue;
+     const phase=policy.enabled?reservationWindowPhase(window,timestamp,policy.reservation):'DISABLED';
+     if(phase==='ACTIVE'&&!installed)continue;
+     reservations.push({policy_id:policy.policy_id,version:policy.version,window_id:window.window_id,phase});
+    }
+   }
+   const quotaRows=quota?await quota.usage(pack,timestamp):[];
+   const quotaRules=actual.filter(rule=>rulePurpose(rule)==='QUOTA');
+   const quotaEnforcement=quotaRows.flatMap(usage=>{
+    if(usage.lock_mode!=='TIMED')return [];
+    const expectedLock=usage.in_schedule&&usage.lock_state==='LOCKED';
+    const installed=quotaRules.some(rule=>matches(rule,'https://'+usage.scope.host+'/'));
+    if(expectedLock!==installed||expectedLock&&usage.locked_until_ms<=now())return [];
+    return [{policy_id:usage.policy_id,observed_ms:timestamp,
+     locked_until_ms:expectedLock?usage.locked_until_ms:null}];
+   });
+   const daily_quotas=quotaRows.map(({scope,...usage})=>({
+    ...usage,blocked:usage.in_schedule&&(usage.lock_mode==='TIMED'?usage.lock_state==='LOCKED':usage.remaining_ms===0)&&
+     actual.some(rule=>siteTimeRule(rule)&&matches(rule,'https://'+scope.host+'/')),
+   }));
+   return current(entry)?{reservations,daily_quotas,quotaEnforcement}:null;
+  });
+ }
+ const onAlarm=event=>{if(event.name===alarm)void controller.onDeadline().then(()=>cache?refreshAtBoundary():startup()).catch(async error=>{lastError=error.message;try{await chrome.alarms.create(alarm,{when:now()+5000});}catch{}});};
+ chrome.alarms.onAlarm.addListener(onAlarm);
+ const onStartup=()=>{void startup().catch(async error=>{lastError=error.message;try{await chrome.alarms.create(alarm,{when:now()+5000});}catch{}});};chrome.runtime.onStartup?.addListener(onStartup);
+ return Object.freeze({refresh,startup,logout,setSiteTimePackage,siteTimeReadback,
+  reservationStates:async executor=>(await siteTimeReadback(executor))?.reservations??null,
+  shouldTrackQuota,captureQuota,observeQuota,getOwnedEffect,inspectRecovery,assertFocusCoverage,status:async()=>({state:(await controller.read())?.phase??'CLOSED',last_error:lastError}),dispose:async()=>{disposed=true;epoch++;cache=null;clearTimeout(boundaryTimer);chrome.alarms.onAlarm.removeListener?.(onAlarm);chrome.runtime.onStartup?.removeListener?.(onStartup);chrome.tabs?.onActivated?.removeListener(onTabActivated);return controller.close('DISPOSE');},controller});
+}
+;return {createAlwaysSiteRuntime};})();
+modules["src/confirmed-usage-delivery.js"]=(()=>{const {digest}=modules["a1/contract.mjs"];
+
+const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
+const terminal = new Set(['ACCEPTED', 'DUPLICATE']);
+const measured = new Set(['COUNTED', 'QUARANTINED']);
+
+function storageKey(scope) {
+  if (!/^[1-9][0-9]*$/.test(scope?.owner_user_id) || !uuid(scope.executor_id) ||
+      !uuid(scope.owner_binding_id) || typeof scope.web_origin !== 'string') {
+    throw Error('USAGE_SCOPE_UNAVAILABLE');
+  }
+  return 'confirmed-usage:' + JSON.stringify([scope.web_origin, scope.owner_user_id, scope.executor_id, scope.owner_binding_id]);
+}
+
+function validateReceipt(row, receipt) {
+  return receipt?.item_id === row.segment.segment_id && receipt.payload_sha256 === row.segment.payload_sha256;
+}
+
+// This queue accepts sealed segments from the protected clock/capture composition.
+function createConfirmedUsageDelivery({db, isCurrent, submit, status, capacity = 256}) {
+  let serial = Promise.resolve();
+  function ordered(operation) {
+    const next = serial.then(operation);
+    serial = next.catch(() => {});
+    return next;
+  }
+
+  function transaction(key, mode, change) {
+    let failure;
+    return db.transaction(mode, (tx, done) => {
+      const store = tx.objectStore('metadata');
+      const query = store.get(key);
+      query.onsuccess = () => {
+        try {
+          const before = query.result?.rows ?? [];
+          if (!Array.isArray(before)) throw Error('USAGE_OUTBOX_INVALID');
+          const after = change(before);
+          if (after !== before) {
+            if (after.length) store.put({key, rows:after});
+            else store.delete(key);
+          }
+          done(after);
+        } catch (error) {
+          failure = error;
+          tx.abort();
+        }
+      };
+    }).catch(error => { throw failure ?? error; });
+  }
+
+  function assertCurrent(scope) {
+    const current = isCurrent(scope);
+    if (current && typeof current.then === 'function') Promise.resolve(current).catch(() => {});
+    if (current !== true) throw Error('USAGE_SCOPE_CHANGED');
+  }
+
+  async function enqueue(scope, segments) {
+    const key = storageKey(scope);
+    assertCurrent(scope);
+    const list = structuredClone(segments);
+    if (!Array.isArray(list) || list.length > 100) throw Error('USAGE_CAPTURE_INVALID');
+    for (const segment of list) {
+      const {payload_sha256,...payload} = segment;
+      if (!uuid(segment.segment_id) || segment.executor_id !== scope.executor_id ||
+          segment.owner_binding_id !== scope.owner_binding_id || !segment.clock ||
+          await digest(payload) !== payload_sha256) throw Error('USAGE_CAPTURE_INVALID');
+    }
+    return ordered(() => transaction(key, 'readwrite', before => {
+      assertCurrent(scope);
+      const next = [...before];
+      for (const segment of list) {
+        const original = next.find(row => row.segment.segment_id === segment.segment_id);
+        if (original && original.segment.payload_sha256 !== segment.payload_sha256) throw Error('USAGE_CAPTURE_CONFLICT');
+        if (!original) next.push({batch_id:crypto.randomUUID(), segment, attempted:false});
+      }
+      if (next.length > capacity) throw Error('USAGE_OUTBOX_FULL');
+      return next.length === before.length ? before : next;
+    }));
+  }
+
+  function flush(scope) {
+    return ordered(async () => {
+      const key = storageKey(scope);
+      assertCurrent(scope);
+      const queued = await transaction(key, 'readonly', rows => rows);
+      for (const row of queued) {
+        assertCurrent(scope);
+        let receipt;
+        if (row.attempted) {
+          const reply = await status(scope, {item_ids:[row.segment.segment_id]});
+          assertCurrent(scope);
+          if (!Array.isArray(reply?.items) || reply.items.length > 1) throw Error('USAGE_RECEIPT_INVALID');
+          [receipt] = reply.items;
+          if (receipt && !validateReceipt(row, receipt)) throw Error('USAGE_RECEIPT_INVALID');
+        }
+        if (!terminal.has(receipt?.status)) {
+          await transaction(key, 'readwrite', before => {
+            assertCurrent(scope);
+            return before.map(item => item.batch_id === row.batch_id ? {...item, attempted:true} : item);
+          });
+          assertCurrent(scope);
+          const reply = await submit(scope, {
+            stream:'RUNTIME_USAGE', schema_version:'AMVP_BROWSER_USAGE_2',
+            batch_id:row.batch_id, executor_id:scope.executor_id, segments:[row.segment]
+          });
+          assertCurrent(scope);
+          if (reply?.batch_id !== row.batch_id || !Array.isArray(reply.items) || reply.items.length !== 1 ||
+              !validateReceipt(row, reply.items[0])) throw Error('USAGE_RECEIPT_INVALID');
+          [receipt] = reply.items;
+        }
+        if (!terminal.has(receipt.status) || !measured.has(receipt.measurement_state) ||
+            receipt.error_code !== null) return receipt;
+        await transaction(key, 'readwrite', before => {
+          assertCurrent(scope);
+          return before.filter(item => item.batch_id !== row.batch_id);
+        });
+      }
+      return null;
+    });
+  }
+  return Object.freeze({enqueue,flush});
+}
+
+;return {createConfirmedUsageDelivery};})();
+modules["src/additional-idle-observer.js"]=(()=>{/** Worker-local C11 observation adapter. Observations are not trusted clock anchors
+ * or proof that a DNR restriction took effect. Consumers settle intervals at each
+ * boundary and quarantine unobserved tails; never subtract the first 60 seconds.
+ */
+class AdditionalIdleObserver {
+  constructor({ idle, permissions, onObservation, now = () => performance.now() }) {
+    this.idle = idle;
+    this.permissions = permissions;
+    this.emit = onObservation;
+    this.now = now;
+    this.generation = 0;
+    this.sequence = 0;
+    this.running = false;
+    this.state = 'UNAVAILABLE';
+    this.onState = null;
+    this.onRemoved = null;
+  }
+  publish(state) {
+    if (!['active', 'idle', 'locked'].includes(state)) state = 'UNAVAILABLE';
+    this.state = state;
+    this.sequence++;
+    this.emit(Object.freeze({
+      sequence: this.sequence, state, observedMonoMs: this.now(),
+      quality: state === 'UNAVAILABLE' ? 'UNKNOWN' : 'OBSERVED',
+      thresholdSeconds: 60,
+      // Only a candidate collection condition, not authority to count time.
+      collectionEligible: state === 'active',
+      requiresLimitedSiteHold: state === 'UNAVAILABLE'
+    }));
+  }
+  async start() {
+    this.stop();
+    this.running = true;
+    const generation = ++this.generation;
+    // Replace identities only after stop has returned every prior owned listener.
+    this.onState = state => {
+      if (this.running && generation === this.generation) this.publish(state);
+    };
+    this.onRemoved = change => {
+      if (this.running && generation === this.generation && change.permissions?.includes('idle')) {
+        this.generation++;
+        let failure;
+        try { this.idle?.onStateChanged?.removeListener?.(this.onState); }
+        catch (error) { failure = error instanceof Error ? error : new Error('OBSERVATION_CLEANUP_FAILED', { cause: error }); }
+        // Revocation must reach the raw consumer even when owned cleanup fails.
+        try { this.publish('UNAVAILABLE'); } catch (error) { throw failure ?? error; }
+        if (failure) throw failure;
+      }
+    };
+    this.publish('UNAVAILABLE');
+    try {
+      if (!this.idle?.queryState || !this.idle?.setDetectionInterval
+        || !this.idle?.onStateChanged?.addListener || !this.permissions?.contains
+        || !this.permissions?.onRemoved?.addListener) throw Error('IDLE_UNAVAILABLE');
+      this.permissions.onRemoved.addListener(this.onRemoved);
+      if (!await this.permissions.contains({ permissions: ['idle'] })) throw Error('IDLE_UNAVAILABLE');
+      if (!this.running || generation !== this.generation) return;
+      this.idle.setDetectionInterval(60);
+      this.idle.onStateChanged.addListener(this.onState);
+      const sequence = this.sequence;
+      const state = await this.idle.queryState(60);
+      // A delayed initial query must not overwrite a newer state event.
+      if (this.running && generation === this.generation && sequence === this.sequence) this.publish(state);
+    } catch {
+      if (this.running && generation === this.generation) {
+        this.idle?.onStateChanged?.removeListener?.(this.onState);
+        this.publish('UNAVAILABLE');
+      }
+    }
+  }
+  stop() {
+    this.running = false;
+    this.generation++;
+    let failure;
+    try { if (this.onState) this.idle?.onStateChanged?.removeListener?.(this.onState); } catch (error) { failure = error instanceof Error ? error : new Error('OBSERVATION_CLEANUP_FAILED', { cause: error }); }
+    try { if (this.onRemoved) this.permissions?.onRemoved?.removeListener?.(this.onRemoved); } catch (error) { failure ??= error instanceof Error ? error : new Error('OBSERVATION_CLEANUP_FAILED', { cause: error }); }
+    // Retain the original listener identities so a later stop can retry cleanup.
+    if (failure) throw failure;
+  }
+}
+;return {AdditionalIdleObserver};})();
+modules["src/additional-foreground-observer.js"]=(()=>{const { AdditionalIdleObserver }=modules["src/additional-idle-observer.js"];
+
+/** Internal Worker adapter. Emits boundaries, never confirmed usage or Wire claims.
+ * Browser queries are not an atomic snapshot: every relevant event invalidates
+ * outstanding reads and publishes an UNKNOWN boundary before querying again.
+ */
+class AdditionalForegroundObserver {
+  constructor({ tabs, windows, idle, permissions, onBoundary, now = () => performance.now() }) {
+    this.tabs = tabs;
+    this.windows = windows;
+    this.permissions = permissions;
+    this.accessRevoked = false;
+    this.emit = onBoundary;
+    this.now = now;
+    this.running = false;
+    this.lifecycle = 0;
+    this.revision = 0;
+    this.listeners = [];
+    this.idleState = 'UNAVAILABLE';
+    this.idleObserver = new AdditionalIdleObserver({ idle, permissions, now,
+      onObservation: observation => {
+        this.idleState = observation.state;
+        if (this.running) void this.refresh('IDLE');
+      } });
+  }
+  publish(reason, status, target = null) {
+    this.emit(Object.freeze({ revision: this.revision, observedMonoMs: this.now(),
+      reason, status, target: target && Object.freeze(target),
+      collectionEligible: status === 'CANDIDATE',
+      requiresLimitedSiteHold: status === 'UNKNOWN',
+      // Callback time cannot prove when the OS/browser transition really happened.
+      priorTailRequiresValidation: true }));
+  }
+  async refresh(reason = 'RECHECK') {
+    if (!this.running) return;
+    const revision = ++this.revision;
+    const current = () => this.running && revision === this.revision;
+    this.publish(reason, 'UNKNOWN');
+    if (this.accessRevoked || this.idleState === 'UNAVAILABLE') return;
+    if (this.idleState !== 'active') { this.publish(reason, 'INELIGIBLE'); return; }
+    try {
+      const win = await this.windows.getLastFocused();
+      if (!current()) return;
+      if (!win?.focused || !Number.isInteger(win.id) || win.id < 0
+        || !['normal', 'popup'].includes(win.type)) {
+        this.publish(reason, 'INELIGIBLE'); return;
+      }
+      const tabs = await this.tabs.query({ active: true, windowId: win.id });
+      if (!current()) return;
+      if (!Array.isArray(tabs) || tabs.length !== 1) throw Error('AMBIGUOUS_ACTIVE_TAB');
+      const tab = tabs[0];
+      if (!Number.isInteger(tab.id) || tab.id < 0 || tab.windowId !== win.id || tab.active !== true
+        || tab.discarded || tab.pendingUrl || typeof tab.url !== 'string') throw Error('TAB_UNCONFIRMED');
+      if (tab.incognito) { this.publish(reason, 'INELIGIBLE'); return; }
+      const url = new URL(tab.url);
+      if (!['http:', 'https:'].includes(url.protocol)) { this.publish(reason, 'INELIGIBLE'); return; }
+      const tabsAccess = await this.permissions.contains({ permissions: ['tabs'] });
+      if (!current()) return;
+      if (!tabsAccess && !await this.permissions.contains({ origins: [`${url.protocol}//${url.hostname}/*`] })) throw Error('URL_PERMISSION_UNAVAILABLE');
+      if (!current()) return;
+      // Recheck focus after tab lookup; an event racing either read wins via revision.
+      const after = await this.windows.getLastFocused();
+      if (!current()) return;
+      if (!after?.focused || after.id !== win.id || after.type !== win.type) throw Error('FOCUS_CHANGED');
+      this.publish(reason, 'CANDIDATE', { windowId: win.id, tabId: tab.id, host: url.hostname });
+    } catch {
+      if (current()) this.publish(reason, 'UNKNOWN');
+    }
+  }
+  async start() {
+    this.stop();
+    this.running = true;
+    const lifecycle = this.lifecycle;
+    this.idleState = 'UNAVAILABLE';
+    this.accessRevoked = false;
+    try {
+      const events = [this.windows?.onFocusChanged, this.windows?.onRemoved,
+        this.tabs?.onActivated, this.tabs?.onUpdated, this.tabs?.onRemoved,
+        this.tabs?.onReplaced, this.tabs?.onAttached, this.tabs?.onDetached];
+      if (!this.windows?.getLastFocused || !this.tabs?.query
+        || events.some(event => !event?.addListener || !event?.removeListener)) throw Error('API_UNAVAILABLE');
+      const removed = this.permissions?.onRemoved;
+      if (!removed?.addListener || !removed?.removeListener) throw Error('API_UNAVAILABLE');
+      const onRemoved = change => {
+        if (!this.running || lifecycle !== this.lifecycle || !(change.permissions?.includes('tabs') || change.origins?.length)) return;
+        // Require an explicit restart and fresh current-context access check.
+        this.accessRevoked = true;
+        ++this.revision;
+        try { this.publish('URL_PERMISSION_REMOVED', 'UNKNOWN'); }
+        catch (error) {
+          // Retire owned callbacks even when the raw consumer rejects delivery.
+          // stop retains failed identities; its error cannot replace this one.
+          try { this.stop(); } catch { /* Original consumer failure wins. */ }
+          throw error;
+        }
+      };
+      removed.addListener(onRemoved);
+      this.listeners.push([removed, onRemoved]);
+      for (const event of events) {
+        const listener = () => {
+          if (this.running && lifecycle === this.lifecycle) void this.refresh('BROWSER_EVENT');
+        };
+        event.addListener(listener);
+        this.listeners.push([event, listener]);
+      }
+      await this.idleObserver.start();
+      if (!this.running || lifecycle !== this.lifecycle) return;
+      await this.refresh('START');
+    } catch {
+      if (!this.running || lifecycle !== this.lifecycle) return;
+      this.stop();
+      this.publish('START_FAILED', 'UNKNOWN');
+    }
+  }
+  stop() {
+    const wasRunning = this.running;
+    this.lifecycle++;
+    this.running = false;
+    this.revision++;
+    let failure;
+    try { this.idleObserver.stop(); } catch (error) { failure = error instanceof Error ? error : new Error('OBSERVATION_CLEANUP_FAILED', { cause: error }); }
+    const pending = [];
+    for (const [event, listener] of this.listeners) {
+      try { event.removeListener(listener); }
+      catch (error) { pending.push([event, listener]); failure ??= error instanceof Error ? error : new Error('OBSERVATION_CLEANUP_FAILED', { cause: error }); }
+    }
+    this.listeners = pending;
+    if (wasRunning) {
+      try { this.publish('STOP', 'UNKNOWN'); } catch (error) { failure ??= error instanceof Error ? error : new Error('OBSERVATION_CLEANUP_FAILED', { cause: error }); }
+    }
+    if (failure) throw failure;
+  }
+}
+;return {AdditionalForegroundObserver};})();
+modules["src/additional-conservative-budget.js"]=(()=>{const fail = () => { throw Error('INVALID_CONSERVATIVE_BUDGET_INPUT'); };
+const nonnegative = n => Number.isSafeInteger(n) && n >= 0;
+
+/** Pure, local C05 arithmetic for ONE already verified installation/policy/day.
+ * debitMs includes existing confirmed/carry/enforced debit exactly once.
+ * provisionalMs is the deduplicated unresolved, verified-length/day reservation
+ * total, excluding amounts already in debitMs. Neither is a Server-only balance.
+ * hasUnconfirmedGap covers ANY unresolved length/day/continuity uncertainty.
+ * Caller owns authority/freshness, raw preservation, atomic ledger updates and
+ * proof-based resolution. Passing false does not verify or resolve a gap.
+ * This does not generate DailyUsage/Receipt, ALLOW, confirmed usage or DNR ACK.
+ */
+function calculateConservativeBudget(input) {
+  const fields = ['limitMs', 'debitMs', 'provisionalMs', 'hasUnconfirmedGap'];
+  if (!input || typeof input !== 'object' || Array.isArray(input)
+    || Object.keys(input).length !== fields.length || fields.some(k => !Object.hasOwn(input, k))) fail();
+  const {limitMs, debitMs, provisionalMs, hasUnconfirmedGap} = input;
+  // Bounds come from the frozen SiteTimePolicy.daily_limit_ms schema; the UI's
+  // minute step does not license rounding an otherwise valid integer limit.
+  if (limitMs !== null && (!Number.isSafeInteger(limitMs) || limitMs < 60000 || limitMs > 86400000)
+    || !nonnegative(debitMs) || !nonnegative(provisionalMs) || typeof hasUnconfirmedGap !== 'boolean') fail();
+  const limited = limitMs !== null;
+  // Each stored amount is safe, but their sum need not fit a JS safe integer.
+  const used = BigInt(debitMs) + BigInt(provisionalMs);
+  const exhausted = limited && used >= BigInt(limitMs);
+  const hold = limited && hasUnconfirmedGap;
+  const remaining = limited ? Number(used >= BigInt(limitMs) ? 0n : BigInt(limitMs) - used) : null;
+  const reasons = Object.freeze([
+    ...(exhausted ? ['DAILY_LIMIT'] : []),
+    ...(hold ? ['MEASUREMENT_UNCONFIRMED'] : []),
+  ]);
+  return Object.freeze({
+    localOnly: true,
+    // Arithmetic result only. Unknown time is never reported as normal usage0.
+    knownRemainingMs: hasUnconfirmedGap ? null : remaining,
+    enforcementRemainingMs: hold ? 0 : remaining,
+    measurementUnconfirmed: hasUnconfirmedGap,
+    requiresLimitedSiteHold: hold,
+    limitExhausted: exhausted,
+    requiresBudgetRestriction: exhausted || hold,
+    localReasons: reasons,
+  });
+}
+;return {calculateConservativeBudget};})();
+modules["src/additional-budget-ledger.js"]=(()=>{const {canonical,digest}=modules["a1/contract.mjs"];
+const {calculateConservativeBudget}=modules["src/additional-conservative-budget.js"];
+
+const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
+const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const nat=v=>Number.isSafeInteger(v)&&v>=0;
+const utc=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(Date.parse(v)).toISOString()===v;
+const fail=code=>{throw Error(code);};
+const equal=(a,b)=>canonical(a)===canonical(b);
+const scopeFields=['owner_binding_id','executor_id','policy_id','policy_version','day_start_at','day_end_at','timezone','timezone_version','enforcement_day_chain_id'];
+function validateScope(s){
+ if(!s||Object.keys(s).length!==scopeFields.length||scopeFields.some(k=>!Object.hasOwn(s,k))||['owner_binding_id','executor_id','policy_id','enforcement_day_chain_id'].some(k=>!uuid(s[k]))||!nat(s.policy_version)||!s.policy_version||!nat(s.timezone_version)||!s.timezone_version||!utc(s.day_start_at)||!utc(s.day_end_at)||s.day_start_at>=s.day_end_at||typeof s.timezone!=='string')fail('INVALID_BUDGET_SCOPE');
+ try{new Intl.DateTimeFormat('en',{timeZone:s.timezone});}catch{fail('INVALID_BUDGET_SCOPE');}
+}
+function sum(a,b){const n=BigInt(a)+BigInt(b);if(n>BigInt(Number.MAX_SAFE_INTEGER))fail('BUDGET_AMOUNT_OVERFLOW');return Number(n);}
+
+/** Protected local C05 ledger using the existing A1Store transaction.
+ * source is an UNSUPPLIED private composition contract, not a member token:
+ * capture(scope), async verify(kind, original, scope, capture), sync isCurrent(capture).
+ * Opening verification must prove carry/debit nonoverlap AND its exact stream
+ * frontier/genesis; an empty lookup or DailyUsage snapshot alone is insufficient.
+ * Segment verification must prove the existing ClockedUsageSegment schema,
+ * original producer/anchor, interval/day allocation and COMPLETE policy
+ * attribution, including proof when this policy does not match the interval.
+ * No clock, opening proof, gap resolution, effect/ALLOW or usage ACK is created.
+ */
+class AdditionalBudgetLedger {
+ /** DRAFT_NOT_ADOPTED explicit composition entry, never auto-started. No
+  * default source/clock/proof/operation. A result is published only after the
+  * supplied source is restored and the existing current budget read succeeds.
+  */
+ static async fromSuppliedOpening(options){
+  const {store,scope,packet,validator,qualifiedInput,currentInput,now,proofOperation,openingOperation,capacity}=options??{};
+  if(!store||!scope||!packet||!validator||typeof now!=='function'||qualifiedInput==null||currentInput==null
+   ||!uuid(proofOperation)||!uuid(openingOperation))fail('BUDGET_OPENING_COMPOSITION_REQUIRED');
+  const selectedScope=structuredClone(scope),supplied=structuredClone(packet);
+  if(!equal(supplied.scope,selectedScope))fail('BUDGET_SCOPE_MISMATCH');
+  const source=new ProtectedOpeningSource({store,validator,now});
+  const ledger=new AdditionalBudgetLedger({store,scope:selectedScope,source,capacity});
+  await source.register(proofOperation,supplied,qualifiedInput);
+  await source.restore(supplied.record_id,selectedScope,qualifiedInput,currentInput);
+  // register/restore already require exact canonical packet/original validation.
+  // Reuse the original values; never derive genesis/frontier/carry or raw time.
+  await ledger.supplyOpening(openingOperation,JSON.parse(supplied.opening_original));
+  const budget=await ledger.read();
+  return Object.freeze({ledger,budget:Object.freeze(budget)});
+ }
+ constructor({store,scope,source=null,capacity=4096}){
+  validateScope(scope);if(typeof store?.atomic!=='function'||typeof store?.read!=='function'||!Number.isSafeInteger(capacity)||capacity<1)fail('INVALID_BUDGET_STORAGE');
+  this.store=store;this.scope=Object.freeze(structuredClone(scope));this.source=source;this.capacity=capacity;
+  const {owner_binding_id,executor_id,policy_id,day_start_at,day_end_at,enforcement_day_chain_id}=scope;
+  this.key=digest({owner_binding_id,executor_id,policy_id,day_start_at,day_end_at,enforcement_day_chain_id}).then(h=>'amvp:budget-ledger:'+h);
+ }
+ current(c){
+  if(this.source!==c.source)fail('BUDGET_SOURCE_NOT_CURRENT');
+  const value=c.source.isCurrent(c.context);
+  if(value&&typeof value.then==='function')Promise.resolve(value).catch(()=>{});
+  if(value!==true)fail('BUDGET_SOURCE_NOT_CURRENT');
+ }
+ async admission(kind,original){
+  if(typeof this.source?.capture!=='function'||typeof this.source?.verify!=='function'||typeof this.source?.isCurrent!=='function')fail('BUDGET_SOURCE_UNAVAILABLE');
+  const source=this.source,c={source,context:source.capture(this.scope)};
+  if(c.context&&typeof c.context.then==='function')Promise.resolve(c.context).catch(()=>{});
+  if(!c.context||typeof c.context!=='object'||typeof c.context.then==='function')fail('BUDGET_SOURCE_NOT_CURRENT');this.current(c);
+  if(await source.verify(kind,structuredClone(original),this.scope,c.context)!==true)fail('BUDGET_ORIGINAL_UNVERIFIED');this.current(c);return c;
+ }
+ budget(state){
+  let debitMs=state.opening.budget.debitMs,provisionalMs=state.opening.budget.provisionalMs;
+  for(const s of state.segments)if(s.policy_attributions.some(p=>p.policy_id===this.scope.policy_id)){debitMs=sum(debitMs,s.confirmed_ms);provisionalMs=sum(provisionalMs,s.uncertain_ms);}
+  const value=calculateConservativeBudget({...state.opening.budget,debitMs,provisionalMs});
+  return {...value,scope:structuredClone(this.scope),opening_id:state.opening.opening_id,carryDebitMs:state.opening.carryDebitMs,debitMs,provisionalMs,recordCount:state.segments.length};
+ }
+ async snapshot(){
+  const state=await this.store.read(await this.key);if(!state)return null;
+  const {content_sha256,...payload}=state;
+  if(state.version!==1||!nat(state.revision)||!state.revision||!equal(state.scope,this.scope)||!Array.isArray(state.segments)||state.segments.length>this.capacity||await digest(payload)!==content_sha256)fail('INVALID_BUDGET_LEDGER');
+  this.budget(state);return state;
+ }
+ async seal(state){const {content_sha256,...payload}=state;return {...payload,content_sha256:await digest(payload)};}
+ async commit(before,next,c,segment=null){
+  const key=await this.key;this.current(c);const changed=!equal(before,next);
+  const result=await this.store.atomic((tx,done,reject)=>{
+   const md=tx.objectStore('metadata'),q=md.getAll();q.onsuccess=()=>{try{
+    const rows=q.result,current=rows.find(r=>r.key===key)??null;
+    if(!equal(current,before))fail('BUDGET_LEDGER_CONFLICT');
+    const openingKey='amvp:budget-opening:'+next.opening.opening_id,openingIndex=rows.find(r=>r.key===openingKey);
+    if(before?(!openingIndex||!equal(openingIndex.original,next.opening)):!!openingIndex)fail('BUDGET_OPENING_INDEX_CONFLICT');
+    const originalPrefix='amvp:budget-original:'+this.scope.executor_id+':';
+    for(const original of next.segments){
+     const index=rows.find(r=>r.key===originalPrefix+original.segment_id);
+     if(index?!equal(index.original,original):original.segment_id!==segment?.segment_id)fail('INVALID_BUDGET_ORIGINAL_INDEX');
+    }
+    if(segment){
+     // ClockedUsageSegment sequence and monotonic overlap are executor-global,
+     // as in the existing Server receiver; an owner transfer cannot reset them.
+     const prefix=originalPrefix;
+     const originals=rows.filter(r=>typeof r.key==='string'&&r.key.startsWith(prefix));
+     for(const r of originals){const s=r.original;
+      if(s.segment_id===segment.segment_id){if(!equal(s,segment))fail('BUDGET_SEGMENT_CONFLICT');continue;}
+      if(s.collector_epoch===segment.collector_epoch&&s.local_usage_seq===segment.local_usage_seq)fail('BUDGET_SEQUENCE_REUSE');
+      if(s.clock.boot_id===segment.clock.boot_id&&s.clock.mono_start_ms<segment.clock.mono_end_ms&&s.clock.mono_end_ms>segment.clock.mono_start_ms)fail('BUDGET_INTERVAL_OVERLAP');
+     }
+     const existing=originals.find(r=>r.original.segment_id===segment.segment_id);
+     if(!existing&&originals.length>=this.capacity)fail('BUDGET_CAPACITY_EXHAUSTED');
+     // No awaits between the final current check, immutable original and ledger writes.
+     this.current(c);if(!existing)md.put({key:prefix+segment.segment_id,original:segment});
+    }else this.current(c);
+    const result=this.budget(next);if(!before)md.put({key:openingKey,original:next.opening});if(changed)md.put(next);done(result);
+   }catch(error){reject(error);}};
+  });
+  // A committed original/debit survives retirement; its stale result is not usable.
+  this.current(c);return result;
+ }
+ async initialize(input){
+  const opening=structuredClone(input),c=await this.admission('opening',opening);
+  if(!opening||Object.keys(opening).sort().join(',')!=='budget,carryDebitMs,frontier,opening_id,scope'||!equal(opening.scope,this.scope)||!uuid(opening.opening_id)||!nat(opening.carryDebitMs))fail('INVALID_BUDGET_OPENING');
+  calculateConservativeBudget(opening.budget);
+  if(opening.carryDebitMs>opening.budget.debitMs)fail('INVALID_BUDGET_OPENING');
+  const f=opening.frontier;if(!f||Object.keys(f).sort().join(',')!=='collector_epoch,local_usage_seq,previous_segment_sha256'||!uuid(f.collector_epoch)||!nat(f.local_usage_seq)||(f.local_usage_seq===0?f.previous_segment_sha256!==null:!hash(f.previous_segment_sha256)))fail('INVALID_BUDGET_FRONTIER');
+  const before=await this.snapshot();
+  if(before){if(!equal(before.opening,opening))fail('BUDGET_OPENING_CONFLICT');return this.commit(before,before,c);}
+  const next=await this.seal({key:await this.key,version:1,revision:1,scope:this.scope,opening,segments:[]});
+  return this.commit(null,next,c);
+ }
+ /** DRAFT_NOT_ADOPTED opening handoff only. Values/proof must be supplied;
+  * no genesis, carry, frontier, clock or approval is inferred or generated.
+  * The immutable operation and phase are separate from ledger admission.
+  * A failed/lost reply preserves exact originals for the same operation retry.
+  */
+ async supplyOpening(operation,input){
+  if(!uuid(operation))fail('INVALID_BUDGET_OPENING_SUPPLY');
+  const opening=structuredClone(input),c=await this.admission('opening',opening);
+  if(!opening||!uuid(opening.opening_id)||!equal(opening.scope,this.scope))fail('INVALID_BUDGET_OPENING_SUPPLY');
+  const key='amvp:budget-opening-supply:'+operation,indexKey='amvp:budget-opening-supply-original:'+operation;
+  const ledgerKey=await this.key,original=canonical(opening),originalHash=await digest(opening);
+  const base={key,version:1,operation_id:operation,scope:structuredClone(this.scope),opening_id:opening.opening_id,opening_original:original,opening_sha256:originalHash,ledger_key:ledgerKey};
+  const indexBody={key:indexKey,version:1,original:base},index={...indexBody,content_sha256:await digest(indexBody)};
+  const stagedBody={...base,phase:'STAGED'},staged={...stagedBody,content_sha256:await digest(stagedBody)};
+  const linkedBody={...base,phase:'LINKED'},linked={...linkedBody,content_sha256:await digest(linkedBody)};
+  const prior=await this.store.read(key),priorIndex=await this.store.read(indexKey);this.current(c);
+  if(!!prior!==!!priorIndex)fail('INVALID_BUDGET_OPENING_SUPPLY');
+  if(prior){
+   const {content_sha256,phase,...recordBase}=prior,{content_sha256:indexHash,...oldIndex}=priorIndex;
+   if(await digest({...recordBase,phase})!==content_sha256||!['STAGED','LINKED'].includes(phase)||await digest(oldIndex)!==indexHash
+     ||!equal(oldIndex.original,recordBase))fail('INVALID_BUDGET_OPENING_SUPPLY');
+   if(!equal(recordBase,base)||!equal(priorIndex,index))fail('BUDGET_OPENING_SUPPLY_CONFLICT');
+  }
+  this.current(c);
+  const stagedRecord=await this.store.atomic((tx,done,reject)=>{
+   const md=tx.objectStore('metadata'),found={};let pending=2;
+   for(const k of [key,indexKey]){const q=md.get(k);q.onsuccess=()=>{found[k]=q.result??null;if(--pending)return;try{
+    if(!equal(found[key],prior)||!equal(found[indexKey],priorIndex))fail('BUDGET_OPENING_SUPPLY_CONFLICT');
+    this.current(c);if(!prior){md.put(index);md.put(staged);}done(prior??staged);
+   }catch(error){reject(error);}};}
+  });
+  this.current(c);
+  // Existing consumer owns validation, actual ledger/index atomicity and carry
+  // arithmetic. Neither STAGED nor LINKED is a new source-verification state.
+  await this.initialize(opening);this.current(c);
+  const state=await this.snapshot();this.current(c);
+  if(!state||!equal(state.opening,opening))fail('BUDGET_OPENING_CONFLICT');
+  await this.commit(state,state,c); // exact existing original/index readback
+  const result=await this.store.atomic((tx,done,reject)=>{
+   const md=tx.objectStore('metadata'),keys=[key,indexKey,ledgerKey,'amvp:budget-opening:'+opening.opening_id],found={};let pending=keys.length;
+   for(const k of keys){const q=md.get(k);q.onsuccess=()=>{found[k]=q.result??null;if(--pending)return;try{
+    if(!equal(found[key],stagedRecord)&&!equal(found[key],linked))fail('BUDGET_OPENING_SUPPLY_CONFLICT');
+    if(!equal(found[indexKey],index))fail('INVALID_BUDGET_OPENING_SUPPLY');
+    if(!equal(found[ledgerKey],state))fail('BUDGET_LEDGER_CONFLICT');
+    if(!equal(found[keys[3]]?.original,opening))fail('BUDGET_OPENING_INDEX_CONFLICT');
+    this.current(c);const budget=this.budget(state);if(!equal(found[key],linked))md.put(linked);done(budget);
+   }catch(error){reject(error);}};}
+  });
+  this.current(c);return result;
+ }
+ async append(input){
+  const s=structuredClone(input),c=await this.admission('segment',s),before=await this.snapshot();if(!before)fail('BUDGET_OPENING_REQUIRED');
+  const {payload_sha256,...payload}=s??{};
+  if(!uuid(s?.segment_id)||!hash(payload_sha256)||await digest(payload)!==payload_sha256||!nat(s.confirmed_ms)||!nat(s.uncertain_ms)||!uuid(s.collector_epoch)||!nat(s.local_usage_seq)||!s.local_usage_seq)fail('INVALID_BUDGET_SEGMENT');
+  for(const k of ['owner_binding_id','executor_id','day_start_at','day_end_at','timezone','timezone_version','enforcement_day_chain_id'])if(s[k]!==this.scope[k])fail('BUDGET_SCOPE_MISMATCH');
+  if(!Array.isArray(s.policy_attributions))fail('BUDGET_POLICY_MISMATCH');
+  const policies=s.policy_attributions.filter(p=>p.policy_id===this.scope.policy_id);if(policies.length>1||policies.length===1&&policies[0].policy_version!==this.scope.policy_version)fail('BUDGET_POLICY_MISMATCH');
+  const clock=s.clock;
+  if(!clock||clock.quality!=='TRUSTED'||typeof clock.boot_id!=='string'||!clock.boot_id||clock.boot_id.length>100||!nat(clock.mono_start_ms)||!nat(clock.mono_end_ms)||!nat(clock.anchor_mono_ms)||!utc(clock.anchor_utc)||clock.mono_start_ms>=clock.mono_end_ms||BigInt(s.confirmed_ms)+BigInt(s.uncertain_ms)!==BigInt(clock.mono_end_ms)-BigInt(clock.mono_start_ms)||!utc(s.start_at)||!utc(s.end_at)||s.start_at>=s.end_at||s.start_at<this.scope.day_start_at||s.end_at>this.scope.day_end_at||BigInt(Date.parse(s.start_at))!==BigInt(Date.parse(clock.anchor_utc))+BigInt(clock.mono_start_ms)-BigInt(clock.anchor_mono_ms)||BigInt(Date.parse(s.end_at))!==BigInt(Date.parse(clock.anchor_utc))+BigInt(clock.mono_end_ms)-BigInt(clock.anchor_mono_ms))fail('INVALID_BUDGET_INTERVAL');
+  const duplicate=before.segments.find(x=>x.segment_id===s.segment_id);
+  if(duplicate){if(!equal(duplicate,s))fail('BUDGET_SEGMENT_CONFLICT');return this.commit(before,before,c);}
+  const last=before.segments.at(-1),frontier=before.opening.frontier;
+  if(s.collector_epoch!==frontier.collector_epoch||s.local_usage_seq!==(last?.local_usage_seq??frontier.local_usage_seq)+1||s.previous_segment_sha256!==(last?.payload_sha256??frontier.previous_segment_sha256))fail('BUDGET_FRONTIER_MISMATCH');
+  if(before.segments.length>=this.capacity)fail('BUDGET_CAPACITY_EXHAUSTED');
+  const next=await this.seal({...before,revision:sum(before.revision,1),segments:[...before.segments,s]});this.budget(next);
+  return this.commit(before,next,c,s);
+ }
+ async read(){const c=await this.admission('read',null),s=await this.snapshot();if(!s)fail('BUDGET_OPENING_REQUIRED');return this.commit(s,s,c);}
+}
+
+/** DRAFT_NOT_ADOPTED opening-only protected source candidate. No production
+ * validator/qualified input/current-head witness or clock is supplied here.
+ * Storage/hash/proof-field presence never establishes genesis/carry/clock truth.
+ * Uses existing A1Store metadata; no new DB/schema/bundle or effect capability.
+ */
+class ProtectedOpeningSource {
+ #active=null;#contexts=new WeakMap();
+ constructor({store,validator,now}){
+  if(typeof store?.read!=='function'||typeof store?.atomic!=='function'||typeof now!=='function'
+   ||['capture','verify','isCurrent','isHeadCurrent'].some(k=>typeof validator?.[k]!=='function'))fail('OPENING_PROOF_PROVIDER_REQUIRED');
+  this.store=store;this.validator=validator;this.now=now;
+ }
+ _strict(value){if(value&&typeof value.then==='function')Promise.resolve(value).catch(()=>{});return value===true;}
+ _context(scope,input){
+  if(input===null||input===undefined)fail('OPENING_PROOF_QUALIFICATION_REQUIRED');
+  validateScope(scope);const validator=this.validator,store=this.store,now=this.now,context=validator.capture(structuredClone(scope),input);
+  if(context&&typeof context.then==='function')Promise.resolve(context).catch(()=>{});
+  if(!context||typeof context!=='object'||typeof context.then==='function')fail('OPENING_PROOF_NOT_CURRENT');
+  const c={validator,store,now,context};this._current(c);return c;
+ }
+ _current(c,packet=null){
+  if(this.validator!==c.validator||this.store!==c.store||this.now!==c.now||!this._strict(c.validator.isCurrent(c.context)))fail('OPENING_PROOF_NOT_CURRENT');
+  if(packet){const time=c.now();if(!nat(time)||time<Date.parse(packet.not_before)||time>=Date.parse(packet.expires_at))fail('OPENING_PROOF_EXPIRED');}
+ }
+ _headCurrent(c,head,input){this._current(c);if(input===null||input===undefined||!this._strict(c.validator.isHeadCurrent(structuredClone(head),c.context,input)))fail('OPENING_PROOF_HEAD_NOT_CURRENT');}
+ _reference(value){
+  if(!value||Object.keys(value).sort().join(',')!=='original,sha256'||typeof value.original!=='string'||!hash(value.sha256))fail('INVALID_OPENING_PROOF');
+  let parsed;try{parsed=JSON.parse(value.original);}catch{fail('INVALID_OPENING_PROOF');}
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||canonical(parsed)!==value.original)return fail('INVALID_OPENING_PROOF');
+  return parsed;
+ }
+ async _packet(input){
+  const p=structuredClone(input);
+  if(!p||Object.keys(p).sort().join(',')!=='expires_at,not_before,opening_original,opening_sha256,proofs,record_id,scope'
+   ||!uuid(p.record_id)||!utc(p.not_before)||!utc(p.expires_at)||p.not_before>=p.expires_at||typeof p.opening_original!=='string'||!hash(p.opening_sha256))fail('INVALID_OPENING_PROOF');
+  validateScope(p.scope);let o;try{o=JSON.parse(p.opening_original);}catch{fail('INVALID_OPENING_PROOF');}
+  if(!o||canonical(o)!==p.opening_original||await digest(o)!==p.opening_sha256||!equal(o.scope,p.scope)||!uuid(o.opening_id)
+   ||Object.keys(o).sort().join(',')!=='budget,carryDebitMs,frontier,opening_id,scope'||!nat(o.carryDebitMs)||o.carryDebitMs>o.budget?.debitMs)fail('INVALID_OPENING_PROOF');
+  calculateConservativeBudget(o.budget);const f=o.frontier;
+  if(!f||Object.keys(f).sort().join(',')!=='collector_epoch,local_usage_seq,previous_segment_sha256'||!uuid(f.collector_epoch)||!nat(f.local_usage_seq)||(f.local_usage_seq===0?f.previous_segment_sha256!==null:!hash(f.previous_segment_sha256)))fail('INVALID_OPENING_PROOF');
+  const proofs=p.proofs;
+  if(!proofs||Object.keys(proofs).sort().join(',')!=='carry_completeness,genesis,nonoverlap,owner_day_clock,previous_frontier'
+    ||(proofs.genesis===null)===(proofs.previous_frontier===null))fail('INVALID_OPENING_PROOF');
+  for(const proof of Object.values(proofs)){if(proof===null)continue;const parsed=this._reference(proof);if(await digest(parsed)!==proof.sha256)fail('INVALID_OPENING_PROOF');}
+  for(const k of ['carry_completeness','nonoverlap','owner_day_clock'])if(!proofs[k])fail('INVALID_OPENING_PROOF');
+  return p;
+ }
+ async _sealed(body){return {...body,content_sha256:await digest(body)};}
+ async _checked(row){if(!row)fail('OPENING_PROOF_ABSENT');const {content_sha256,...body}=row;if(!hash(content_sha256)||await digest(body)!==content_sha256)fail('INVALID_OPENING_PROOF_RECORD');return body;}
+ async _load(id,store){
+  if(!uuid(id))fail('INVALID_OPENING_PROOF');const record=await store.read('amvp:opening-proof:'+id),head=await store.read('amvp:opening-proof-head:'+id);
+  const r=await this._checked(record),h=await this._checked(head);
+  if(r.key!=='amvp:opening-proof:'+id||r.version!==1||r.record_id!==id||!uuid(r.registration_operation)||typeof r.original!=='string'||!hash(r.original_sha256)
+   ||h.key!=='amvp:opening-proof-head:'+id||h.version!==1||h.record_id!==id||!['ACTIVE','REVOKED'].includes(h.status)||![1,2].includes(h.revision)||!uuid(h.operation_id)||h.record_sha256!==r.original_sha256)fail('INVALID_OPENING_PROOF_RECORD');
+  let packet;try{packet=JSON.parse(r.original);}catch{fail('INVALID_OPENING_PROOF_RECORD');}packet=await this._packet(packet);
+  if(canonical(packet)!==r.original||await digest(packet)!==r.original_sha256||packet.record_id!==id)fail('INVALID_OPENING_PROOF_RECORD');
+  const event=await store.read('amvp:opening-proof-event:'+h.operation_id),registration=await store.read('amvp:opening-proof-event:'+r.registration_operation);
+  const e=await this._checked(event),first=await this._checked(registration);
+  const firstRequest={operation_id:r.registration_operation,action:'REGISTER',record_id:id,record_sha256:r.original_sha256,expected_revision:0,reason:null};
+  if(first.key!=='amvp:opening-proof-event:'+r.registration_operation||first.version!==1||!equal(first.request,firstRequest)
+   ||e.key!=='amvp:opening-proof-event:'+h.operation_id||e.version!==1||h.event_sha256!==event.content_sha256
+   ||e.request.operation_id!==h.operation_id||e.request.record_id!==id||e.request.record_sha256!==r.original_sha256
+   ||(h.revision===1?(!equal(e,first)||h.status!=='ACTIVE'):(e.request.action!=='REVOKE'||e.request.expected_revision!==1||h.status!=='REVOKED'||typeof e.request.reason!=='string'||!e.request.reason.trim())))fail('INVALID_OPENING_PROOF_RECORD');
+  return {record,head,event,registration,packet};
+ }
+ async _write(expected,writes,c,packet,head){
+  this._current(c,packet);return c.store.atomic((tx,done,reject)=>{
+   const md=tx.objectStore('metadata'),found={};const keys=Object.keys(expected);let pending=keys.length;
+   for(const key of keys){const q=md.get(key);q.onsuccess=()=>{found[key]=q.result??null;if(--pending)return;try{
+    if(keys.some(k=>!equal(found[k],expected[k])))fail('OPENING_PROOF_CAS_CONFLICT');
+    this._current(c,packet);this.#active=null;for(const row of writes)md.put(row);done(head);
+   }catch(error){reject(error);}};}
+  });
+ }
+ async register(operation,input,qualifiedInput){
+  if(!uuid(operation))fail('INVALID_OPENING_PROOF');const packet=await this._packet(input),c=this._context(packet.scope,qualifiedInput);this._current(c,packet);
+  const original=canonical(packet),sha256=await digest(packet),request={operation_id:operation,action:'REGISTER',record_id:packet.record_id,record_sha256:sha256,expected_revision:0,reason:null};
+  if(await c.validator.verify('REGISTER',structuredClone({packet,request}),structuredClone(packet.scope),c.context)!==true)fail('OPENING_PROOF_UNVERIFIED');this._current(c,packet);
+  const record=await this._sealed({key:'amvp:opening-proof:'+packet.record_id,version:1,record_id:packet.record_id,registration_operation:operation,original,original_sha256:sha256});
+  const event=await this._sealed({key:'amvp:opening-proof-event:'+operation,version:1,request});
+  const head=await this._sealed({key:'amvp:opening-proof-head:'+packet.record_id,version:1,record_id:packet.record_id,revision:1,status:'ACTIVE',operation_id:operation,record_sha256:sha256,event_sha256:event.content_sha256});
+  const keys=[record.key,event.key,head.key],prior=Object.fromEntries(await Promise.all(keys.map(async key=>[key,await c.store.read(key)??null])));this._current(c,packet);
+  if(prior[event.key]){if(!equal(prior[event.key],event)||!equal(prior[record.key],record))fail('OPENING_PROOF_CONFLICT');const view=await this._load(packet.record_id,c.store);this._current(c,packet);return structuredClone(view.head);}
+  if(keys.some(k=>prior[k]!==null))fail('OPENING_PROOF_CONFLICT');
+  await this._write(prior,[record,event,head],c,packet,head);
+  const view=await this._load(packet.record_id,c.store);this._current(c,packet);if(!equal(view.record,record)||!equal(view.head,head))fail('OPENING_PROOF_READBACK_CONFLICT');return structuredClone(head);
+ }
+ async revoke(operation,id,expectedRevision,reason,qualifiedInput){
+  if(!uuid(operation)||expectedRevision!==1||typeof reason!=='string'||!reason.trim()||reason.length>512)fail('INVALID_OPENING_PROOF');
+  const store=this.store,view=await this._load(id,store),c=this._context(view.packet.scope,qualifiedInput);if(store!==c.store)fail('OPENING_PROOF_NOT_CURRENT');
+  const request={operation_id:operation,action:'REVOKE',record_id:id,record_sha256:view.record.original_sha256,expected_revision:expectedRevision,reason};
+  if(await c.validator.verify('REVOKE',structuredClone({packet:view.packet,request}),structuredClone(view.packet.scope),c.context)!==true)fail('OPENING_PROOF_UNVERIFIED');this._current(c);
+  const event=await this._sealed({key:'amvp:opening-proof-event:'+operation,version:1,request}),prior=await c.store.read(event.key);
+  if(prior){if(!equal(prior,event)||view.head.revision!==2||view.head.operation_id!==operation)fail('OPENING_PROOF_CONFLICT');this._current(c);return structuredClone(view.head);}
+  if(view.head.revision!==expectedRevision||view.head.status!=='ACTIVE')fail('OPENING_PROOF_CAS_CONFLICT');
+  const head=await this._sealed({...Object.fromEntries(Object.entries(view.head).filter(([k])=>k!=='content_sha256')),revision:2,status:'REVOKED',operation_id:operation,event_sha256:event.content_sha256});
+  await this._write({[view.record.key]:view.record,[view.registration.key]:view.registration,[view.head.key]:view.head,[event.key]:null},[event,head],c,null,head);
+  const after=await this._load(id,c.store);this._current(c);if(!equal(after.head,head))fail('OPENING_PROOF_READBACK_CONFLICT');return structuredClone(head);
+ }
+ async restore(id,scope,qualifiedInput,currentInput){
+  const c=this._context(scope,qualifiedInput),view=await this._load(id,c.store);this._current(c,view.packet);
+  if(!equal(view.packet.scope,scope)||view.head.status!=='ACTIVE')fail('OPENING_PROOF_NOT_CURRENT');
+  if(await c.validator.verify('CONSUME',structuredClone(view.packet),structuredClone(scope),c.context)!==true)fail('OPENING_PROOF_UNVERIFIED');
+  const again=await this._load(id,c.store);this._current(c,view.packet);if(!equal(again,view))fail('OPENING_PROOF_READBACK_CONFLICT');this._headCurrent(c,view.head,currentInput);this._current(c,view.packet);
+  this.#active={view,scope:structuredClone(scope),qualifiedInput,currentInput,store:c.store,validator:c.validator,now:c.now};return this;
+ }
+ capture(scope){
+  const a=this.#active;if(!a||!equal(a.scope,scope))return null;
+  const token={},c=this._context(scope,a.qualifiedInput);this.#contexts.set(token,{active:a,c});return token;
+ }
+ isCurrent(token){
+  const saved=token&&this.#contexts.get(token);if(!saved||this.#active!==saved.active)return false;
+  try{const {active:a,c}=saved;if(this.store!==a.store||this.validator!==a.validator||this.now!==a.now)return false;this._current(c,a.view.packet);this._headCurrent(c,a.view.head,a.currentInput);this._current(c,a.view.packet);return true;}catch{return false;}
+ }
+ async verify(kind,original,scope,token){
+  const saved=token&&this.#contexts.get(token);if(!saved||!this.isCurrent(token)||!['opening','read'].includes(kind))return false;
+  const {active:a,c}=saved;if(!equal(scope,a.scope)||(kind==='opening'?canonical(original)!==a.view.packet.opening_original:original!==null))return false;
+  const view=await this._load(a.view.packet.record_id,c.store);if(!equal(view,a.view)||!this.isCurrent(token))return false;
+  const valid=await c.validator.verify('CONSUME',structuredClone(view.packet),structuredClone(scope),c.context);
+  return valid===true&&this.isCurrent(token);
+ }
+}
+;return {AdditionalBudgetLedger,ProtectedOpeningSource};})();
+modules["src/additional-time-runtime.js"]=(()=>{const { AdditionalForegroundObserver }=modules["src/additional-foreground-observer.js"];
+const { AdditionalBudgetLedger, ProtectedOpeningSource }=modules["src/additional-budget-ledger.js"];
+const { calculateConservativeBudget }=modules["src/additional-conservative-budget.js"];
+
+/** Internal staging runtime: OBSERVING means observations are being saved, not
+ * trusted measurement, confirmed usage, or an applied quota restriction.
+ */
+class AdditionalTimeRuntime {
+  constructor({ journal, browser, onStatus = () => {}, now, maxPending = 128, budgetComposition = null,
+    createObserver = options => new AdditionalForegroundObserver(options) }) {
+    if (!Number.isSafeInteger(maxPending) || maxPending < 1) throw Error('INVALID_QUEUE_CAPACITY');
+    this.journal = journal;
+    this.maxPending = maxPending;
+    this.onStatus = onStatus;
+    this.state = 'STOPPED';
+    this.queue = [];
+    this.failure = null;
+    this.generation = 0;
+    this.draining = null;
+    this.starting = false;
+    this.budgetComposition = budgetComposition;
+    this.budgetProjection = null;
+    this.observer = createObserver({ ...browser, now, onBoundary: b => this.capture(b) });
+  }
+  status(state) {
+    // A retired observer is not ongoing collection or proof of completed stop.
+    // Keep final queue/cleanup confirmation on the existing explicit stop path.
+    if (state === 'OBSERVING' && this.observer.running === false) state = this.failure ? 'FAILED' : 'STOPPING';
+    this.state = state;
+    let budget = null;const b = this.budgetProjection;
+    try {
+      if(b&&b.generation===this.generation&&this.budgetComposition===b.supplied&&b.supplied.ledger===b.ledger
+        &&b.ledger.source===b.source&&b.ledger.scope===b.scope){
+        const current=b.source.isCurrent(b.context);
+        if(current&&typeof current.then==='function')Promise.resolve(current).catch(()=>{});
+        if(current===true)budget=structuredClone(b.value);
+      }
+    } catch { /* Missing currentness can only remove a budget projection. */ }
+    if(!budget)this.budgetProjection=null;
+    this.onStatus(Object.freeze({ state, pending: this.queue.length,
+      measurementQuality: 'UNKNOWN', requiresLimitedSiteHold: true,
+      budget,
+      failure: this.failure?.message ?? null }));
+  }
+  fail(error) {
+    if (this.failure) return;
+    this.failure = error instanceof Error ? error : Error('CAPTURE_FAILED');
+    // Notification failure cannot cancel owned cleanup or replace the first error.
+    try { this.status('FAILED'); } catch { /* Original failure remains latched. */ }
+    // FAILED prevents the observer's STOP boundary from recursively queuing work.
+    // Cleanup failure must not replace the first capture/storage failure.
+    // The observer retains unresolved owned listener identities for stop retry.
+    try { this.observer.stop(); } catch { /* Runtime remains FAILED. */ }
+  }
+  capture(boundary) {
+    if (!['STARTING','OBSERVING','STOPPING'].includes(this.state) || this.failure) return;
+    try {
+      if (this.queue.length >= this.maxPending) throw Error('OBSERVATION_QUEUE_EXHAUSTED');
+      this.queue.push({ id: crypto.randomUUID(), epoch: this.epoch, boundary: structuredClone(boundary) });
+      this.drain();
+    } catch (error) { this.fail(error); }
+  }
+  drain() {
+    if (this.draining || this.failure) return;
+    this.draining = this.runQueue().finally(() => {
+      this.draining = null;
+      if (this.queue.length && !this.failure) this.drain();
+    });
+  }
+  async runQueue() {
+    while (this.queue.length && !this.failure) {
+      const item = this.queue[0];
+      try {
+        await this.journal.append(item.epoch, item.id, item.boundary);
+        // Remove only after durable append succeeds, even if stop/failure raced it.
+        this.queue.shift();
+      } catch (error) {
+        try {
+          // A lost commit response is recoverable only when the original is
+          // already durable. Never retry an absent capture as a new write.
+          const stored = await this.journal.recover();
+          if (stored.epoch !== item.epoch || !stored.captures.some(row => row.id === item.id && row.epoch === item.epoch)) throw error;
+          // Existing duplicate append verifies the immutable boundary and
+          // rechecks the current epoch in its readonly transaction.
+          await this.journal.append(item.epoch, item.id, item.boundary);
+          this.queue.shift();
+        } catch { this.fail(error); }
+      }
+    }
+  }
+  async flush() {
+    while (this.draining) await this.draining;
+    if (this.failure) throw this.failure;
+  }
+  async start(context) {
+    if (this.state !== 'STOPPED' || this.failure || this.starting) throw Error('RUNTIME_NOT_STOPPED');
+    this.starting = true;
+    this.budgetProjection = null;
+    const generation = ++this.generation;
+    try {
+      this.status('STARTING');
+      const captured=structuredClone(context);
+      const epoch = await this.journal.start(captured);
+      if (generation !== this.generation) return;
+      this.epoch = epoch;
+      if(this.budgetComposition!==null){
+        // Explicit internal supplied composition only, never a JSON budget or a
+        // new factory. No registration, collector, clock or policy effect here.
+        const supplied=this.budgetComposition,ledger=supplied?.ledger,source=ledger?.source,scope=ledger?.scope;
+        if(!(ledger instanceof AdditionalBudgetLedger)||!(source instanceof ProtectedOpeningSource))throw Error('BUDGET_COMPOSITION_UNVERIFIED');
+        if(scope.owner_binding_id!==captured.ownerBindingId||scope.executor_id!==captured.executorId)throw Error('BUDGET_SCOPE_MISMATCH');
+        const qualified=source.capture(scope);
+        const read=await ledger.read();if(generation!==this.generation)return;if(this.failure)throw this.failure;
+        const snapshot=await ledger.snapshot();if(generation!==this.generation)return;if(this.failure)throw this.failure;
+        if(!snapshot||snapshot.opening.opening_id!==read.opening_id)throw Error('BUDGET_SCOPE_MISMATCH');
+        if(await source.verify('opening',structuredClone(snapshot.opening),scope,qualified)!==true)throw Error('BUDGET_ORIGINAL_UNVERIFIED');
+        if(generation!==this.generation)return;if(this.failure)throw this.failure;
+        if(this.budgetComposition!==supplied||supplied.ledger!==ledger||ledger.source!==source||ledger.scope!==scope||source.isCurrent(qualified)!==true)throw Error('BUDGET_COMPOSITION_NOT_CURRENT');
+        // The stored budget is not evidence for this raw collector's boot/tail.
+        // Keep every unmeasured/restart obligation UNKNOWN; reuse C05 with a gap
+        // rather than treating missing segments as zero or clearing the HOLD.
+        const conservative=calculateConservativeBudget({limitMs:snapshot.opening.budget.limitMs,debitMs:read.debitMs,provisionalMs:read.provisionalMs,hasUnconfirmedGap:true});
+        this.budgetProjection={supplied,ledger,source,scope,context:qualified,generation,value:{...conservative,scope:structuredClone(scope),opening_id:read.opening_id,carryDebitMs:read.carryDebitMs,debitMs:read.debitMs,provisionalMs:read.provisionalMs,recordCount:read.recordCount}};
+      }
+      await this.observer.start();
+      if (generation !== this.generation) return;
+      await this.flush();
+      // The observer retains UNKNOWN failure originals but may stop internally.
+      // Persist that boundary before rejecting a startup that is not observing.
+      if (generation === this.generation && this.observer.running === false) throw Error('OBSERVATION_START_FAILED');
+      if (generation === this.generation && !this.failure) this.status('OBSERVING');
+    } catch (error) {
+      if (generation === this.generation) this.fail(error);
+      throw this.failure??error;
+    } finally { this.starting = false; }
+  }
+  async stop() {
+    ++this.generation;
+    let cleanupError;
+    try { if (!this.failure) this.status('STOPPING'); }
+    catch (error) { cleanupError = error instanceof Error ? error : new Error('STATUS_DELIVERY_FAILED', { cause: error }); }
+    try { this.observer.stop(); } catch (error) { cleanupError ??= error instanceof Error ? error : new Error('OBSERVATION_CLEANUP_FAILED', { cause: error }); }
+    // A cleanup exception does not cancel durability of already accepted raws.
+    try { await this.flush(); } catch (error) { throw this.failure ?? error; }
+    if (cleanupError) { this.fail(cleanupError); throw this.failure; }
+    try { this.status('STOPPED'); }
+    catch (error) { this.fail(error); throw this.failure; }
+  }
+}
+;return {AdditionalTimeRuntime};})();
+modules["integration/confirmed-usage-runtime.mjs"]=(()=>{const {createConfirmedUsageDelivery}=modules["src/confirmed-usage-delivery.js"];
+const {AdditionalObservationJournal}=modules["src/additional-observation-journal.js"];
+const {AdditionalTimeRuntime}=modules["src/additional-time-runtime.js"];
+const {createMemberDB}=modules["member-a1/db.mjs"];
+
+function createConfirmedUsageRuntime({chrome, indexedDB, source, auth}) {
+  const delivery = createConfirmedUsageDelivery({
+    db:createMemberDB(indexedDB,'focurve-confirmed-usage'),
+    isCurrent:scope=>source.isCurrent(scope),
+    submit:(scope,batch)=>auth.browserSubmitConfirmedUsage(scope,batch),
+    status:(scope,query)=>auth.browserConfirmedUsageStatus(scope,query)
+  });
+  let active = null, running = null, desired = null, dirty = false;
+
+  async function synchronize(owner) {
+    const scope = owner ? await source.currentScope(owner) : null;
+    const valid = scope && scope.web_origin === owner.web_origin && scope.owner_user_id === owner.owner_user_id &&
+      scope.executor_id === owner.executor_id && source.isCurrent(scope) === true;
+    const key = valid ? JSON.stringify([scope.web_origin,scope.owner_binding_id,scope.executor_id,scope.boot_id]) : null;
+    if (active && active.key !== key) {
+      const retiring = active;
+      await retiring.runtime.stop();
+      active = null;
+    }
+    if (!key) return;
+    if (!active) {
+      const journal = new AdditionalObservationJournal(createMemberDB(indexedDB,'focurve-usage-observations:'+key));
+      const runtime = new AdditionalTimeRuntime({
+        journal, browser:{tabs:chrome.tabs,windows:chrome.windows,idle:chrome.idle,permissions:chrome.permissions}
+      });
+      await runtime.start({bootId:scope.boot_id,executorId:scope.executor_id,ownerBindingId:scope.owner_binding_id});
+      active = {key,journal,runtime};
+    }
+    // The protected producer can advance its source cursor only after durable enqueue.
+    await active.runtime.flush();
+    const segments = await source.sealAvailable(scope,active.journal);
+    if (segments?.length) {
+      await delivery.enqueue(scope,segments);
+      await source.confirmQueued(scope,segments);
+    }
+    await delivery.flush(scope);
+  }
+
+  function tick(owner) {
+    desired = owner;
+    dirty = true;
+    if (!running) {
+      running = (async () => {
+        while (dirty) {
+          dirty = false;
+          await synchronize(desired);
+        }
+      })().finally(() => { running = null; });
+    }
+    return running;
+  }
+  return Object.freeze({tick});
+}
+
+;return {createConfirmedUsageRuntime};})();
+globalThis.FocurveBrowserReservationUsage=(()=>{const {quotaPolicies}=modules['src/site-quota-ledger.js'];
+
+function createBrowserReservationUsage({chrome,auth,now=Date.now}) {
+  const storage = chrome.storage.session;
+  const key = 'focurve-reservation-usage-queue';
+  const alarm = 'focurve-reservation-usage-delivery';
+  let mutations = Promise.resolve();
+  let uploading = false;
+  let again = false;
+
+  function edit(update) {
+    const job = mutations.then(async () => {
+      const stored = (await storage.get(key))[key] ?? [];
+      const fresh = stored.filter(row => now() - row.sample.start_ms <= 115000);
+      const next = update(fresh);
+      if (next.length !== stored.length || next.some((row,index) => row !== stored[index]))
+        await storage.set({[key]:next});
+      return next;
+    });
+    mutations = job.catch(() => {});
+    return job;
+  }
+
+  async function flush() {
+    if (uploading) { again = true; return; }
+    uploading = true;
+    try {
+      do {
+        again = false;
+        const owner = await auth.browserStatus();
+        if (owner.phase !== 'LINKED' || !owner.account_only || owner.error) return;
+        const rows = await edit(items => items.filter(row => row.executor === owner.executor_id &&
+          row.ownerUserId === owner.owner_user_id && row.webOrigin === owner.web_origin));
+        for (const row of rows) {
+          try {
+            const receipt = await auth.browserRecordReservationUsage(owner,row.policy,row.sample);
+            if (receipt?.sample_id !== row.sample.sample_id || receipt.stored !== true) return;
+          } catch (error) {
+            if (!Number.isInteger(error.status) || ![404,409,422].includes(error.status)) return;
+          }
+          await edit(items => items.filter(item => item.sample.sample_id !== row.sample.sample_id));
+        }
+      } while (again);
+    } finally {
+      uploading = false;
+    }
+  }
+
+  async function observe(owner,pack,host,start,end,isCurrent) {
+    if (!isCurrent() || owner.executor_id !== pack.executor_id || !owner.owner_user_id ||
+        !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end <= start || end-start > 40000) return;
+    const records = quotaPolicies(pack,host).filter(policy => policy.quota_schedule == null)
+      .map(policy => ({
+        executor:owner.executor_id,ownerUserId:owner.owner_user_id,webOrigin:owner.web_origin,
+        policy:policy.policy_id,sample:{sample_id:crypto.randomUUID(),package_id:pack.package_id,
+          host,start_ms:start,end_ms:end}
+      }));
+    if (!records.length) return;
+    await edit(pending => isCurrent() ? [...pending,...records].slice(-256) : pending);
+    if (isCurrent()) void flush().catch(() => {});
+  }
+
+  chrome.alarms.onAlarm.addListener(event => {
+    if (event.name === alarm) void flush().catch(() => {});
+  });
+  void Promise.resolve(chrome.alarms.create(alarm,{periodInMinutes:0.5})).then(flush).catch(() => {});
+
+  return Object.freeze({observe});
+}
+
+return createBrowserReservationUsage;})();
+globalThis.FocurveConfirmedUsageRuntime=modules['integration/confirmed-usage-runtime.mjs'].createConfirmedUsageRuntime;globalThis.FocurveAlwaysSiteRuntime=modules['integration/always-site-runtime.mjs'].createAlwaysSiteRuntime;globalThis.FocurveBrowserVisits={installBrowserVisitObserver:modules['integration/browser-visit-observer.mjs'].installBrowserVisitObserver};globalThis.FocurveMemberA1Adapter={...modules['integration/member-a1-adapter.mjs'],createBrowserFocusRuntime:modules['integration/browser-focus-runtime.mjs'].createBrowserFocusRuntime,createBrowserScheduleWorker:modules['integration/browser-schedule-worker.mjs'].createBrowserScheduleWorker};
 })();

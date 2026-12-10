@@ -6,5 +6,10 @@ export default defineConfig({
     '/api': { target: 'http://127.0.0.1:8080' },
     '/actuator/health': { target: 'http://127.0.0.1:8080' },
   } },
-  test: { environment: 'jsdom', setupFiles: './src/test/setup.ts' },
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/test/setup.ts',
+    // Keep browser-like tests responsive when the local server and Chrome are running.
+    maxWorkers: 2,
+  },
 });

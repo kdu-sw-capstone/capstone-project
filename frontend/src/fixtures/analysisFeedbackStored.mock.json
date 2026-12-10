@@ -1,0 +1,38 @@
+{
+  "evidence_kind" : "MOCK_ONLY_NOT_MODEL_ANALYSIS",
+  "job" : {
+    "job_id" : "200cb1df-1fd0-4133-a108-9094fb092720",
+    "from_date" : "2026-11-07",
+    "to_date" : "2026-11-07",
+    "status" : "SUCCEEDED",
+    "input_hash" : "bf033f6ff660161c81777a4ce15af8b025343c6430b6a8b2b6a4fffe96d3f2f7",
+    "as_of" : "2026-11-07T11:40:00Z",
+    "model_version" : "gpt-5.6-luna",
+    "created_at" : "2026-11-07T12:00:00Z",
+    "result" : {
+      "observations" : [ {
+        "text" : "2026-11-07 ~ 2026-11-07 · 확인된 집중 시간: 1800000 ms",
+        "metric_ids" : [ "active_duration_ms" ]
+      }, {
+        "text" : "2026-11-07 ~ 2026-11-07 · 기록된 접근은 0회입니다. 접근 기록이 없다는 사실만으로 집중도나 제한 성공을 판단할 수 없습니다.",
+        "metric_ids" : [ "total_access" ]
+      } ],
+      "suggestions" : [ {
+        "text" : "접근 근거를 확인하고 설정을 직접 검토해 보세요.",
+        "screen_id" : "SETTING-01",
+        "metric_ids" : [ "total_access" ]
+      } ],
+      "metrics" : [ {
+        "metric_id" : "active_duration_ms",
+        "value" : 1800000,
+        "unit" : "ms"
+      }, {
+        "metric_id" : "total_access",
+        "value" : 0,
+        "unit" : "count"
+      } ],
+      "limitations" : [ "확인된 회원 집계만 사용합니다. 미확정 시간은 포함하지 않습니다.", "AI는 근거 선택과 제안만 제공하며 설정을 자동 변경하지 않습니다." ],
+      "generated_at" : "2026-11-07T12:00:00Z"
+    }
+  }
+}

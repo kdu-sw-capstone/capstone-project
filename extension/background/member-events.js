@@ -58,6 +58,30 @@
   if(new TextEncoder().encode(record.body).length>1048500)throw new Error('LOCAL_EVENT_INVALID');
   return event;
  }
+ // Account recovery can retain data without acknowledging it or trusting it as an execution command.
+ function canRetainAccessRows(identity,originals,deliveries){
+  const bodies=new Map(),statuses=['ACKED','QUEUED','IN_FLIGHT','RESPONSE_UNCONFIRMED','PENDING_DEPENDENCY','AUTH_REQUIRED','REJECTED'];
+  try{
+   for(const row of originals){
+    const event=persistedEvent(row);
+    const binding=JSON.parse(row.scope);
+    if(row.review_required||row.owner_key!==identity.owner_key||row.executor_id!==identity.executor_id||
+       row.base_url!==identity.authority||!Array.isArray(binding)||binding.length!==6||
+       binding[0]!==row.base_url||binding[1]!==row.owner_key||binding[2]!==row.executor_id||
+       binding[3]!==event.session_id||!integer(binding[4])||binding[5]!==event.policy_snapshot_id||
+       !['RECORDED_ACCESS','BLOCKED_SITE_ACCESS','BLOCKED_FEATURE_ACCESS'].includes(event.event_type)||
+       bodies.has(row.event_id)&&bodies.get(row.event_id)!==row.body)return false;
+    bodies.set(row.event_id,row.body);
+   }
+   for(const row of deliveries){
+    if(row.owner_key!==identity.owner_key||row.executor_id!==identity.executor_id||!statuses.includes(row.status))return false;
+    const event=persistedEvent(row);
+    if(!['RECORDED_ACCESS','BLOCKED_SITE_ACCESS','BLOCKED_FEATURE_ACCESS'].includes(event.event_type)||
+       bodies.has(row.event_id)&&bodies.get(row.event_id)!==row.body)return false;
+   }
+   return true;
+  }catch{return false;}
+ }
  async function transferOriginals(originals,store,delivery){
   const transferred=[];
   for(const original of originals){
@@ -87,13 +111,13 @@
   return Number.isSafeInteger(deadline)&&deadline>now?deadline:0;
  }
  class MemberEventDelivery{
-  constructor({baseUrl,store,getCredentials,fetch=globalThis.fetch.bind(globalThis),now=Date.now,random=Math.random,timeoutMs=10000}){
+  constructor({baseUrl,store,getCredentials,siteTransport=null,onAccessAccepted=null,fetch=globalThis.fetch.bind(globalThis),now=Date.now,random=Math.random,timeoutMs=10000}){
    const url=new URL(baseUrl);
    if(url.username||url.password||url.search||url.hash||url.pathname!=='/api/v1'||url.protocol!=='https:'&&!(url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname)))throw new Error('INVALID_SERVER_URL');
-   Object.assign(this,{baseUrl:url.href,store,getCredentials,fetch,now,random,timeoutMs});this.queue=Promise.resolve();
+   Object.assign(this,{baseUrl:url.href,store,getCredentials,siteTransport,onAccessAccepted,fetch,now,random,timeoutMs});this.queue=Promise.resolve();
   }
   serial(fn){const result=this.queue.then(fn);this.queue=result.catch(()=>{});return result;}
-  async credentials(){const c=await this.getCredentials();if(!c||!/^MEMBER:[1-9][0-9]*$/.test(c.owner_key)||!UUID.test(c.executor_id)||typeof c.access_token!=='string'||!c.access_token||/[\r\n]/.test(c.access_token))throw new Error('MEMBER_AUTH_REQUIRED');return {...c};}
+  async credentials(){const c=this.siteTransport?await this.siteTransport.identity():await this.getCredentials();if(!c||!/^MEMBER:[1-9][0-9]*$/.test(c.owner_key)||!UUID.test(c.executor_id)||!this.siteTransport&&(typeof c.access_token!=='string'||!c.access_token||/[\r\n]/.test(c.access_token)))throw new Error('MEMBER_AUTH_REQUIRED');return {...c};}
   async scope(expected){const c=await this.credentials();if(c.owner_key!==expected.owner_key||c.executor_id!==expected.executor_id)throw new Error('MEMBER_OWNER_CHANGED');return c;}
   enqueue(event,expectedScope){return this.serial(async()=>{
    const c=expectedScope?await this.scope(expectedScope):await this.credentials();validate(event);if(event.executor_id!==c.executor_id)throw new Error('EXECUTOR_MISMATCH');
@@ -104,7 +128,8 @@
   async request(endpoint,data,scope){
    const c=await this.scope(scope);const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),this.timeoutMs);
    try{
-    const response=await this.fetch(this.baseUrl+endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.access_token},body:JSON.stringify(data),signal:controller.signal,redirect:'error',credentials:'omit',cache:'no-store'});
+    const response=this.siteTransport?await this.siteTransport.send(c,endpoint,data,controller.signal):
+      await this.fetch(this.baseUrl+endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.access_token},body:JSON.stringify(data),signal:controller.signal,redirect:'error',credentials:'omit',cache:'no-store'});
     if(!response.ok){const error=new Error(response.status===401||response.status===403?'MEMBER_AUTH_REQUIRED':'HTTP_'+response.status);error.httpStatus=response.status;
      if([429,503].includes(response.status))error.retryAfterAt=retryAfterAt(response.headers?.get('Retry-After'),this.now());
      throw error;}
@@ -123,11 +148,20 @@
    if(!Array.isArray(response?.items))throw new Error('INVALID_EVENT_RESPONSE');
    const ids=new Set(records.map(r=>r.event_id));const duplicate=new Set();const byId=new Map();
    for(const item of response.items){if(!item||!ids.has(item.event_id))throw new Error('INVALID_EVENT_RESPONSE');if(byId.has(item.event_id))duplicate.add(item.event_id);byId.set(item.event_id,item);}
-   for(const record of records){
-    const item=byId.get(record.event_id);const status=item?.status;
-    if(!item||duplicate.has(record.event_id)||!['ACCEPTED','DUPLICATE','PENDING_DEPENDENCY','REJECTED',...(statusLookup?['NOT_RECEIVED']:[])].includes(status)||['ACCEPTED','DUPLICATE'].includes(status)&&item.error!=null){await this.uncertain(record,'INVALID_EVENT_RESPONSE');continue;}
-    const state=['ACCEPTED','DUPLICATE'].includes(status)?'ACKED':status==='NOT_RECEIVED'?'QUEUED':status;
-    await this.store.put({...record,status:state,error:status==='REJECTED'?(typeof item.error==='string'?item.error:'EVENT_REJECTED'):null,next_attempt_at:state==='QUEUED'?0:this.now()+30000});
+   let accessAccepted=false;
+   try {
+     for(const record of records){
+      const item=byId.get(record.event_id);const status=item?.status;
+      if(!item||duplicate.has(record.event_id)||!['ACCEPTED','DUPLICATE','PENDING_DEPENDENCY','REJECTED',...(statusLookup?['NOT_RECEIVED']:[])].includes(status)||['ACCEPTED','DUPLICATE'].includes(status)&&item.error!=null){await this.uncertain(record,'INVALID_EVENT_RESPONSE');continue;}
+      const state=['ACCEPTED','DUPLICATE'].includes(status)?'ACKED':status==='NOT_RECEIVED'?'QUEUED':status;
+      await this.store.put({...record,status:state,error:status==='REJECTED'?(typeof item.error==='string'?item.error:'EVENT_REJECTED'):null,next_attempt_at:state==='QUEUED'?0:this.now()+30000});
+      if(this.onAccessAccepted && state==='ACKED'){
+       const event=persistedEvent(record);
+       if(['RECORDED_ACCESS','BLOCKED_SITE_ACCESS','BLOCKED_FEATURE_ACCESS'].includes(event.event_type))accessAccepted=true;
+      }
+     }
+   } finally {
+    if(accessAccepted)void Promise.resolve().then(()=>this.onAccessAccepted()).catch(()=>{});
    }
   }
   flush(){return this.serial(async()=>{
@@ -186,5 +220,5 @@
   const next_retry_at=pending.length?Math.max(retry_after_at,Math.ceil(first)):null;
   return {counts,total:events.size,retry_after_at,next_retry_at};
  }
- globalThis.FocurveMemberEvents=Object.freeze({validate,summarize,transferOriginals,MemberEventStore,MemberEventDelivery});
+ globalThis.FocurveMemberEvents=Object.freeze({validate,summarize,canRetainAccessRows,transferOriginals,MemberEventStore,MemberEventDelivery});
 })();

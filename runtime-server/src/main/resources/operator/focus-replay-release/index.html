@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>FoCurve 운영자 · 집중 종료 복구 배포</title>
+</head>
+<body>
+  <main>
+    <h1>집중 종료 기록 복구 배포</h1>
+    <p id="status" role="status" aria-live="polite">로그인한 계정과 배포 대상을 확인하고 있습니다.</p>
+    <section id="review" hidden aria-labelledby="release-heading">
+      <h2 id="release-heading">배포할 확장</h2>
+      <p>기존 Chrome에 보관된 집중 종료 기록을 서버에 다시 전달하기 위한 업데이트입니다.</p>
+      <dl>
+        <dt>계정</dt><dd id="member"></dd>
+        <dt>Chrome 실행기</dt><dd><code id="executor"></code></dd>
+        <dt>확장 ID</dt><dd><code id="extension"></code></dd>
+        <dt>버전</dt><dd id="version"></dd>
+        <dt>검토한 ZIP의 SHA-256</dt><dd><code id="archive"></code></dd>
+        <dt id="request-pin-label" hidden>이 탭의 공개 요청 지문</dt><dd id="request-pin-value" hidden><code id="request-pin"></code></dd>
+      </dl>
+      <button type="button" id="publish" disabled>이 확장 배포 승인</button>
+      <button type="button" id="recheck" hidden>발행 상태 다시 확인</button>
+    </section>
+  </main>
+  <script type="module" src="./client.mjs"></script>
+</body>
+</html>

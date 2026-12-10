@@ -6,6 +6,25 @@ import static kr.ac.kdu.focurve.MemberAuth.*;import static kr.ac.kdu.focurve.Mem
 class MemberMvpApi {
  final MemberImports imports;final MemberAuth a;final MemberAccounts accounts;final MemberSites sites;final MemberPolicy policy;final MemberSocial social;final MemberExecution e;final TransactionTemplate tx;
  MemberMvpApi(MemberAuth a,MemberAccounts accounts,MemberSites sites,MemberPolicy policy,MemberSocial social,MemberExecution e,MemberImports imports,PlatformTransactionManager tm){this.imports=imports;this.a=a;this.accounts=accounts;this.sites=sites;this.policy=policy;this.social=social;this.e=e;tx=new TransactionTemplate(tm);}
+ @org.springframework.beans.factory.annotation.Autowired
+ org.springframework.beans.factory.ObjectProvider<AnalysisJobDispatch> signupAnalysis;
+ private String chosenAnalysisNotice(JsonNode body){
+  if(!body.has("analysis_notice_version"))return null;
+  var chosen=body.get("analysis_notice_version");
+  check(chosen.isTextual(),422,"VALIDATION_FAILED");
+  var dispatch=signupAnalysis==null?null:signupAnalysis.getIfAvailable();
+  var version=dispatch==null?null:dispatch.prepared.bridge().repository.approvedNotice;
+  check(("2026-12-03-v2".equals(version)||"2026-12-05-v3".equals(version))&&version.equals(chosen.asText()),412,"VERSION_CONFLICT");
+  return version;
+ }
+ private ObjectNode finishSignupAnalysis(ObjectNode account,String notice){
+  if(notice!=null){
+   long user=Long.parseLong(account.path("user_id").asText());
+   var selection=a.obj("accepted",true,"notice_version",notice);
+   new AnalysisSafety(a).saveApproved(user,selection,"\"0\"",id(),java.time.Instant.now(),notice);
+  }
+  return account;
+ }
  record Result(int status,String etag,ObjectNode body){}
  Result idem(HttpServletRequest req,String owner,JsonNode body,Supplier<Result> action){String key=Objects.toString(req.getHeader("Idempotency-Key"),"");uuid(key);String method=req.getMethod(),path=req.getRequestURI();var cached=a.one("SELECT * FROM idempotency_keys WHERE owner_key=? AND method=? AND path=? AND request_key=? FOR UPDATE",owner,method,path,key);if(cached!=null){check(cached.get("body_hash").equals(hash(body.toString())),409,"IDEMPOTENCY_CONFLICT");var r=e.parse(cached.get("response"));return new Result(r.path("status").asInt(),r.hasNonNull("etag")?text(r,"etag"):null,r.hasNonNull("body")?(ObjectNode)r.path("body"):null);}Result r=action.get();a.db.update("INSERT INTO idempotency_keys VALUES(?,?,?,?,?,?,?)",owner,method,path,key,hash(body.toString()),a.obj("status",r.status,"etag",r.etag,"body",r.body).toString(),after(604800));return r;}
  static String etag(ObjectNode body){return "\""+body.path("version").asLong()+"\"";}
@@ -23,14 +42,22 @@ class MemberMvpApi {
    try{ObjectNode data=social.callback(req,res,parts[3]);if(data!=null&&data.has("_http_error"))return socialFailure(res,text(data,"_http_error"));return new Result(res.getStatus(),null,data);}
    catch(Failure failure){return socialFailure(res,failure.code);}
   }
-  if(p.equals("/auth/signup")&&m.equals("POST")){var w=a.web(req,true,false);return idem(req,"ANON:"+w.get("id_hash"),b,()->new Result(201,null,accounts.signup(req,res,b)));}
+  if(p.equals("/auth/signup")&&m.equals("POST")){var w=a.web(req,true,false);return idem(req,"ANON:"+w.get("id_hash"),b,()->{
+    String notice=chosenAnalysisNotice(b);
+    var signup=b.deepCopy();
+    ((ObjectNode)signup).remove("analysis_notice_version");
+    return new Result(201,null,finishSignupAnalysis(accounts.signup(req,res,signup),notice));
+   });}
   if(p.equals("/auth/email/verify")&&m.equals("POST"))return new Result(200,null,accounts.verify(b));
   if(p.equals("/auth/password/reset")&&m.equals("POST"))return new Result(204,null,accounts.reset(b));
   if((p.equals("/auth/email/verification-requests")||p.equals("/auth/password/reset-requests"))&&m.equals("POST"))return new Result(202,null,accounts.requestMail(req,b,p.contains("password")));
   if(p.equals("/auth/social/email-requests")&&m.equals("POST"))return new Result(202,null,social.requestContact(req,b));
   if(p.equals("/auth/social/email/verify")&&m.equals("POST"))return new Result(200,null,social.verifyContact(b));
   if(p.equals("/auth/social/signup-info")&&m.equals("POST"))return new Result(200,null,social.signupInfo(req,b));
-  if(p.equals("/auth/social/complete")&&m.equals("POST"))return new Result(201,null,social.complete(req,res,b,false));
+  if(p.equals("/auth/social/complete")&&m.equals("POST")){
+   String notice=chosenAnalysisNotice(b);
+   return new Result(201,null,finishSignupAnalysis(social.complete(req,res,b,false),notice));
+  }
   if(p.equals("/auth/identities/link")&&m.equals("POST")){check(b.path("consent").asBoolean(false),422,"CONSENT_REQUIRED");return new Result(200,null,social.complete(req,res,b,true));}
   if(p.equals("/auth/logout")&&m.equals("POST"))return new Result(204,null,accounts.logout(req,res));
   if(p.equals("/auth/reauthenticate")&&m.equals("POST"))return new Result(204,null,b.has("ticket")?social.reauthenticate(req,b):accounts.reauthenticate(req,b));

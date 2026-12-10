@@ -1,3 +1,4 @@
+import {prepareSegment,commitSegment,guardSegmentSnapshot,inspectSegmented} from './segmented-plan.candidate.mjs';
 import {VERSION,valid,same,fail,digest,effectConfirmed,releaseConfirmed} from './contract.mjs';
 import {id,instant,error,coverageConfirmed,invalidateAggregate} from './domain.mjs';
 const copy=structuredClone,opkey=(b,o)=>'a1:operation:'+b+':'+o,writekey=(b,w)=>'a1:receipt:'+b+':'+w;
@@ -10,7 +11,7 @@ export class A1Registry {
   // Only issue/COMMIT use this selection. All guards, FIFO entries, credits,
   // cleanup proofs, and DOM proofs they inspect remain in the same RW snapshot.
   const bid=binding.scope.binding_id,sid=binding.scope.session_id,q=md.getAllKeys();q.onsuccess=()=>{
-   const keys=q.result.filter(k=>typeof k==='string'&&(k===binding.key||k==='a1:aggregate:'+sid||k==='a1:owner-fence'||k==='member:admission:'+sid||k.startsWith('a1:operation:'+bid+':')||k.startsWith('a1:receipt:'+bid+':')||k.startsWith('a1:dom:')||k.startsWith('a1:p1:')&&k.endsWith(':'+bid))),rows=[];let pending=keys.length;if(!pending){apply(rows);return;}
+   const keys=q.result.filter(k=>typeof k==='string'&&(k===binding.key||k==='a1:aggregate:'+sid||k==='a1:owner-fence'||k==='member:admission:'+sid||k.startsWith('a1:operation:'+bid+':')||k.startsWith('a1:receipt:'+bid+':')||k.startsWith('a1:dom:')||k.startsWith('a1:p1:')&&k.endsWith(':'+bid)||k.startsWith('r11:segment:'+bid+':')||k.startsWith('r11:quota:')||k.startsWith('a1:binding:')||k.startsWith('a1:aggregate:'))),rows=[];let pending=keys.length;if(!pending){apply(rows);return;}
    for(const key of keys){const get=md.get(key);get.onsuccess=()=>{if(get.result)rows.push(get.result);if(!--pending){rows.sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);apply(rows);}};}
   };
  });}
@@ -19,13 +20,15 @@ export class A1Registry {
  // The same native/P1/Scope/Fence/UUID guards below still decide authorization.
  async requestRows(m,work=null){
   const p=m.payload,b=p.scope.binding_id,keys=['a1:binding:'+b,'a1:aggregate:'+p.scope.session_id,'a1:owner-fence',...['NATIVE_BINDING_PROOF','NATIVE_BOOT_REVALIDATION','CLEANUP_LEASE'].map(kind=>'a1:p1:'+kind+':'+b)];
-  if(p.action==='READ'&&p.selector==='SUMMARY')for(const [id,live] of this.p1?.live??[]){if(id.startsWith('apply:')&&live.binding===b&&live.boot===this.p1.core.boot){keys.push(opkey(b,id.slice(6)),writekey(b,live.begin));}}
   if(p.action==='READ'&&p.selector==='OPERATION')keys.push(opkey(b,p.selected_id));
   if(p.action==='READ'&&p.selector==='RECEIPT')keys.push(writekey(b,p.selected_id));
+  if(p.action==='READ'&&p.selector==='SUMMARY')for(const [id,live] of this.p1?.live??[]){if(id.startsWith('apply:')&&live.binding===b&&live.boot===this.p1.core.boot){keys.push(opkey(b,id.slice(6)),writekey(b,live.begin));}}
   let reason;try{return await this.store.db.transaction('readonly',(tx,done)=>{
    const md=tx.objectStore('metadata'),seen=new Set(),rows=[];let pending=0;
    const get=k=>{if(seen.has(k))return;seen.add(k);pending++;const q=md.get(k);q.onsuccess=()=>{
-    const r=q.result;if(r)rows.push(r);
+    try{const r=q.result;if(r)rows.push(r);
+    if(p.action==='READ'&&p.selector==='LEDGER'&&r?.key==='a1:binding:'+b&&r.segmented_ledger){if(!valid(r,'binding')||r.segmented_ledger.seq>r.segmented_ledger.budget.transactions)throw Error('INVALID_SCHEMA');getSegments(r);}
+    if(p.action==='READ'&&p.selector==='LEDGER'&&r?.record_kind==='R11_SEGMENTED_PLAN_RECORD'){if(!valid(r,'segmented_record'))throw Error('INVALID_SCHEMA');get('a1:receipt:'+b+':'+r.ack_write_id);get('a1:operation:'+b+':'+r.operation_id);}
     if(r?.key==='a1:p1:CLEANUP_LEASE:'+b){
      // Malformed records receive no unbounded fanout. The unchanged P1 guard
      // must reject them; absent evidence can never authorize a request.
@@ -34,7 +37,8 @@ export class A1Registry {
      if(Array.isArray(r.receipt_ids)&&r.receipt_ids.length<=2)for(const id of r.receipt_ids)if(typeof id==='string'&&id.length<=36)get(writekey(b,id));
     }
     if(--pending===0)try{done(work?copy(work(rows,tx)):rows);}catch(e){reason=e;tx.abort();}
-   };};for(const k of keys)get(k);
+   }catch(e){reason=e;tx.abort();}};};
+   let segmentsRequested=false;const getSegments=binding=>{if(segmentsRequested)return;segmentsRequested=true;if(typeof IDBKeyRange==='undefined')throw Error('UNSUPPORTED_POLICY');const prefix='r11:segment:'+b+':',limit=binding.segmented_ledger.budget.transactions+1;pending++;const q=md.getAll(IDBKeyRange.bound(prefix,prefix.slice(0,-1)+';',false,true),limit);q.onsuccess=()=>{try{if(q.result.length!==binding.segmented_ledger.seq)throw Error('STORE_UNCONFIRMED');for(const r of q.result){if(!valid(r,'segmented_record')||!same(r.scope,binding.scope))throw Error('INVALID_SCHEMA');rows.push(r);get('a1:receipt:'+b+':'+r.ack_write_id);get('a1:operation:'+b+':'+r.operation_id);}if(--pending===0)done(work?copy(work(rows,tx)):rows);}catch(e){reason=e;tx.abort();}};};for(const k of keys)get(k);
   });}catch(e){throw reason??e;}
  }
  readOnly(work,m){return this.requestRows(m,work);}
@@ -90,7 +94,15 @@ export class A1Registry {
   const u=new URL(f.url),scopeChecks={https:u.protocol==='https:',supported_host:['youtube.com','www.youtube.com'].includes(u.hostname),native_origin:s.origin===u.origin,scope_tab:p.scope.tab_id===s.tab.id,scope_document:p.scope.document_id===s.documentId,scope_host:p.scope.target_host===u.hostname};
   if(Object.values(scopeChecks).some(x=>!x))deny('SCOPE_MISMATCH','REGISTRY_NATIVE_SCOPE',scopeChecks);return f;
  }
- summary(b,ops,a=null){const latest=b.resolution==='RELEASE_VERIFIED'?'RELEASED':b.ordinary_authority!=='ACTIVE'?'UNCONFIRMED':effectConfirmed(b.current_effect)?'APPLIED':coverageConfirmed(b.current_coverage)?b.current_coverage.candidate_count?'COVERED':'NOT_APPLICABLE':b.cleanup_pending?'OBSERVING':b.readiness==='READY'?'ADAPTER_READY':'UNCONFIRMED';return {view:'SUMMARY',dom_cap:this.dom?.pending(a)&&this.dom.grant(a,b)?this.dom.cap(a.effect_transition,this.dom.grant(a,b)):null,readiness:b.readiness,lifecycle:b.native_lifecycle==='GONE'?'GONE':b.ordinary_authority==='ACTIVE'?'ACTIVE':'INACTIVE',cleanup_pending:b.cleanup_pending,control_seq:b.control_seq,current_result:latest};}
+ async segmentedRowsCandidate(expected){const rows=await this.requestRows({payload:{action:'READ',selector:'LEDGER',scope:expected.scope}}),b=rows.find(r=>r.key===expected.key);if(!b||!valid(b,'binding')||!b.segmented_ledger||!same(b.scope,expected.scope)||b.registration_epoch!==expected.registration_epoch||b.ledger.length)fail('INVALID_TRANSITION');return rows;}
+ async readSegmentedCandidate(expected,{ownerFenceEpoch}={}){
+  const first=await this.segmentedRowsCandidate(expected),b=first.find(r=>r.key===expected.key),a=first.find(r=>r.key==='a1:aggregate:'+b.scope.session_id),fence=first.find(r=>r.key==='a1:owner-fence');
+  if(!a||a.owner_context!==b.scope.owner_context||a.executor_id!==b.scope.executor_id||!same(a.snapshot_ref,b.scope.snapshot_ref)||!fence||fence.owner_context!==a.owner_context||fence.transitioning||fence.epoch!==ownerFenceEpoch)fail('OWNER_MISMATCH');
+  const state=await inspectSegmented(first,b),again=await this.segmentedRowsCandidate(b),current=again.find(r=>r.key===b.key),currentFence=again.find(r=>r.key==='a1:owner-fence'),currentAggregate=again.find(r=>r.key===a.key);guardSegmentSnapshot(state,again,current);if(!currentAggregate||currentAggregate.owner_context!==a.owner_context||currentAggregate.executor_id!==a.executor_id||!same(currentAggregate.snapshot_ref,a.snapshot_ref)||!currentFence||currentFence.owner_context!==fence.owner_context||currentFence.epoch!==fence.epoch||currentFence.transitioning||current.resolution!==b.resolution||current.cleanup_pending!==b.cleanup_pending)fail('STORE_CAS_CONFLICT');return this.segmentedViewCandidate(state,current);
+ }
+ segmentedViewCandidate(state,b){return {view:'SEGMENTED_LEDGER',contract:b.segmented_ledger.contract,header:copy(state.before),segments:state.observed.map(r=>({seq:r.seq,digest:r.digest,entries:copy(r.delta)})),binding_resolution:b.resolution,authority_granted:false,release_confirmed:false};}
+ async prepareSegmentedCandidate(initial,p,fp){const rows=await this.rows();return prepareSegment(rows,initial,p.change,{receiptReplay:rows.some(r=>r.key===writekey(initial.scope.binding_id,p.write_id)),writeId:p.write_id,writeFingerprint:fp});}
+ summary(b,ops,a=null){const latest=b.resolution==='RELEASE_VERIFIED'?'RELEASED':b.ordinary_authority!=='ACTIVE'?'UNCONFIRMED':effectConfirmed(b.current_effect)?'APPLIED':coverageConfirmed(b.current_coverage)?b.current_coverage.candidate_count?'COVERED':'NOT_APPLICABLE':b.cleanup_pending?'OBSERVING':b.readiness==='READY'?'ADAPTER_READY':'UNCONFIRMED';return {view:'SUMMARY',...(b.segmented_ledger?{segmented_ledger:copy(b.segmented_ledger)}:{}),dom_cap:this.dom?.pending(a)&&this.dom.grant(a,b)?this.dom.cap(a.effect_transition,this.dom.grant(a,b)):null,readiness:b.readiness,lifecycle:b.native_lifecycle==='GONE'?'GONE':b.ordinary_authority==='ACTIVE'?'ACTIVE':'INACTIVE',cleanup_pending:b.cleanup_pending,control_seq:b.control_seq,current_result:latest};}
  // Called only inside the already authenticated mutation transaction.
  // Diagnostic-request failure is isolated; ordinary ledger errors still abort.
  recordInvalidationDiagnostic(rows,tx,a,session,cause){
@@ -105,7 +117,7 @@ export class A1Registry {
   return note;
  }
  async handle(m,s){if(!valid(m,'storage_request'))return error(m?.request_id??id(),'INVALID_SCHEMA');if(new TextEncoder().encode(JSON.stringify(m)).length>262144)return error(m.request_id,'STORE_CAPACITY');
-  let queue,slot,queued=false,domAdmitted=false,diagnosticWrite=null;try{await this.dom?.expire();const planHash=m.payload.change?.kind==='LEDGER_PLAN'?await digest(m.payload.change.entries):null;let f=await this.native(m,s);const p=m.payload,original=copy(m);delete original.request_id;const fp=await digest(original);const initial=await this.store.read('a1:binding:'+p.scope.binding_id);if(!initial||initial.record_kind!=='A1_BINDING'||initial.registration_id!==p.registration_id)fail('SCOPE_MISMATCH');const operation=p.change?.operation_id;const issued=operation?await this.store.read(opkey(initial.scope.binding_id,operation)):null;slot=issued?.cleanup_slot?'cleanup':'normal';queue=this.queues.get(p.registration_id)??{normal:0,cleanup:0};if(queue[slot]>=(slot==='cleanup'?8:32))fail('STORE_CAPACITY');queue[slot]++;queued=true;this.queues.set(p.registration_id,queue);
+  let queue,slot,queued=false,domAdmitted=false,diagnosticWrite=null;try{await this.dom?.expire();let planHash=m.payload.change?.kind==='LEDGER_PLAN'?await digest(m.payload.change.entries):null;let f=await this.native(m,s);const p=m.payload,original=copy(m);delete original.request_id;const fp=await digest(original);const initial=await this.store.read('a1:binding:'+p.scope.binding_id);if(!initial||initial.record_kind!=='A1_BINDING'||initial.registration_id!==p.registration_id)fail('SCOPE_MISMATCH');const segmentedPrepared=initial.segmented_ledger&&p.change?.kind==='LEDGER_PLAN'?await this.prepareSegmentedCandidate(initial,p,fp):null;if(segmentedPrepared?.planHash)planHash=segmentedPrepared.planHash;const segmentedRead=initial.segmented_ledger&&p.action==='READ'&&p.selector==='LEDGER'?await inspectSegmented(await this.rows(),initial):null;const segmentedRelease=initial.segmented_ledger&&p.change?.kind==='COMPLETE_OPERATION'&&p.change.response?.data?.operation==='RELEASE'?await inspectSegmented(await this.rows(),initial):null;const operation=p.change?.operation_id;const issued=operation?await this.store.read(opkey(initial.scope.binding_id,operation)):null;slot=issued?.cleanup_slot?'cleanup':'normal';queue=this.queues.get(p.registration_id)??{normal:0,cleanup:0};if(queue[slot]>=(slot==='cleanup'?8:32))fail('STORE_CAPACITY');queue[slot]++;queued=true;this.queues.set(p.registration_id,queue);
    if(p.action==='COMMIT'&&p.change?.kind==='LEDGER_PLAN'&&this.dom?.core.runningConfirmationPending){await this.dom.core.waitRunningConfirmation();f=await this.native(m,s);}
    // Preparation above is read-only. If it consumed this native observation's
    // lifetime, observe/authenticate the SAME request once before opening the
@@ -119,13 +131,13 @@ export class A1Registry {
     if(this.dom?.pending(a)&&p.action==='COMMIT'&&['LEDGER_PLAN','DOM_CONFIRM'].includes(p.change.kind)&&this.dom.grant(a,b)?.native_hash===f.p1_context?.native_hash)domAdmitted=true;this.p1?.guard(f.p1_context,m,rows,b,a,fence,fp);
     const own=rows.filter(r=>r.record_kind==='A1_OPERATION'&&r.binding_id===b.scope.binding_id);const response=(view,action,write_id=null,receipt_id=null)=>({request_id:m.request_id,status:'OK',data:{protocol_version:VERSION,family:'STORAGE',registration_id:b.registration_id,registration_epoch:b.registration_epoch,record_version:b.record_version,action,write_id,receipt_id,view},error:null});
     if(p.action==='READ'){
-     let view;if(p.selector==='SUMMARY'){view=this.summary(b,own,a);if(this.p1?.interruptedApply(f.p1_context,m,rows,b,a))view.lifecycle='INACTIVE';}else if(p.selector==='LEDGER')view={view:'LEDGER',entries:copy(b.ledger)};else {const selected=rows.find(r=>r.key===(p.selector==='OPERATION'?opkey(b.scope.binding_id,p.selected_id):writekey(b.scope.binding_id,p.selected_id)));if(!selected)fail(p.selector==='OPERATION'?'STORE_UNKNOWN_OPERATION':'STORE_UNKNOWN_WRITE');view={view:p.selector,selected_id:p.selected_id,phase:selected.phase,first_response:copy(selected.first_response)};}
+     let view;if(p.selector==='SUMMARY'){view=this.summary(b,own,a);if(this.p1?.interruptedApply(f.p1_context,m,rows,b,a))view.lifecycle='INACTIVE';}else if(p.selector==='LEDGER'){if(b.segmented_ledger){guardSegmentSnapshot(segmentedRead,rows,b);view=this.segmentedViewCandidate(segmentedRead,b);}else view={view:'LEDGER',entries:copy(b.ledger)};}else {const selected=rows.find(r=>r.key===(p.selector==='OPERATION'?opkey(b.scope.binding_id,p.selected_id):writekey(b.scope.binding_id,p.selected_id)));if(!selected)fail(p.selector==='OPERATION'?'STORE_UNKNOWN_OPERATION':'STORE_UNKNOWN_WRITE');view={view:p.selector,selected_id:p.selected_id,phase:selected.phase,first_response:copy(selected.first_response)};}
      // ISSUED is an internal record phase, absent from the approved wire view.
      // Report no confirmed result; never invent IN_FLIGHT or a success response.
      if(p.selector==='OPERATION'&&view.phase==='ISSUED')fail('STORE_UNCONFIRMED');
      const r=response(view,'READ');if(!valid(r,'read_result'))fail('INVALID_CURRENT_RESPONSE');return r;
     }
-    const key=writekey(b.scope.binding_id,p.write_id),prior=rows.find(x=>x.key===key);if(prior){if(prior.fingerprint!==fp)fail('STORE_WRITE_CONFLICT');if(!prior.first_response)fail('STORE_RESULT_EVICTED');return {...copy(prior.first_response),request_id:m.request_id};}
+    const key=writekey(b.scope.binding_id,p.write_id),prior=rows.find(x=>x.key===key);if(prior){if(segmentedPrepared)guardSegmentSnapshot(segmentedPrepared,rows,b);if(segmentedRelease)guardSegmentSnapshot(segmentedRelease,rows,b);if(prior.fingerprint!==fp)fail('STORE_WRITE_CONFLICT');if(!prior.first_response)fail('STORE_RESULT_EVICTED');return {...copy(prior.first_response),request_id:m.request_id};}
     if(['ENDED','START_FAILED'].includes(a.session_status))fail('INACTIVE_SCOPE');
     if(b.record_version!==p.expected_record_version)fail('STORE_CAS_CONFLICT');
     const c=p.change,op=c.operation_id?own.find(o=>o.operation_id===c.operation_id):null,cleanup=!!op?.cleanup_slot;domAdmitted ||=a.dom_transition_contract==='DP01_1'&&a.intent!=='END'&&op?.command.payload.operation==='APPLY'&&['LEDGER_PLAN','DOM_CONFIRM'].includes(c.kind);
@@ -133,7 +145,7 @@ export class A1Registry {
     if(c.kind!=='INVALIDATE'&&!cleanup&&!this.p1?.interruptedApply(f.p1_context,m,rows,b,a)&&(a.intent==='END'||b.ordinary_authority!=='ACTIVE'&&!this.dom?.guard(f.p1_context,m,rows,b,a,fp)||f.documentLifecycle!=='active'))fail('INACTIVE_SCOPE');
     if(b.readiness!=='READY'&&c.kind!=='INVALIDATE')fail('INACTIVE_SCOPE');
     const receipts=rows.filter(r=>r.record_kind==='A1_WRITE_RECEIPT'&&r.binding_id===b.scope.binding_id);
-    if(cleanup){if(b.cleanup_reservation.remaining_writes<1)fail('CLEANUP_BUDGET_EXHAUSTED');b.cleanup_reservation.remaining_writes--;}else if(receipts.filter(r=>!r.cleanup_slot).length+rows.filter(r=>r.record_kind==='DOM_EFFECT_PROOF'&&r.binding_id===b.scope.binding_id).length+(a.dom_transition_contract==='DP01_1'&&(c.kind==='DOM_CONFIRM'||c.kind==='LEDGER_PLAN'&&c.entries.length>b.ledger.length)?1:0)+(rows.some(r=>r.record_kind==='NATIVE_BINDING_PROOF'&&r.binding_id===b.scope.binding_id)?3:0)>=1024)fail('STORE_CAPACITY');
+    if(cleanup){if(b.cleanup_reservation.remaining_writes<1)fail('CLEANUP_BUDGET_EXHAUSTED');b.cleanup_reservation.remaining_writes--;}else if(receipts.filter(r=>!r.cleanup_slot).length+rows.filter(r=>r.record_kind==='R11_SEGMENTED_PLAN_RECORD'&&r.scope.binding_id===b.scope.binding_id).length+rows.filter(r=>r.record_kind==='DOM_EFFECT_PROOF'&&r.binding_id===b.scope.binding_id).length+(a.dom_transition_contract==='DP01_1'&&(c.kind==='DOM_CONFIRM'||c.kind==='LEDGER_PLAN'&&c.entries.length>b.ledger.length)?1:0)+(rows.some(r=>r.record_kind==='NATIVE_BINDING_PROOF'&&r.binding_id===b.scope.binding_id)?3:0)>=1024)fail('STORE_CAPACITY');
     const sessionReq=tx.objectStore('sessions').get([a.owner_context,a.session_id]),journalReq=tx.objectStore('journal').get([a.owner_context,a.session_id]);
     const invalidate=()=>{sessionReq.onsuccess=()=>{journalReq.onsuccess=()=>{if(sessionReq.result&&journalReq.result){diagnosticWrite=this.recordInvalidationDiagnostic(rows,tx,a,sessionReq.result,c.kind==='COMPLETE_OPERATION'&&c.response?.status==='ERROR'?c.response.error.code:c.kind==='INVALIDATE'&&c.reason==='PAGEHIDE'?'BFCACHE':'RESPONSE_UNCONFIRMED');invalidateAggregate(a,sessionReq.result,journalReq.result,tx,c.kind==='INVALIDATE'&&c.reason==='PAGEHIDE'?'BFCACHE':'RESPONSE_UNCONFIRMED');}else tx.abort();};};};
     if(c.kind==='BEGIN_OPERATION'){
@@ -148,15 +160,17 @@ export class A1Registry {
      op.phase='IN_FLIGHT';
     }else if(c.kind==='LEDGER_PLAN'){
      if(op.command.payload.operation!=='APPLY'||!['IN_FLIGHT','COMPLETED'].includes(op.phase)||b.apply_closed)fail('INVALID_TRANSITION');
+     if(b.segmented_ledger){commitSegment(segmentedPrepared,rows,b,tx);}else{if(c.segmented_contract!==undefined)fail('INVALID_SCHEMA');
      if(a.dom_transition_contract==='DP01_1'&&!same(c.entries.slice(0,b.ledger.length),b.ledger))fail('INVALID_TRANSITION');for(const e of b.ledger)if(!c.entries.some(x=>same(x,e)))fail('INVALID_TRANSITION');
      if(new Set(c.entries.map(x=>x.node_id)).size!==c.entries.length)fail('INVALID_SCHEMA');
-     if(c.entries.length>b.ledger.length&&['RUNNING','EFFECT_VERIFYING'].includes(a.session_status)){if(this.dom&&a.dom_transition_contract==='DP01_1')this.dom.enter(rows,tx,a,b,op,m,f.p1_context,planHash,sessionReq,journalReq);else invalidate();}b.ledger=copy(c.entries);
+     }
+     if((b.segmented_ledger||c.entries.length>b.ledger.length)&&['RUNNING','EFFECT_VERIFYING'].includes(a.session_status)){if(this.dom&&a.dom_transition_contract==='DP01_1')this.dom.enter(rows,tx,a,b,op,m,f.p1_context,planHash,sessionReq,journalReq);else invalidate();}if(!b.segmented_ledger)b.ledger=copy(c.entries);
     }else if(c.kind==='COMPLETE_OPERATION'){
      const r=c.response,payload=op.command.payload;if(op.phase!=='IN_FLIGHT'||r.request_id!==op.command.request_id||r.status==='OK'&&(r.data.operation_id!==op.operation_id||r.data.operation!==payload.operation||!same(r.data.scope,b.scope)))fail('INVALID_CURRENT_RESPONSE');
      if(r.status==='OK'){
       const d=r.data;if(d.result_state==='APPLIED'&&!effectConfirmed(d.effect_evidence)||['COVERED','NOT_APPLICABLE'].includes(d.result_state)&&(!coverageConfirmed(d.coverage_evidence)||(d.result_state==='NOT_APPLICABLE'&&d.coverage_evidence.candidate_count!==0)))fail('INVALID_EFFECT_EVIDENCE');
       if(d.result_state==='RELEASED'){
-       if(!cleanup||!releaseConfirmed(d.release_evidence))fail('INVALID_RELEASE_EVIDENCE');b.ledger=[];b.cleanup_pending=false;b.resolution='RELEASE_VERIFIED';b.ordinary_authority='REVOKED';b.release_evidence=copy(d.release_evidence);
+       if(b.segmented_ledger)guardSegmentSnapshot(segmentedRelease,rows,b);if(!cleanup||!releaseConfirmed(d.release_evidence))fail('INVALID_RELEASE_EVIDENCE');b.ledger=[];b.cleanup_pending=false;b.resolution='RELEASE_VERIFIED';b.ordinary_authority='REVOKED';b.release_evidence=copy(d.release_evidence);
       }else if(cleanup){b.cleanup_pending=true;b.release_evidence=copy(d.release_evidence);}else{
        b.current_effect=copy(d.effect_evidence);b.current_coverage=copy(d.coverage_evidence);b.evidence_generation=a.generation;if(payload.round_id)b.evidence_round_id=payload.round_id;
        if(a.session_status==='RUNNING'&&!effectConfirmed(b.current_effect)&&!coverageConfirmed(b.current_coverage))invalidate();
@@ -168,16 +182,24 @@ export class A1Registry {
     }else if(c.kind==='CHECKPOINT'){
      if(op.command.payload.operation!=='APPLY'||op.phase!=='COMPLETED'||b.apply_closed||c.round_id!==op.command.payload.round_id||b.evidence_round_id!==c.round_id)fail('STALE_CONTROL');b.current_effect=copy(c.effect_evidence);b.current_coverage=copy(c.coverage_evidence);b.evidence_generation=a.generation;if(a.session_status==='RUNNING'&&!effectConfirmed(b.current_effect)&&!coverageConfirmed(b.current_coverage))invalidate();
     }else{b.ordinary_authority='INACTIVE';b.native_lifecycle=f.documentLifecycle==='cached'?'CACHED':'UNCONFIRMED';b.apply_closed=true;invalidate();}
-    b.record_version=id();if(!valid(b,'binding'))fail('INVALID_TRANSITION_STATE');tx.objectStore('metadata').put(b);if(op)tx.objectStore('metadata').put(op);
+    b.record_version=segmentedPrepared?.newRecordVersion??id();if(!valid(b,'binding'))fail('INVALID_TRANSITION_STATE');tx.objectStore('metadata').put(b);if(op)tx.objectStore('metadata').put(op);
     const r=response(this.summary(b,[...own.filter(x=>x.operation_id!==op?.operation_id),...(op?[op]:[])],a),'COMMIT',p.write_id,id());if(!valid(r,'write_result'))fail('INVALID_CURRENT_RESPONSE');
-    const receipt={record_kind:'A1_WRITE_RECEIPT',schema_version:VERSION,key,write_id:p.write_id,binding_id:b.scope.binding_id,scope_epoch:b.scope.scope_epoch,fingerprint:fp,committed_record_version:b.record_version,cleanup_slot:cleanup,phase:'COMPLETED',first_response:copy(r)};if(!valid(receipt,'receipt'))fail('INVALID_CURRENT_RESPONSE');tx.objectStore('metadata').add(receipt);this.p1?.committed(m,rows,b,tx);
+    const receipt={...(segmentedPrepared?.record?{segmented_plan_ref:{contract:b.segmented_ledger.contract,record_key:segmentedPrepared.record.key,seq:segmentedPrepared.record.seq,head:segmentedPrepared.record.digest,selection_hash:c.selection_hash}}:{}),record_kind:'A1_WRITE_RECEIPT',schema_version:VERSION,key,write_id:p.write_id,binding_id:b.scope.binding_id,scope_epoch:b.scope.scope_epoch,fingerprint:fp,committed_record_version:b.record_version,cleanup_slot:cleanup,phase:'COMPLETED',first_response:copy(r)};if(!valid(receipt,'receipt'))fail('INVALID_CURRENT_RESPONSE');tx.objectStore('metadata').add(receipt);this.p1?.committed(m,rows,b,tx);
     const normal=receipts.filter(x=>!x.cleanup_slot&&x.first_response);if(!cleanup)normal.push(receipt);while(normal.length>128){const e=normal.shift();e.first_response=null;e.phase='RESULT_EVICTED';tx.objectStore('metadata').put(e);}return r;
    });if(diagnosticWrite)this.firstFailurePersistence=diagnosticWrite.failed?'UNCONFIRMED':'COMMIT_ACKNOWLEDGED';await this.p1?.after(f.p1_context,m);if(p.action==='COMMIT')await this.dom?.after(m);if(p.action==='COMMIT'){if(['COMPLETE_OPERATION','CHECKPOINT','DOM_CONFIRM'].includes(p.change.kind))this.proofs.set(initial.scope.binding_id,{at:Date.now()});if(['INVALIDATE','LEDGER_PLAN'].includes(p.change.kind))this.onChange();}return result;
   }catch(e){if(diagnosticWrite)this.firstFailurePersistence='UNCONFIRMED';if(domAdmitted&&['STORE_CAPACITY','STORE_UNCONFIRMED','INVALID_EFFECT_EVIDENCE','UNAUTHORIZED_SENDER'].includes(e.message)){try{await this.dom.core.markUnknown(e.message);}catch{}}if(['UNAUTHORIZED_SENDER','SCOPE_MISMATCH','OWNER_MISMATCH'].includes(e.message)){
     // Diagnostics stay in Worker memory; no wire/schema/storage or authority change.
     // Emit only static stage names and boolean checks, never URL/IDs/credential/body.
-    const diagnostic={captured_at:instant(),code:e.message,stage:e.cause?.stage??'REGISTRY_UNCLASSIFIED',checks:e.cause?.checks??{}};
-    this.firstRejection??=diagnostic;this.lastRejection=diagnostic;console.error('FOCURVE_MEMBER_A1_STORAGE_REJECTED',JSON.stringify(diagnostic));
+    try{
+    const stages=['REGISTRY_NATIVE_SENDER','REGISTRY_NATIVE_DOCUMENT','REGISTRY_NATIVE_SCOPE','P1_ADMISSION_PROOF','P1_ADMISSION_SENDER','P1_ATOMIC_GUARD','P1_NATIVE_FRAME','P1_NATIVE_SCOPE','P1_RECORD_GUARD','P1_ROUTE_HANDOFF'];
+    const checks=Object.fromEntries(Object.entries(e.cause?.checks??{}).filter(([k,v])=>["lifecycle","sender_url_equals_current","lifecycle_equals_current","scope_tab","scope_document","record_present", "record_kind_matches", "record_schema_valid", "native_document_found", "native_lifecycle_active", "https", "supported_host", "scope_host", "proof_attested", "extension_id", "tab_id", "top_frame", "document_id", "lifecycle_active", "sender_origin", "native_origin", "sender_url_comparison_performed", "sender_url_equals_registered", "receiver_bundle_comparison_performed", "receiver_bundle_matches", "current_capability", "guard_1", "guard_2", "guard_3", "guard_4", "guard_5", "guard_6", "guard_7", "guard_8"].includes(k)&&typeof v==='boolean'));
+    const diagnostic={captured_at:instant(),rejection_sequence:this.rejectionSequence=(this.rejectionSequence??0)+1,code:e.message,stage:stages.includes(e.cause?.stage)?e.cause.stage:'REGISTRY_UNCLASSIFIED',checks,expected_record_kind:['NATIVE_BINDING_PROOF','CLEANUP_LEASE','NATIVE_BOOT_REVALIDATION'].includes(e.cause?.expected_record_kind)?e.cause.expected_record_kind:null,action:m.payload.action,change:['BEGIN_OPERATION','LEDGER_PLAN','COMPLETE_OPERATION','DOM_CONFIRM','CHECKPOINT','INVALIDATE'].includes(m.payload.change?.kind)?m.payload.change.kind:null,refs:{},hash_scheme:'SHA256_CONTRACT_CANONICAL_VALUE_V1',installation_identity:'UNKNOWN_EXTERNAL_MANIFEST_REQUIRED',restoration_obligation:'UNKNOWN',context_status:'PARTIAL'};
+    if(!this.firstRejection){this.firstRejection=diagnostic;this.firstRejectionSessionId=m.payload.scope.session_id;}this.lastRejection=diagnostic;
+    try{console.error('FOCURVE_MEMBER_A1_STORAGE_REJECTED',JSON.stringify(diagnostic));}catch{}
+    const refs=Object.entries({session:m.payload.scope.session_id,document:m.payload.scope.document_id,request:m.request_id,binding:m.payload.scope.binding_id,operation:m.payload.change?.operation_id??(m.payload.selector==='OPERATION'?m.payload.selected_id:null)});
+    const enrichment=(async()=>{for(const [name,value] of refs)if(typeof value==='string'&&value.length>0&&value.length<=128)diagnostic.refs[name]=await digest(value);
+    diagnostic.context_status='BOUND';console.error('FOCURVE_MEMBER_A1_STORAGE_REJECTED',JSON.stringify(diagnostic));})().catch(()=>{});if(this.firstRejection===diagnostic)this.firstRejectionEnrichment=enrichment;
+    }catch{/* Diagnostic projection is never rejection authority. Preserve the original response. */}
    }return error(m.request_id,e.message,['STORE_UNCONFIRMED'].includes(e.message)||(m.payload?.action==='READ'&&e.message==='STORE_CAS_CONFLICT'));}finally{if(queued)queue[slot]--;}
  }
 }

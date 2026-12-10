@@ -36,6 +36,7 @@ it("기록 상세는 부모가 먼저 있어도 발생 당시의 자식 정책�
   }));
   render(<Records initialHost="" initialRange={{from:"2026-10-08",to:"2026-10-08"}} settings={()=>{}}/>);
   fireEvent.click(await screen.findByRole("button",{name:/chzzk.naver.com.*상세/}));
+  fireEvent.click(await screen.findByRole("button",{name:"추가 정보"}));
   expect(await screen.findByText(/적용 호스트: chzzk.naver.com/)).toHaveTextContent("분류: 방해");
   expect(screen.getByText(/적용 호스트: chzzk.naver.com/)).toHaveTextContent("관리 방식: 전체 차단");
 });

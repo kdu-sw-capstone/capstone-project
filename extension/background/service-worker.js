@@ -6,9 +6,10 @@ function safetyDocument(details) {
  return own;
 }
 globalThis.FocurveSafetyNavigation={document:safetyDocument,tab:id=>safetyObservationTabs.has(id)};
+importScripts('blocked-redirect.js');
 importScripts('../release-config.js','../integration/deployment-binding.js');
 globalThis.MemberAuthRuntime={status:async()=>globalThis.__memberIntegration?.auth.status()??{phase:'UNREGISTERED'},guardGuestStart:op=>{if(!globalThis.__memberIntegration)throw Error('MEMBER_ADAPTER_NOT_READY');return __memberRootAuthority.idle().then(()=>__memberIntegration.auth.guardGuestStart(op));},credentials:()=>__memberIntegration.auth.credentials()};
-importScripts("a0-core.bundle.js");
+importScripts("additional-dnr-writer.bundle.js", "a0-core.bundle.js");
 importScripts("host-policy.js", "local-store.js", "site-store.js", "session-db.js", "session-core.js", "access-store.js", "guest-history.js", "member-events.js", "member-auth.js", "member-execution.js");
 
 // 개발용 연결 진단입니다. 제품의 세션/정책 메시지와 분리합니다.
@@ -137,8 +138,22 @@ chrome.webNavigation.onErrorOccurred.addListener(details => {
 
 // A1 isolated trial runtime; disabled until a trusted Worker enables its private trial marker.
 importScripts("a1-core.bundle.js");
+if(globalThis.FOCURVE_DEPLOYMENT?.accountMode==='BROWSER'){
+ if(globalThis.FOCURVE_DEPLOYMENT.focusExecutorId)importScripts('../focus-release-installation.js');
+ importScripts('../integration/browser-account.js','../integration/focus-release-native-client.js');
+}else{
+ importScripts('../integration/existing-account-config.js');
+ if(globalThis.FOCURVE_EXISTING_ACCOUNT_CONFIG){
+  importScripts('../native-link/client.js','../integration/account-observation-source.js',
+   '../integration/account-attach-caller.js','../integration/existing-account-runtime.js');
+ }
+}
 
-importScripts('../integration/member-adapter.bundle.js','member-a1-core.bundle.js','../integration/member-a1-adapter.bundle.js','../integration/member-a1-authority.bundle.js','../integration/member-a1-bootstrap.js','../integration/member-auth-bridge.js','../integration/same-owner-recovery.js','../integration/recovery-runtime.js','../member-ui/runtime.js','../member-ui/access-runtime.js');
+if(globalThis.FOCURVE_DEPLOYMENT?.automaticInternalFeatures===true){
+ try{importScripts('../models/sensitive-image/inference.js','../integration/always-image-blur.js');}
+ catch(error){console.warn('LOCAL_IMAGE_CLASSIFIER_UNAVAILABLE',error.message);}
+}
+importScripts('../integration/member-adapter.bundle.js','member-a1-core.bundle.js','../integration/member-a1-adapter.bundle.js','../integration/member-a1-authority.bundle.js','../content/always-grayscale.js','../content/always-youtube-home.js','../integration/member-a1-bootstrap.js','../integration/member-auth-bridge.js','../integration/same-owner-recovery.js','../integration/recovery-runtime.js','../member-ui/runtime.js','../member-ui/access-runtime.js');
 
 importScripts(chrome.runtime.getURL('integration/member-web-bridge.js'));
 
@@ -152,3 +167,23 @@ importScripts('../integration/user-admission.js');
 importScripts('../integration/product-runtime-admission.js');
 
 importScripts("../integration/preserved-end-runtime.js");
+
+if (globalThis.FOCURVE_DEPLOYMENT?.accountMode === 'BROWSER' && globalThis.FocurveAlwaysSiteRuntime) {
+  globalThis.FocurveAlwaysSites = FocurveAlwaysSiteRuntime({
+    chrome, indexedDB, locks: navigator.locks, hostPolicy: FocurveHostPolicy,
+    auth: __memberIntegration.auth,
+    assertWritersGuarded: () => globalThis.FocurveBrowserDnrCoverage?.isCurrent() === true,
+    authWriteState: () => FocurveMemberAuth.AuthStore.browserOwnerState()
+  });
+  void FocurveAlwaysSites.startup().catch(error => console.warn('ALWAYS_STARTUP', error.message));
+}
+if (globalThis.FOCURVE_DEPLOYMENT?.accountMode === 'BROWSER') {
+  importScripts("foreground-site-usage.js");
+}
+if (globalThis.FocurveBrowserVisits?.installBrowserVisitObserver) {
+  globalThis.FocurveVisitObserver = FocurveBrowserVisits.installBrowserVisitObserver({
+    getOwnedEffect: (...args) => globalThis.FocurveAlwaysSites?.getOwnedEffect(...args) ?? null,
+    getContentEffect: detail => confirmAlwaysContentVisit(detail),
+    onAccessAccepted: notifyBrowserAccessAccepted
+  });
+}

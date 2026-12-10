@@ -1,1 +1,67 @@
-body{margin:0;background:#f7fbff;color:#102a43;font:14px/1.5 'Noto Sans KR',sans-serif}#target{overflow-wrap:anywhere}
+:root {
+  color-scheme: dark;
+  --background: #0d1017;
+  --surface: #171c26;
+  --border: #303a4b;
+  --foreground: #e7ecf4;
+  --muted: #a4afbf;
+  --action: #2858b5;
+  --action-hover: #365fa8;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 15px/1.55 "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+.fc-restriction {
+  display: grid;
+  align-content: center;
+  min-height: 100dvh;
+  width: min(100%, 600px);
+  margin-inline: auto;
+  padding: 32px 20px;
+  gap: 20px;
+}
+.fc-restriction :is(p,h1) { margin: 0; }
+.fc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.fc-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(20px, 5vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.fc-title { font-size: 20px; line-height: 1.35; }
+.fc-target {
+  font-size: clamp(20px, 5vw, 28px);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fc-reason,.fc-help { color: var(--muted); }
+.fc-help { font-size: 13px; }
+.fc-button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--action);
+  color: #f6f8fc;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.fc-button:hover { background: var(--action-hover); }
+.fc-button:focus-visible { outline: 2px solid #93b8ec; outline-offset: 3px; }

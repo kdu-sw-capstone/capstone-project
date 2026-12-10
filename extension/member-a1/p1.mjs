@@ -36,7 +36,7 @@ export function reserveP1(b,rows,md){
 }
 // Diagnostic metadata only: no wire/store/authentication predicate changes.
 const denied=(code,stage,checks)=>{throw new Error(code,{cause:{stage,checks}});};
-const checked=(r,kind)=>{if(!r||r.record_kind!==kind||!validP1(r))denied('UNAUTHORIZED_SENDER','P1_RECORD_GUARD',{record_present:!!r,record_kind_matches:r?.record_kind===kind,record_schema_valid:!!r&&validP1(r)});return r;};
+const checked=(r,kind)=>{if(!r||r.record_kind!==kind||!validP1(r))throw new Error('UNAUTHORIZED_SENDER',{cause:{stage:'P1_RECORD_GUARD',expected_record_kind:kind,checks:{record_present:!!r,record_kind_matches:r?.record_kind===kind,record_schema_valid:!!r&&validP1(r)}}});return r;};
 export class P1Native {
  constructor(core){this.core=core;this.pending=new Map();this.live=new Map();this.handoffs=new Map();this.transitionCount=0;}
  routeEligible(a,b,p,nativeHash,fenceEpoch){

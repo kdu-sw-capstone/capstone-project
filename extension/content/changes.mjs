@@ -1,7 +1,8 @@
 // Own only the properties we change; preserve unrelated and later page changes.
 export class Changes {
   #entries = new Map();
-  hide(element) {
+  hide(element, canApply = () => true) {
+    if (canApply() !== true) return false;
     let entry = this.#entries.get(element);
     if (!entry) {
       entry = { display: element.style.getPropertyValue('display'),
@@ -17,8 +18,11 @@ export class Changes {
       // Preserve it before the observer re-applies the restriction.
       if (element.inert !== true) entry.inert = element.inert;
     }
+    if (canApply() !== true) return false;
     element.style.setProperty('display', 'none', 'important');
+    if (canApply() !== true) return false;
     element.inert = true;
+    if (canApply() !== true) return false;
     return element.ownerDocument.defaultView.getComputedStyle(element).display === 'none' && element.inert;
   }
   get size() { return this.#entries.size; }
