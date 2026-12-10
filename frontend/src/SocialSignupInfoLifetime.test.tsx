@@ -1,0 +1,26 @@
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {SocialSignup} from './SocialSignup';
+import {ApiError} from './api';
+const api=vi.hoisted(()=>({request:vi.fn()}));vi.mock('./api',async original=>({...await original<typeof import('./api')>(),...api}));
+const A=()=>String.fromCharCode(97).repeat(24),B=()=>String.fromCharCode(98).repeat(24);
+const verified={provider:'GOOGLE',email:'old-fixture@example.invalid',email_verified:true};
+const unverified={provider:'GOOGLE',email:null,email_verified:false};
+type Deferred={resolve:(v:unknown)=>void;reject:(e:unknown)=>void;token:string};let pending:Deferred[]=[];const done=vi.fn<()=>Promise<void>>();
+beforeEach(()=>{pending=[];window.history.replaceState(null,'','/#social-complete');done.mockResolvedValue();api.request.mockImplementation((path:string,_m:string,body:{ticket:string})=>{
+ if(path==='/auth/social/signup-info')return new Promise((resolve,reject)=>{pending.push({resolve,reject,token:body.ticket});});
+ if(path==='/auth/social/complete')return Promise.resolve({});
+ throw new Error('unexpected fixture path');
+});});
+afterEach(()=>{cleanup();api.request.mockReset();done.mockReset();window.history.replaceState(null,'','/');});
+function leaf(t=A()){return <SocialSignup ticket={t} done={done} terms={<label><input type="checkbox" required/>fixture 동의</label>}/>;}
+async function start(){const view=render(leaf());await waitFor(()=>expect(pending.length).toBe(1));return view;}
+const oldShown=()=>screen.queryByText(verified.email)!==null;
+it('replacement ticket starts its own initial lookup while old lookup is pending',async()=>{const view=await start();view.rerender(leaf(B()));await waitFor(()=>expect(pending.length).toBe(2));expect(pending[1].token===B()).toBe(true);await act(async()=>pending[1].resolve(unverified));await act(async()=>pending[0].resolve(verified));expect(oldShown()).toBe(false);expect(screen.getByRole('button',{name:'가입 확정'})).toBeDisabled();});
+it('old verified info is retired immediately when a new ticket is selected',async()=>{const view=await start();await act(async()=>pending[0].resolve(verified));expect(oldShown()).toBe(true);view.rerender(leaf(B()));expect(oldShown()).toBe(false);expect(screen.getByRole('button',{name:'가입 확정'})).toBeDisabled();});
+it('committed ticket A-B-A never republishes the old info result',async()=>{const view=await start();view.rerender(leaf(B()));view.rerender(leaf());await act(async()=>pending[0].resolve(verified));expect(oldShown()).toBe(false);expect(screen.getByRole('button',{name:'가입 확정'})).toBeDisabled();});
+it('old lookup failure cannot overwrite new unverified state or unlock its pending lookup',async()=>{const view=await start();view.rerender(leaf(B()));await waitFor(()=>expect(pending.length).toBe(2));await act(async()=>pending[0].reject(new ApiError('UNAUTHENTICATED',401)));expect(screen.queryByRole('alert')).toBeNull();expect(screen.getByRole('button',{name:'가입 확정'})).toBeDisabled();await act(async()=>pending[1].resolve(unverified));expect(screen.queryByRole('alert')).toBeNull();expect(screen.getByRole('button',{name:'이메일 인증 상태 새로고침'})).toBeEnabled();});
+it('unmounted lookup cannot publish state or change a new URL',async()=>{const view=await start();view.unmount();window.history.replaceState(null,'','/new#login');const href=window.location.href;await act(async()=>pending[0].resolve(verified));expect(window.location.href===href).toBe(true);expect(done).not.toHaveBeenCalled();});
+it('current unverified lookup and explicit refresh use the same ticket and update eligibility',async()=>{await start();await act(async()=>pending[0].resolve(unverified));fireEvent.change(screen.getByLabelText('표시명'),{target:{value:'draft-name'}});fireEvent.click(screen.getByRole('button',{name:'이메일 인증 상태 새로고침'}));await waitFor(()=>expect(pending.length).toBe(2));expect(pending[1].token===A()).toBe(true);await act(async()=>pending[1].resolve(verified));expect(oldShown()).toBe(true);expect(screen.getByLabelText('표시명')).toHaveValue('draft-name');expect(screen.getByRole('button',{name:'가입 확정'})).toBeEnabled();expect(done).not.toHaveBeenCalled();});
+it.each([401,503])('current manual lookup %s keeps draft and last known info with visible failure',async status=>{await start();await act(async()=>pending[0].resolve(unverified));fireEvent.change(screen.getByLabelText('표시명'),{target:{value:'draft-name'}});fireEvent.click(screen.getByRole('button',{name:'이메일 인증 상태 새로고침'}));await waitFor(()=>expect(pending.length).toBe(2));await act(async()=>pending[1].reject(new ApiError(status===401?'UNAUTHENTICATED':'UNAVAILABLE',status)));await screen.findByRole('alert');expect(screen.getByLabelText('표시명')).toHaveValue('draft-name');expect(screen.getByRole('button',{name:'이메일 인증 상태 새로고침'})).toBeEnabled();expect(screen.getByRole('button',{name:'가입 확정'})).toBeDisabled();expect(pending.length).toBe(2);});
+it('current first lookup failure stays visible and never enables signup',async()=>{await start();await act(async()=>pending[0].reject(new ApiError('UNAVAILABLE',503)));await screen.findByRole('alert');expect(screen.getByRole('button',{name:'가입 확정'})).toBeDisabled();expect(done).not.toHaveBeenCalled();});

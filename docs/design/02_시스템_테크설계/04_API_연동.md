@@ -1,5 +1,7 @@
 # API 및 시스템 연동
 
+> 2026-10-09 D-01~D-10 사용자 확정 정책 반영: [최종 공용계약](FOCURVE_D01_D10_최종공용계약.md). 정책과 현재 제품 구현/검증을 구분한다. 아래 역사 JSON·현행 API는 보존하며 신규 복구 API가 구현된 것으로 해석하지 않는다.
+
 ## 공통 계약
 
 기존 /api/v1 경로·기본 식별자 체계를 유지한다. 기능/화면 ID와 API ID는 별개다. 여기의 API- 접두어는 문서상의 구분이며 URL 일부가 아니다. JSON UTF-8, snake_case. 내부 bigint는 십진 문자열, 외부 세션·이벤트·설치·작업은 UUID. 시각은 UTC RFC3339, 기간은 ms 정수, 화면 집계 기본 Asia/Seoul이다.
@@ -21,11 +23,11 @@ W=Web HttpOnly Secure SameSite=Lax 쿠키, 변경 요청 CSRF+Origin 검증. E=�
 | ContentPolicyWrite | keywords:{enabled,rules:[{id UUID,text1..80,scopes:[TITLE/URL/BODY]}],exceptions:[Host]},adult_domains:{enabled,custom_hosts:[Host],exceptions:[Host]},image_blur:{enabled,sensitivity:LOW/MEDIUM/HIGH,strength:LOW/MEDIUM/HIGH},usage_tracking:{enabled} |
 | Host | host:소문자 IDNA 정규화≤253,include_subdomains:boolean. 각 목록≤500. 키워드≤200. |
 | ContentPolicy | ContentPolicyWrite + version:int,updated_at |
-| Snapshot | policy_snapshot_id UUID,format_version=1.1,owner_user_id?,executor_id,created_at,sites:[Site],content_policy,catalog_version?,model_profile_version?,source_version |
-| Session | session_id UUID,executor_id UUID,policy_snapshot_id UUID,origin:MEMBER/GUEST_IMPORT,source:MANUAL/SCHEDULE,execution_status,record_status:PENDING/PARTIAL/COMPLETE/REVIEW_REQUIRED,duration_minutes,active_duration_ms,overrun_ms,remaining_ms,started_at?,planned_end_at?,ended_at?,policy_released_at?,end_reason?,version,desired_revision,last_error_code? |
-| Command | command_id UUID,session_id,executor_id,type:APPLY_POLICY/RELEASE_POLICY,desired_revision,snapshot?,reason,created_at,execute_before? |
+| Snapshot | policy_snapshot_id UUID,format_version=1.2,site_match_strategy=MOST_SPECIFIC_HOST,owner_user_id?,executor_id,created_at,sites:[Site],content_policy,catalog_version?,model_profile_version?,source_version |
+| Session | session_id UUID,executor_id UUID,policy_snapshot_id UUID,origin:MEMBER/GUEST_IMPORT,source:MANUAL/SCHEDULE,automatic_recovery_supported:boolean=false,time_accounting_mode:LEGACY_WALL_CLOCK,execution_status,record_status:PENDING/PARTIAL/COMPLETE/REVIEW_REQUIRED,duration_minutes,active_duration_ms,overrun_ms,remaining_ms,started_at?,planned_end_at?,ended_at?,policy_released_at?,end_reason?,version,desired_revision,last_error_code? |
+| Command | command_id UUID,session_id,executor_id,type:APPLY_POLICY/RELEASE_POLICY,desired_revision,duration_minutes:APPLY_POLICY 전용 필수 JSON 정수 1..180(분),snapshot?,reason,created_at,execute_before? |
 | ExecutionReport | report_id UUID,command_id?,session_id,executor_id,desired_revision,result:APPLIED/RELEASED/FAILED/UNCONFIRMED,observed_at,error_code?,rollback_confirmed?,intervals:[Interval],local_action_seq? |
-| Interval | interval_id UUID,kind:RUN/PAUSE,start_at,end_at?,duration_ms?,quality:CONFIRMED/UNCONFIRMED; RUN 종료는 실제 해제 시각 |
+| Interval | interval_id UUID,kind:RUN/PAUSE,start_at,end_at?,duration_ms?,quality:CONFIRMED/UNCONFIRMED; RUN 끝은 마지막 신뢰 가능한 실행 경계; 실제 해제 시각은 policy_released_at 별도 |
 | Note | session_id,text:0..2000,version:int≥0,updated_at? |
 | Access | event_id,session_id,executor_id,occurred_at,event_type,target_kind,target_host,feature_code?,target_key,access_seq,target_access_index,is_repeat,policy_snapshot_id,quality |
 | Metrics | total_access,repeat_access,blocked_access,active_duration_ms,repeat_ratio?,quality:COMPLETE/PARTIAL/NO_DATA/NOT_COLLECTED,as_of; TargetMetrics는 host 추가 |
@@ -40,9 +42,11 @@ W=Web HttpOnly Secure SameSite=Lax 쿠키, 변경 요청 CSRF+Origin 검증. E=�
 | Catalog | version,sha256,generated_at,source_manifest:[{url,license,version}],hosts[]; 이전 검증본 유지 |
 | Installation | executor_id,current_user_id?,last_seen_at,client_version,execution_status |
 
+Command의 `duration_minutes`는 분 단위 목표 시간이며 위 공통 ms 기간 규칙의 명시적 예외다. 새 회원 `APPLY_POLICY`에서는 `focus_sessions.duration_minutes`의 저장값을 사용한다. 누락·null·문자열·소수·범위 밖 값은 유효한 새 APPLY가 아니며 Core는 임의 기본 시간 또는 APPLIED 성공으로 처리하지 않는다. `RELEASE_POLICY`에는 이 필드를 요구하지 않는다. 기존 저장 명령은 backfill 없이 원문 조회를 유지하되 기간 없는 구형 APPLY를 신규 적용하지 않는다. 세션 조회의 기간 정보·session_id·Snapshot·revision·명령 멱등성 및 보고 계약은 유지한다. [기간 전달 확정 계약](FOCURVE_APPLY_POLICY_기간전달_확정계약.md)의 호환 경계를 따른다. 실제 Core 호환 검증 전 Snapshot 1.2 신규 발급은 기본 OFF이며 D-01·D-05 자동 복구는 후속 구현이다.
+
 ## 사이트·인증 검증
 
-URL에서 host만 관리 범위로 사용하고 경로·query·fragment는 저장하지 않는다. 자격정보 URL·IP·localhost·명시적 port는 거절한다. www를 임의 제거하지 않는다. 동일하거나 포함관계인 등록 범위는409. 목적 FOCUS/GENERAL은 ALLOW, DISTRACTION은 BLOCK/RECORD다. feature_code는 YOUTUBE_SHORTS/YOUTUBE_RECOMMENDATIONS/YOUTUBE_COMMENTS/YOUTUBE_AUTOPLAY/INSTAGRAM_REELS/INSTAGRAM_RECOMMENDATIONS이며 host와 호환해야 한다.
+URL에서 host만 관리 범위로 사용하고 경로·query·fragment는 저장하지 않는다. 자격정보 URL·IP·localhost·명시적 port는 거절한다. www를 임의 제거하지 않는다. 같은 계정의 정규화된 canonical_host가 정확히 같은 경우만409이며 상위·하위 등록 범위의 겹침은 허용한다. 여러 행이 매칭되면 가장 구체적인 호스트의 정책 전체를 선택한다. include_subdomains는 적용 범위만 결정하고 도메인 경계를 확인한다. 목적 FOCUS/GENERAL은 ALLOW, DISTRACTION은 BLOCK/RECORD다. feature_code는 YOUTUBE_SHORTS/YOUTUBE_RECOMMENDATIONS/YOUTUBE_COMMENTS/YOUTUBE_AUTOPLAY/INSTAGRAM_REELS/INSTAGRAM_RECOMMENDATIONS이며 host와 호환해야 한다.
 
 이메일은 인증 주소를 계정 식별 수단으로 사용한다. 비밀번호는 단방향 해시(Argon2id)를 서버에 저장하고 원문은 로그/이벤트에 남기지 않는다. 이메일 인증24시간, 비밀번호 재설정30분, 단회 사용. 로그인 실패 제한은 계정+IP 각각5회/분, 메일 재발송1분 간격·5회/시간 설계값이다. 로그인 성공 시 세션 ID를 교체한다.
 
@@ -76,8 +80,8 @@ Google은 OIDC의 issuer/audience/expiry/nonce와 서명을 검증한다. 카카
 | API-EXT-07 | GET /api/v1/extension-installations | W/E | 없음 | 200 Installation[] | 401 |
 | API-SITE-01 | GET /api/v1/sites | W/E | purpose?,cursor?,limit? | 200 List<Site> | 400 INVALID_CURSOR |
 | API-SITE-02 | GET /api/v1/sites/{site_id} | W/E | 없음 | 200 Site + ETag | 404 |
-| API-SITE-03 | POST /api/v1/sites | W/E | SiteWrite | 201 Site | 409 SITE_SCOPE_CONFLICT;422 |
-| API-SITE-04 | PATCH /api/v1/sites/{site_id} | W/E | SiteWrite의 변경 필드 + If-Match | 200 Site | 412 VERSION_CONFLICT;422 |
+| API-SITE-03 | POST /api/v1/sites | W/E | SiteWrite | 201 Site | 409 SITE_SCOPE_CONFLICT(정확한 호스트 중복);422 |
+| API-SITE-04 | PATCH /api/v1/sites/{site_id} | W/E | SiteWrite의 변경 필드 + If-Match | 200 Site | 409 SITE_SCOPE_CONFLICT(정확한 호스트 중복);412 VERSION_CONFLICT;422 |
 | API-SITE-05 | DELETE /api/v1/sites/{site_id} | W/E | If-Match | 204; 과거 스냅샷 유지 | 412 |
 | API-POLICY-01 | GET /api/v1/content-policy | W/E | 없음 | 200 ContentPolicy + ETag | 401 |
 | API-POLICY-02 | PUT /api/v1/content-policy | W/E | ContentPolicyWrite 전체 + If-Match | 200 ContentPolicy | 422 INVALID_SCOPE;412 |
@@ -156,3 +160,126 @@ AI provider 인터페이스 generate(집계 JSON,출력 JSON schema,request_id)�
 ## 예약 상태·사유 직렬화
 
 Occurrence.status는 PENDING/WAITING_CONFLICT/STARTING/RUNNING/FINISHED/SKIPPED를 사용한다. 만료·존재하지 않는 현지 시각은 SKIPPED 상태와 reason=EXPIRED/NONEXISTENT_TIME으로 구분하며 합성 상태 문자열을 사용하지 않는다. 가져오기 항목의 SKIPPED_CONFLICT는 다른 도메인의 결과값이며 예약 상태가 아니다.
+
+
+## 2026-10-08 사용자 명시 변경
+
+[호스트별 정책 우선순위](../02_시스템_테크설계/10_호스트_정책우선순위.md)를 적용한다. 부모·자식 동시 등록을 허용하며 정확한 호스트만 중복 거절한다. 새 snapshot1.2, 가장 구체적인 행 선택, 기존 snapshot1.1/기존 사용자 자료 보존. 실제 Extension 연동은 미검증이다.
+
+
+## 2026-10-08 인증·복구·가져오기 구체화
+사용자 지시에 따른 인증 연락처·명시 연결·메일 환경, link proof polling, reconcile END/watermark, ImportItem 및 Web 조회 확장은 [연결 계약](11_인증_실행복구_가져오기_연결계약.md)을 따른다. Server 구현 기준이며 Extension 팀 합의·실제 통합 완료가 아니다. V7 인증 버전, V8 link_evidence/execution_reconciliations/session_watermarks, V9 batch-item 연결/검증 payload 보존은 기존 자료를 삭제하지 않는 추가 migration이다. API-IMPORT-04 GET list는 W/E로 확장한다. 기존 자료와 snapshot1.1을 일괄 변환하지 않는다.
+
+## 2026-10-09 사용자 확정: 일반 이메일 가입 인증번호
+일반 이메일 가입은 가입 화면에서 6자리 번호를 확인한 후 계정을 생성한다. Google·카카오 가입/연결 및 소셜 이메일 보완 흐름은 유지한다. 기존 PENDING 회원의 링크 인증은 호환 경로로 유지한다. 사용자 화면에 Mailpit 링크를 표시하지 않는다.
+
+- POST `/api/v1/auth/email/signup-code-requests`: `{email}` → 202 `{request_id, expires_at, resend_after_seconds, max_attempts:5}`. resend_after_seconds는 현재 발송 제한에 따른 남은 초다. 유효 익명 세션 쿠키·Origin·CSRF 필수. 번호는 응답에 반환하지 않는다.
+- POST `/api/v1/auth/email/signup-code-verifications`: `{request_id,email,code}` → 200 `{verified:true,verification_proof,proof_expires_at}`. 현재 세션과 이메일에 바인딩한다.
+- POST `/api/v1/auth/signup`: 기존 필드에 `verification_proof` 필수. 성공 ACTIVE·email_verified=true. 동일 멱등 키 재요청은 동일 결과, 새 요청으로 증명 재사용은 거절. 기존 입력·약관·CSRF 검증 유지.
+- 번호 6자리(앞자리 0 포함), 10분 만료. 이메일당 60초 간격·시간당 5회, IP 발송 시간당 20회·번호 확인 분당 30회. 오입력 5회 후 번호 잠금. 번호 및 검증 증명 일회용, 증명 10분 유효. 같은 세션·이메일 재발송 성공 시 이전 번호/증명 무효. SMTP 실패 시 새 번호 저장 롤백·기존 번호 보존, 시도 제한 유지.
+
+### 2026-10-10 제한 안내 정합성 수정 (AUTH-01, 로컬 검증)
+위 발급 한도·간격은 변경하지 않는다. 발송 성공의 `resend_after_seconds`는 고정60이 아니라 현재 이메일·IP bucket에 다음 요청이 허용되는 가장 늦은 시각까지 남은 초(올림)다. 한도에 도달하지 않은 일반 발송은60초 이하이며 SMTP 처리 시간만큼 차감된다. 5번째 이메일/20번째 IP 허용 시도처럼 다음 요청이 시간당 한도에 걸리면 시간당 window 잔여시간을 반환한다.
+429 `RATE_LIMITED`의 `Retry-After`도 적용되는 시간당 제한과 단기 간격의 최대 해제 시각을 반영한다. 오류 코드·상태·JSON 필드 이름은 유지한다. window는 `window_start+window_seconds`에 도달하면 만료한다. 발송의 IP→이메일 순서별 기존 시도 소비 규칙과 SMTP 실패 시 제한 유지도 보존한다.
+Frontend는 최초 발송 거절에서도 입력창을 성공처럼 열지 않고 남은 분·초를 안내한다. 번호 확인IP 제한은 발송 재시도 제한과 별개이며 발송 타이머를 덮어쓰지 않는다. 후속 동시 요청이 quota를 추가 소비할 수 있으므로 안내 시각 도달은 무조건 성공 보장이 아니며 Server가 재검사한다. 실제 브라우저·외부SMTP 검증과 자동/격리 검증을 구분한다.
+- 오류: 422 CODE_FORMAT_INVALID/CODE_INVALID; 410 CODE_EXPIRED; 409 CODE_SUPERSEDED/CODE_USED; 429 RATE_LIMITED/CODE_ATTEMPTS_EXCEEDED; 403 EMAIL_CODE_REQUIRED; 503 MAIL_UNAVAILABLE.
+- 저장 V10 email_signup_codes: 원문 저장 금지, 세션 쿠키를 키로 한 코드 HMAC·증명 SHA-256. 회원·인증 ID·증명 소비·멱등 결과 동일 트랜잭션.
+- 새로고침은 탭 sessionStorage에 이메일·요청·증명 유지, 비밀번호·입력 번호 미저장.
+- 실제 외부 발송: MAIL_MODE=external + 암호화 SMTP. 현재 인증정보 미제공: Gmail·네이버 실제 수신 미검증. 로컬 SMTP/모의 발송과 구분.
+
+### 2026-10-09 메일 표시 계약 보완
+SIGNUP_CODE 메일 제목 FOCURVE 회원가입 이메일 인증. multipart HTML + 일반 텍스트, 로고/번호/안내는 외부 이미지에 의존하지 않음. 본문 표시만 변경, API·번호 6자리·10분·일회용·재발송/오입력 제한·증명/계정 규칙 유지. Gmail 실제 수신/PC 라이트 HTML 정상 사용자 확인; 네이버/모바일/다크/가입흐름 미검증. html-mail-report.md에 구분 기록.
+
+## 2026-10-09 확정 정책 우선 적용
+이 문서의 기존 Event1.1·단일사유·Snapshot1.2 무조건발급 설명과 다른 최신사용자 정책은 [정책 계약·이벤트1.2·호환성 게이트](12_정책계약_이벤트12_호환성게이트.md)를 적용한다. 기존1.1 원문/이력은 보존한다. Server 구현·자동 통과와 실제Core/Content/Chrome 통합은 별도 상태다.
+
+## 2026-10-09 PR18 리뷰 수정의 Event/조회 형식
+
+Event1.2의 FEATURE 포함 복수사유는 BLOCKED_FEATURE_ACCESS/FEATURE + feature_code=YOUTUBE_SHORTS로 보내고 대표 reason은 사유 우선순위로 정한다. TYPE와 대표 reason을 동일값으로 강제하지 않는다. FEATURE가 없는 차단은 BLOCKED_SITE_ACCESS/SITE이며 feature_code를 포함하지 않는다. 잘못된 조합은 INVALID_SCHEMA, 미설정 기능·비활성 전역정책·예외와 충돌하는 사유는 POLICY_MISMATCH다. 1.1은 기존 타입·대표 사유 검사 유지. 세부 조건은 [정책 계약](12_정책계약_이벤트12_호환성게이트.md)의 PR18 리뷰 수정 절을 따른다.
+
+기록 목록/상세의 추가 응답 blocked_reasons:string[], matched_policy_host:string|null, repeat_count:number를 Web에서 사용한다. 구형 응답에 메타데이터가 없으면 실제 사유를 추측하지 않고 미확인으로 표시한다. RECORDED_ACCESS의 legacy RECORD는 차단 사유가 아니다. API 경로·인증·소유권·페이지네이션 변경 없음.
+
+## D-01~D-10 정책 개정과 현행 API 한계
+
+신규 교환 숫자 version은 1..9007199254740991 정수이며 0/음수/소수/string/null/bool 거절. UUID·문자열 catalog/model metadata와 구분. 현재 Server signed64 검사 강화는 후속 구현이다. Note 부재 version0는 충돌 검토 대상이며 값 재작성 금지.
+
+duration은 확인 누적 RUN 목표, remaining은 목표−확인 누적. 복구 대기에서 고정 planned_end_at−현재시각으로 남은 시간을 차감하지 않는다. 현행 최초 APPLY/END/reconcile은 비종료 중단·재개를 지원하지 않으며 새로운 API/상태는 별도 설계·구현 대상이다. Journal1.1 END-only는 유지한다.
+
+HTTP200≠이벤트 전체성공. PENDING_DEPENDENCY는 저장·최종처리 추적, REJECTED는 원문/오류 격리,503·응답유실은 상태조회/동일원문 재전송. D06 메시지와 D09 token 응답유실 절차는 최종계약의 미확정 기술안을 따른다.
+
+## 2026-10-09 로컬 병합 차단 수정 — 현재 지원 경계
+
+로컬 제품 코드만 수정했으며 원격 PR18 HEAD b05d9a0은 변경되지 않았다. 신규 Snapshot source_version/sites[].version/content_policy.version에 SafeVersion(1..9007199254740991)을 공통 적용했다. 가져오기 canonical JSON은 이전에도 safe 정수 초과를 INVALID_SCHEMA로 거절했으며, 새 Snapshot/ImportedSession 공통 guard로 직접 경로도 보완했다. 사이트 생성1·수정/복원/삭제와 메모 저장의 버전 증가는 VERSION_LIMIT으로 상한 초과를 원자 거절한다. 미작성 Note version0는 그대로다. 역사 Snapshot 원문을 무조건 재검증/재작성하지 않는다.
+
+Session 조회는 automatic_recovery_supported=false, time_accounting_mode=LEGACY_WALL_CLOCK을 추가 반환한다. 현재 고정 planned_end_at·기존 END/RELEASED·Journal1.1은 유지하며, 비종료 RESUME action은 기존처럼 거절한다. Web은 자동복구·중단 중 잔여 보존이 미지원임을 명확히 안내한다. D01/D05의 승인 정책은 유지하고 전체 구현은 후속 Server/Core 공동 작업으로 분리한다. 이 필드가 새로운 recovery API나 capability handshake는 아니다.
+
+남은 기술 경계: 일반 focus_sessions.version의 극단 상한에서는 신규 교환 숫자 상한과 필수 종료/해제 가능성이 충돌한다. 종료/보고에 무조건 VERSION_LIMIT을 적용하면 잠금을 유지하게 되므로 기존 종료 경로를 보존했다. 일반 세션 version의 legacy/교환 표현·상한 처리 정책은 후속 합의·독립 리뷰 필요이며 D03 전체 구현 완료로 표시하지 않는다. revision/seq 의미·범위도 자동 재정의하지 않는다.
+
+D06 메시지·규칙 ID/priority/freeze 및 D09 응답유실 추가 API는 계속 미확정/미검증이다. 실제 Chrome·회원 Extension 통합 NOT RUN, 신규 Snapshot1.2 운영 발급 OFF 유지. 새 migration/기존 DB·환경 변경 없음.
+
+## 2026-10-09 D-03 session.version 최종 호환 처리
+
+사용자 확정 정책에 따른 로컬 구현. 기준 HEAD b05d9a095b229efe310d5c791189eefb0d30300b, 김다훈 담당 Server/API/DB·연결 Web, codex/server-event12-integration. 기존 이력의 session.version 조율 필요/B-01은 당시 판정이며 아래 결과로 갱신한다.
+
+- 생성(start/guest import)은 version1. 새 APPLY→RUNNING 증가는 양의 안전 정수만 가능하고 MAX−1→MAX까지 허용한다. MAX/초과/잘못된 버전의 실제 APPLIED 보고는 사실 접수하되 RUNNING으로 확정하지 않고 UNKNOWN/VERSION_LIMIT 및 RELEASE_POLICY를 발행한다. 보고 HTTP ACCEPTED는 실행 성공이 아니다. 실제 해제 확인 전 잠금을 유지한다.
+- 종료/RELEASED/FAILED/UNCONFIRMED/reconcile END 등 안전 처리에서 기존 version이 1..MAX−1이면 정상 증가, MAX 또는 역사 초과이면 값을 그대로 보존하고 증가하지 않는다. 새 초과 값을 생성하거나 기존 값을 clamp/초기화하지 않는다. MAX는 9007199254740991. Session version은 이 예외에서 상태 변경 감지용 단독 validator로 사용할 수 없다.
+- Session 응답의 version은 정상 범위 number, 역사 초과는 정확한 십진 string(number|string). version_increment_blocked:boolean은 증가 불가 여부이며 종료 금지나 해제 완료를 뜻하지 않는다. get/current/list/start/end/멱등 재전송에 적용한다. 과거 응답 캐시의 DB 원문도 보존하고 응답 표현만 정규화한다. Web은 Number/parseInt로 변환하지 않는다.
+- session resource version과 desired_revision/known_revision/local_action_seq는 별개다. 현재 Session 종료 API는 If-Match session.version에 의존하지 않으며 소유권/설치 인증/행 잠금/명령 revision/보고 hash·중복/행동 sequence 검사를 그대로 사용한다. Event1.1/1.2, Snapshot1.1/1.2, Journal1.1 및 frozen payload는 변경하지 않는다. 독립 revision/seq 극단값의 별도 확대 변경은 이번 범위가 아니다.
+- 실제 HTTP/격리 MySQL에서 1/MAX−1/MAX/MAX+1/Long.MAX_VALUE의 명령 종료·UNCONFIRMED·RELEASED와 오프라인 Journal END/reconcile, 중복·잘못된 revision·다른 소유자 거절을 확인한다. 역사 version/Snapshot 불변, 잠금 해제 및 확인된 500ms 집계 유지. Backend 최종127/127·패키징(21:01:59 KST), Frontend114/114·빌드 PASS. mail/OAuth/실제 Chrome·회원 Core·Content는 NOT RUN. 상세 증거는 PR18_D03_session버전_최종호환_수정검증보고서.md.
+- Snapshot1.2 신규 발급 기본 OFF, 테스트 profile만 합성 검증 gate 사용. 전체 자동복구는 후속이며 전체 AC/MVP 완료로 승격하지 않는다. 이번 로컬 수정은 독립 재리뷰가 필요하다. Commit/Push/PR 변경/병합 없음.
+
+최종 추가 경합 검증: 미전달 APPLY는 상한 검사 후 해제 명령으로 전환한다. 이미 적용된 APPLY가 상한 감지/해제 명령과 경합하면 유효 실행 구간 증거만 보존하며 현재 revision·UNKNOWN을 되돌리지 않는다. 실제 RELEASED 뒤 구간을 닫고 잠금을 해제한다. 최신 보고서와 session-version-backend.log 참조.
+
+
+## 2026-10-09 RELEASED 보고 순서 의존성 로컬 수정·검증
+
+독립 재리뷰의 High R-D03-01(당시 RELEASED 선행 409/잠금 유지)을 후속 로컬 수정했다. 과거 판정·이력은 보존한다. 기준 HEAD b05d9a095b229efe310d5c791189eefb0d30300b, codex/server-event12-integration, 김다훈 Server/API/DB 담당. 제품 변경은 ExecutionService의 RELEASED 구간 복구 및 실제 HTTP 회귀 테스트이며 새 상태/API/마이그레이션은 없다.
+
+- 인증된 설치·소유자·세션·현재 명령/revision 검증을 통과한 RELEASED의 닫힌 RUN 증거를, 선행 APPLY 보고가 없고 DB 구간도 없을 때 원래 APPLY 명령·frozen Snapshot에 결속해 복구한다. APPLY 발급 시각(기존 60초 허용)·실행 기한·시작/종료/관측 시각·duration·interval ID를 검증한다. 기존 구간은 덮어쓰지 않고 알려진 RUN의 누락/열린 증거·잘못된 원문은 거절한다. 해제 확인은 인증된 Core의 RELEASED/observed_at 보고 계약이며 Server가 Chrome DNR을 직접 관측한 의미가 아니다.
+- 동일 트랜잭션에서 구간 종료·확인된 시간 집계·ENDED 또는 START_FAILED·명령 ACK·잠금 해제를 수행한다. 늦은 구 revision APPLY는 감사 기록만 남기며 종료 상태/시간/버전을 되돌리지 않는다. 동일 report_id/동일 원문은 DUPLICATE, 다른 원문은 REPORT_CONFLICT이다.
+- Codex 실행: Backend138/138·패키징, Frontend114/114·빌드 PASS. 추가 HTTP/MySQL 테스트10개(복수 하위 사례 포함), 별도 독립 HTTP 재현 probe PASS. 격리 MySQL8.4.8 127.0.0.1:60046/focurve_contract_test, 합성 회원/설치/보고 사용. 실제 Chrome·회원 Core/Content 통합 NOT RUN. 응답 유실은 클라이언트가 첫 결과를 무시하고 재전송한 모의 사례이며 Server 프로세스 강제 중단은 NOT RUN.
+- MAX/MAX+1/Long.MAX_VALUE 버전 원본·frozen Snapshot 보존 및 잠금 해제 확인. 운영 Snapshot1.2 기본 OFF 유지(테스트 프로필만 ON). D01/D05 자동복구 전체 미구현 경계 유지. AC-SESSION-02/03/04의 -01/-03 중 Server 합성 보고 부분만 검증했으며 실제 적용/해제·전체 AC·MVP 완료로 승격하지 않는다.
+- 증거: <LOCAL_PATH_REDACTED> 및 released-order 로그. 후속: 독립 재리뷰, 실제 Core 해제 증거·역순/재전송 통합. 이번 Commit/Push/PR 업데이트/병합 없음.
+
+## 2026-10-10 APPLY 기간 전달 사용자 확정·로컬 구현
+
+이전 ‘APPLY 명령에 기간 없음’ 설명은 develop 기준의 과거 구현 이력이다. 새 회원 APPLY_POLICY는 root duration_minutes(JSON 정수1~180)를 저장된 focus_sessions 목표값에서 생성해 포함한다. 조회/멱등·기존Snapshot/보고/Journal은 유지한다. 구형 저장명령은 다시 쓰지 않으며 기간 없는 APPLY를 Core가 기본시간으로 실행하지 않는다. RELEASE는 기간 필수화하지 않는다. 실제 Core 회원 adapter·Chrome 검증 및 자동복구는 미완료; 기본Snapshot1.2OFF 유지. 상세 규칙은 [APPLY 기간 전달 확정 계약](FOCURVE_APPLY_POLICY_기간전달_확정계약.md)을 따른다.
+
+
+## 2026-10-10 1단계 입력 경계 결함 수정 — 로컬 검증
+
+기준 develop b45a680a9f2262bd9725619e9643df3bb9b91164, 작업 브랜치 fix/email-code-retry-after. 이 절은 기존 이력을 보존하며 현재 로컬 수정본의 입력 검증을 명확히 한다. 배포·실제 Extension 통합 완료를 의미하지 않는다.
+
+- 사이트 display_name은 공백만인 이름을 제외한 1~100 Unicode code point다. 등록·수정·가져오기 및 Snapshot 1.1/1.2에서 동일한 검사를 사용한다. 정상 surrogate pair(이모지)는 한 code point이며 짝 없는 surrogate는 잘못된 Unicode로 거절한다. 기존 문자열·Snapshot을 자르거나 변환하지 않는다.
+- feature_policies 항목의 enabled는 필수 JSON boolean true/false다. 항목 내부 필드 누락·명시적 null은 422 VALIDATION_FAILED; 문자열·숫자·객체·배열은 기존 엄격 역직렬화 오류로 거절한다. feature_policies 자체 생략의 기존 빈 목록 동작과 include_subdomains의 기존 기본값은 유지한다.
+- 기록·통계 날짜 입력은 YYYY-MM-DD, Gregorian 0001~9999년, 유효한 달력 날짜 및 포함 기간 1~366일이다. Asia/Seoul 자정부터 종료 날짜 다음날 자정 직전까지 조회한다. 네 자리 정상 날짜 9999-12-31은 유지하며 확장 연도(+10000/+999999999), 0000년, 잘못된 날짜는 422 INVALID_DATE_RANGE다. 이 검사는 조회 입력에 한정하며 실제 DB·Server 내부 오류를 일괄 4xx로 바꾸지 않는다.
+- 이메일 발송 횟수·오입력·만료·일회용 정책은 그대로 유지한다. RATE_LIMITED Retry-After는 함께 적용된 이메일·IP 제한의 가장 늦은 해제 시점까지의 초(올림)이다. 사용자 안내와 재요청 가능 시점을 일치시킨 기존 로컬 F1 수정본을 재사용한다.
+
+Backend154/154, Frontend121/121, HTTP131 PASS/1계약 BLOCKED. 실제 Chrome·Edge·OAuth·회원 Extension은 이번 범위에서 NOT RUN. Snapshot1.2 기본 신규 발급 OFF. 자세한 증거는 .reviews/stage1-fixes-20261010/FOCURVE_1단계_결함4건_수정검증보고서.md 참조.
+
+
+## 2026-10-10 F1~F4 게시용 최신 develop 재검증
+
+- 담당 김다훈 Web·Server·API·DB. 브랜치 `fix/stage1-boundary-regressions`, 기준 develop `3d105b05753844ceff28a235751ede4e959b3ef6`(PR #19 병합). 기존 로컬 수정/사용자 확인 이력은 당시 근거로 보존한다.
+- 독립 재리뷰 통과 F1~F4만 선별했다. 제품 코드·테스트 12파일은 리뷰 해시와 일치하며 원본 20파일을 보존했다. PR #19의 APPLY_POLICY.duration_minutes 및 공통 Command 표·기간 계약을 유지한다.
+- 게시용 작업본 재실행: Backend160/160(실패·오류·스킵0) 및 패키징, Frontend121/121 및 빌드, 실제 HTTP·격리 MySQL8.4.8·Mailpit1.27 156개 검사 PASS. Backend verify 확인까지 합한 harness 검사 157개 PASS.
+- 검증 주체는 Codex 자동·HTTP·실제 임시 DB/메일 수신·합성 설치/실행 보고다. 시간 제한 경계는 격리 DB 시각을 조절한 재현이며 실제 한 시간 대기가 아니다. 실제 Chrome·Edge·외부 OAuth·외부 SMTP·회원 Core/Content 통합은 이번 검증 NOT RUN이다.
+- 과거 기간 미전달 BLOCKED는 당시 Server 상태이며 PR #19로 Server 전달은 해결됐다. Core의 소수점9자리 시각 파싱·기간 검증/영속 결속 및 실제 회원 실행은 후속 통합 대기다. D-01·D-05 자동복구 전체는 미구현, Snapshot1.2 신규 발급 기본 OFF를 유지한다.
+- 상태: 검증된 결함 수정본 Draft PR 게시 준비/팀 리뷰·통합 대기. 전체 작업카드·93개 수용 기준·필수 MVP를 완료로 변경하지 않는다. 실행 로그와 게시 결과는 `FOCURVE_1단계_F1_F4_게시검증보고서.md`에 남긴다. develop 병합은 수행하지 않는다.
+
+
+### 2026-10-10 로컬 Web 실행 조회 알림 — EXT-02 지연 개선
+
+사용자의 실제 시작 지연 개선 지시에 따라 개발 Web의 기존 sessions POST/end 성공 뒤 `FOCURVE_EXECUTION_WAKE` 알림을 추가한다. 공통 envelope 유지, owner_context=null은 이 무권한 hint 전용, payload는 executor_id만. Core는 설정된 정확한 Web origin·top-frame·LINKED·executor를 확인하고 기존 인증 commands/session 조회를 즉시 실행한다. 응답 received는 명령 성공/실행 상태가 아니다. 기존 Server API/enum/권한·D06 Content 계약을 변경하지 않는다. 개발용 manifest 외부 연결 허용은 localhost/127.0.0.1 HTTP이며 운영 origin은 후속 검토. [필드·검증·실제 Chrome 미검증 범위](../../implementation/evidence/EXT-02-2026-10-10-execution-wake.md).
+
+### 2026-10-10 현재 브라우저 연결 확인 — 로컬 Web EXT-02
+
+사용자 시작/종료 즉시 연결 지시에 따라 `FOCURVE_EXECUTION_CONNECT`(공통 envelope, owner_context=null, payload={})를 추가한다. 정확한 auth.web_origin·top-frame/tab·LINKED 검증 후 기존 인증 coordinator 조회/heartbeat를 완료하고 현재 executor_id만 반환한다. Web은 현재 로그인 계정의 기존 설치 목록과 대조하고 시작 전에 재확인한다. 인증/연결 미확인 시 예전 설치로 임의 시작하지 않는다. WAKE는 명령 성공이 아닌 조회 알림이며 실행 중 후속 조회 하나를 보존한다. 기존 Server API/enum/권한·Snapshot gate 및 D06 Content 계약은 유지한다. [정확한 필드·오류·timeout·검증 범위](../../implementation/evidence/EXT-02-2026-10-10-current-browser.md).
+
+## 2026-10-27 NR01 보고 확인의 후속 조회 제거 계약 (통합 후보)
+
+API-EXEC-02의 요청·report_id/원문 멱등성·인증·소유권·Event/Snapshot 의미는 유지한다. NR01 APPLIED 보고 응답에는 선택적인 `execution_confirmation`을 추가한다: `{contract:"NR01_REPORT_CONFIRMATION_1",report_id,command_id,state}`. state는 같은 보고 처리 트랜잭션의 현재 세션에서 session_id/owner_user_id/executor_id/policy_snapshot_id/desired_revision/execution_status/time_accounting_mode/native_transition_contract/dom_transition_contract/first_nr_failure/first_dp_failure와 각 전이의 transition_id/phase/root_generation만 투영한다. 자격값·원본 Snapshot·정책·interval은 포함하지 않는다. DUPLICATE도 재적용 없이 현재 투영을 반환해 과거 RUNNING으로 되돌리지 않는다.
+
+클라이언트는 envelope의 계약·report_id·command_id를 검증한 뒤 기존 후속 GET과 동일한 세션/회원/설치/정책/revision/전이/세대/실패 검사를 수행한다. ACK ACCEPTED만으로 RUNNING을 인정하지 않는다. 신규 필드가 없는 구 서버는 기존 GET 조회를 유지하고, 필드가 있는데 불일치하면 안전하게 거절한다. 보고 순서·Outbox·재전송 ID는 유지한다. 원자적 응답은 추가 조회 왕복을 제거할 뿐 5초 NR 기한이나 늦은 응답 승인 조건을 바꾸지 않는다.
+
+NR 전이 시작 후 기존 50ms 확인 예약은 즉시 예약으로 우선 처리한다. 이미 실행 중인 확인은 병렬 실행하지 않고 기존 직렬 큐/dirty 표식을 사용한다. UI 요청 때문에 미뤄진 즉시 예약 우선순위도 유지한다. 실제 설치 적용/Chrome 수용은 별도 승인 전 미실행이다.

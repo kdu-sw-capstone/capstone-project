@@ -1,0 +1,18 @@
+{
+  "schema": "FOCURVE_LEGACY_TRUST_PROPOSAL_1",
+  "enabled": false,
+  "repository": "kdu-sw-capstone/capstone-project",
+  "repository_id": 1318294980,
+  "control_ref": "refs/heads/develop",
+  "candidate_pr": 109,
+  "candidate_sha": "efd128f4ac2fb31f3905730e52be9cd79d78e796",
+  "candidate_tree": "bf444338a8fb2f62a1272968a6c83f7b97b0367b",
+  "candidate_parent": "22b4e5e7950b922f89c7e831fd3d35d96f7b23bf",
+  "observed_integration": "bcf9cc129c718c6d2df73141d06137ae91be11e6",
+  "base_review": "CURRENT_BASE_REVIEWED",
+  "tool_path": "contracts/additional-mvp/rc1/compatibility-candidate",
+  "tool_manifest_sha256": "4507bcf3d2ff53778765dd0953602de050844ce93ed5efe7844988d9e402b97f",
+  "profile": "integration111-checkout-proposal",
+  "operational_approval": "NOT_GRANTED",
+  "source_commit": "bcf9cc129c718c6d2df73141d06137ae91be11e6"
+}

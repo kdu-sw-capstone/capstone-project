@@ -1,0 +1,49 @@
+:root {
+  --scrollbar-thumb: #76869a;
+}
+:root[data-theme="dark"] {
+  --scrollbar-thumb: #9ca8ba;
+}
+html {
+  scrollbar-gutter: stable;
+}
+html, body, body * {
+  scrollbar-width: thin !important;
+  scrollbar-color: transparent transparent !important;
+}
+html[data-scrollbar-edge], html[data-scrollbar-active],
+body :is(:hover, :focus-visible):where(:not(.reservation-dialog-body)), body [data-scrollbar-active] {
+  scrollbar-color: var(--scrollbar-thumb) transparent !important;
+}
+@supports selector(::-webkit-scrollbar) {
+  html, body, body *,
+  html[data-scrollbar-edge], html[data-scrollbar-active],
+  body :is(:hover, :focus-visible):where(:not(.reservation-dialog-body)), body [data-scrollbar-active] {
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+  }
+  ::-webkit-scrollbar {
+    width: 8px !important;
+    height: 8px !important;
+    background: transparent !important;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent !important;
+  }
+  ::-webkit-scrollbar-button {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+  }
+  html:is([data-scrollbar-edge], [data-scrollbar-active])::-webkit-scrollbar-thumb,
+  body :is(:hover, :focus-visible):where(:not(.reservation-dialog-body))::-webkit-scrollbar-thumb,
+  body [data-scrollbar-active]::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb) !important;
+  }
+}

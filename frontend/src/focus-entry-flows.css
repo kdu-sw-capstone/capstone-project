@@ -1,0 +1,333 @@
+/* Current prototype: inline editors, same-app protection, existing records navigation. */
+.focus-session [hidden]{display:none!important}
+.focus-inline-goal,.focus-inline-note{width:100%;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-sizing:border-box}
+.focus-inline-note{padding:24px;display:flex;flex-direction:column;gap:16px}
+.focus-inline-note-heading{display:flex;align-items:center;justify-content:space-between;height:40px}.focus-inline-note-heading h4{margin:0;font-size:20px;line-height:28px}.focus-inline-note-heading button{width:40px;height:40px;min-width:40px;background:transparent;border:0;font-size:24px;padding:0;color:var(--muted)}
+.focus-inline-note .session-note{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}.focus-inline-note .session-note>label{font-size:14px;order:2}.focus-inline-note textarea{box-sizing:border-box;min-height:112px;height:112px;padding:12px 14px;border-radius:10px;resize:vertical;order:1;line-height:22px}.focus-inline-note .note-footer{order:3;display:flex;align-items:center;justify-content:space-between;gap:16px}.focus-inline-note .note-footer button{height:44px;width:96px;flex:none}.focus-inline-note .session-note>p,.focus-inline-note .note-conflict{order:4}
+.focus-goal-inline{padding:20px 24px;border:0;background:transparent;box-shadow:none}.focus-goal-inline>.daily-goal-heading,.focus-goal-inline>.daily-goal-current{display:none}.focus-goal-inline form{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap}.focus-goal-inline .daily-goal-inputs{display:flex;align-items:center;gap:16px;border:0;padding:0;margin:0}.focus-goal-inline .daily-goal-inputs label{display:flex;align-items:center;gap:8px}.focus-goal-inline input{width:72px;height:44px;box-sizing:border-box;text-align:center}.focus-goal-inline .settings-actions{margin:0;gap:8px}.focus-goal-inline .settings-actions button{height:40px}.focus-goal-inline form>p{flex-basis:100%;margin:0;font-size:12px;color:var(--muted)}.focus-goal-inline .daily-goal-evidence{margin-top:8px;font-size:12px}
+.focus-protection-page .focus-protection-intro{margin:0;color:var(--muted);font-size:16px;line-height:24px}.focus-protection-page .policy-card{padding:24px;display:flex;flex-direction:column;gap:20px}.focus-protection-status{display:flex;justify-content:space-between;gap:24px}.focus-protection-status h4{font-size:18px;margin:0}.focus-protection-status p{font-size:14px;color:var(--muted)}.focus-policy-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.focus-policy-counts>div{border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}.focus-policy-counts span{font-weight:700}.focus-policy-counts strong{font-size:28px;line-height:38px}.focus-policy-counts small{font-size:14px;line-height:22px;color:var(--muted)}.focus-protection-rows>div{min-height:64px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:16px}.focus-protection-rows span{display:flex;flex-direction:column;gap:3px}.focus-protection-rows small{font-size:14px;line-height:22px;color:var(--muted)}.focus-protection-rows button{background:transparent;border:0;padding:0;font-size:14px}.focus-protection-rows>div>strong{max-width:152px;font-size:14px;text-align:right}.focus-protection-page>.text-button,.focus-protection-page>.focus-recovery-note{font-size:14px}
+@media(max-width:700px){.focus-policy-counts{grid-template-columns:1fr}.focus-goal-inline .daily-goal-inputs{flex-wrap:wrap}.focus-inline-note{padding:16px}.focus-policy-counts strong{font-size:24px}}
+
+.focus-goal-inline-label{width:170px;flex:none;font-size:14px;line-height:22px;color:var(--muted);display:flex;flex-direction:column;gap:2px}.focus-goal-inline-label small{font-size:14px}
+
+.focus-goal-inline{padding:0!important}.focus-goal-inline form{display:block}.focus-goal-inline-row{box-sizing:border-box;min-height:86px;padding:20px 24px;display:flex;justify-content:center;align-items:center;gap:24px}.focus-goal-time-inputs{display:flex;gap:16px;border:0;margin:0;padding:0;min-width:0}.focus-goal-time-inputs label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}.focus-goal-time-inputs input{width:72px;height:44px;border-radius:12px;padding:8px;text-align:center;background:var(--secondary);border:1px solid var(--border);color:var(--foreground)}.focus-goal-inline-actions{display:flex;gap:8px;flex:none}.focus-goal-inline-actions button{height:40px;width:100px;padding:0;font-size:14px;border-radius:10px}.focus-goal-inline-actions button:last-child{width:88px}.focus-goal-options{margin:0 24px 12px;font-size:12px;color:var(--muted)}.focus-goal-options label{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.focus-goal-inline>p{padding:0 24px}.focus-goal-inline [role=alert]{color:var(--danger)}
+@media(max-width:900px){.focus-goal-inline-row{flex-wrap:wrap;gap:16px}.focus-goal-inline-label{width:auto;flex-basis:100%;align-items:center}}
+
+.focus-session .focus-goal-time-inputs{flex:0 0 224px;width:224px;gap:16px}.focus-session .focus-goal-time-inputs label{flex:0 0 104px;width:104px;min-width:0;margin:0;white-space:nowrap;flex-direction:row;line-height:22px;gap:8px}.focus-session .focus-goal-time-inputs input{flex:0 0 72px;min-width:72px;max-width:72px;width:72px;min-height:44px;height:44px;background:var(--subtle);color:var(--foreground);font-size:16px;padding:8px;box-sizing:border-box}.focus-session .focus-goal-inline-actions button{min-height:40px;max-height:40px;box-sizing:border-box;background:var(--subtle);color:var(--foreground)}
+
+.focus-session .focus-goal-time-inputs input{margin:0}
+
+/* Figma protection 2502:8066/8154: keep heading/intro together; support controls remain below. */
+.focus-session .focus-protection-page{padding-top:16px}
+.focus-protection-page>.focus-back{min-height:41px;padding:10px 0;font-size:14px;line-height:21px;font-weight:700;color:var(--foreground)}
+.focus-protection-heading{display:flex;flex-direction:column;gap:6px;margin:0}
+.focus-protection-heading h4{margin:0;font-size:28px;line-height:42px}
+.focus-protection-page .focus-protection-heading p{margin:0;line-height:24px}
+
+/* Visible Figma SESSION SAVING memo, 3129:59412 / 59788. Effect and storage logic unchanged. */
+.workspace .focus-inline-note:has(>.session-note[data-note-state]){--note-caption:#626c78;--note-title:#272d35;padding:24px;gap:16px}.workspace .focus-inline-note:has(>.session-note[data-note-state]) .focus-inline-note-heading{height:40px;min-height:40px}.workspace .focus-inline-note:has(>.session-note[data-note-state]) .focus-inline-note-heading h4{font-size:20px;line-height:28px;font-weight:700;color:var(--note-title);margin:0}.workspace .focus-inline-note:has(>.session-note[data-note-state]) .focus-inline-note-heading button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:40px;height:40px;min-height:40px;padding:0;border:0;background:transparent;box-shadow:none;font-size:24px;line-height:22px;font-weight:700;color:var(--note-caption)}
+.focus-inline-note .session-note[data-note-state]{gap:12px;min-width:0;position:relative}.focus-inline-note .session-note[data-note-state]>label,.focus-inline-note .session-note[data-note-state=saving]>.note-saving-progress{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.workspace .focus-inline-note .session-note[data-note-state]>textarea{box-sizing:border-box;width:100%;height:112px;min-height:112px;padding:12px 14px;margin:0;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--foreground);font:500 14px/22px "Noto Sans KR",sans-serif;resize:none;overflow-y:auto;overflow-wrap:anywhere;box-shadow:none}
+.focus-inline-note .note-saving-footer{order:3;display:flex;flex-direction:column;gap:12px;width:100%;min-width:0}.focus-inline-note .note-saving-context{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;height:20px;min-height:20px;font-size:14px;line-height:22px;font-weight:400;color:var(--note-caption)}.focus-inline-note .note-saving-context small{display:block;margin:0;font-size:14px;line-height:22px;font-weight:400;color:var(--note-caption);white-space:nowrap}.focus-inline-note .note-saving-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;height:44px;min-height:44px}.focus-inline-note .note-saving-actions>span{flex:1;min-width:0;font-size:12px;line-height:22px;font-weight:500;color:var(--foreground)}.workspace .focus-inline-note .note-saving-actions>button:disabled{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:96px;height:44px;min-height:44px;padding:0;border:1px solid var(--border);border-radius:10px;background:#eceef1;color:var(--note-title);font-size:14px;font-weight:500;line-height:20px;white-space:nowrap;opacity:1;cursor:progress;box-shadow:none}
+:root[data-theme=dark] .workspace .focus-inline-note:has(>.session-note[data-note-state]){--note-caption:#b0b8ad;--note-title:#ebf0e8}:root[data-theme=dark] .workspace .focus-inline-note .note-saving-actions>button:disabled{background:#242732}@media(max-width:600px){.workspace .focus-inline-note:has(>.session-note[data-note-state]){padding:16px}}
+
+/* User-authorized goal editor using existing FOCURVE tokens; hidden frame is not an exact visual reference. */
+.workspace .focus-goal-inline-row{justify-content:space-between;gap:24px;padding:24px;min-height:104px}
+.workspace .focus-goal-inline-label{width:auto;min-width:170px;align-items:flex-start;color:var(--foreground);gap:4px}
+.focus-goal-inline-label h4{margin:0;font-size:18px;line-height:28px;font-weight:700}.focus-goal-inline-label small{color:var(--muted);font-size:12px;line-height:20px}
+.workspace .focus-goal-inline-actions{flex-wrap:wrap;justify-content:flex-end;min-width:0}.workspace .focus-goal-inline-actions button{width:auto;min-width:100px;max-width:100%;height:auto;min-height:44px;max-height:none;padding:10px 16px;font-size:14px;line-height:22px;white-space:normal;overflow-wrap:anywhere}
+.workspace .focus-goal-inline-actions button:last-child{width:auto;min-width:80px}.focus-goal-inline[aria-busy=true] .focus-goal-inline-actions button:disabled{opacity:1;cursor:progress}
+.workspace .focus-goal-options{margin:0 24px 20px;font-size:14px;line-height:22px}.focus-goal-options summary{cursor:pointer;padding:4px 0}.workspace .focus-goal-options label{margin-top:12px;align-items:center}.workspace .focus-goal-options select{min-width:0;max-width:100%;min-height:44px;border-radius:10px}.workspace .focus-goal-options p{font-size:12px;line-height:20px;margin:12px 0;color:var(--muted)}.workspace .focus-goal-options button{min-height:40px;font-size:14px;white-space:normal}
+.workspace .focus-goal-inline>p{font-size:14px;line-height:22px;margin:16px 0;overflow-wrap:anywhere}.workspace .focus-goal-inline>button{margin:0 24px 20px;min-height:44px;font-size:14px}
+@media(max-width:900px){.workspace .focus-goal-inline-row{justify-content:flex-start;gap:16px}.workspace .focus-goal-inline-label{align-items:flex-start}.workspace .focus-goal-inline-actions{margin-left:auto}}
+@media(max-width:600px){.workspace .focus-goal-inline-row{padding:16px}.workspace .focus-goal-inline-actions{flex-basis:100%;margin-left:0;justify-content:flex-start}.workspace .focus-goal-options{margin:0 16px 16px}.workspace .focus-goal-inline>p{padding:0 16px}.workspace .focus-goal-inline>button{margin-left:16px;margin-right:16px}}
+.workspace .focus-session { --focus-settings-inline-padding: 32px; }
+.workspace .focus-session .focus-inline-note:has(>.session-note[data-note-state]) {
+  padding-inline: var(--focus-settings-inline-padding);
+}
+.workspace .focus-inline-goal .focus-goal-inline-row {
+  display:grid; grid-template-columns:minmax(0,1fr) max-content;
+  align-items:center; gap:16px 8px; min-height:72px; padding:24px var(--focus-settings-inline-padding);
+}
+.focus-inline-goal .focus-goal-inline-label h4,
+.workspace .focus-inline-note:has(>.session-note[data-note-state]) .focus-inline-note-heading h4 {
+  margin:0; font-size:18px; line-height:28px; font-weight:700;
+}
+.workspace .focus-inline-goal .focus-goal-inline-actions { grid-column:2; margin:0; margin-block-start:6px; justify-self:end; }
+.workspace .focus-session { --focus-save-ink:#272d35; --focus-save-disabled:#ccd4de; }
+:root[data-theme=dark] .workspace .focus-session { --focus-save-ink:#ebf0e8; --focus-save-disabled:#242732; }
+.workspace .focus-session .focus-inline-goal .focus-goal-inline-actions > button,
+.workspace .focus-session .focus-inline-note .note-saving-actions > button {
+  background:var(--subtle); color:var(--focus-save-ink); border-color:var(--border);
+}
+.workspace .focus-session .focus-inline-goal .focus-goal-inline-actions > button[type=submit]:enabled,
+.workspace .focus-session .focus-inline-note .note-saving-actions > button:enabled {
+  background:var(--site-action-background); color:#fff; border-color:var(--site-action-background);
+}
+.workspace .focus-session .focus-inline-goal .focus-goal-inline-actions > button:disabled,
+:root[data-theme] .workspace .focus-session .focus-inline-note .note-saving-actions > button:disabled {
+  background:var(--focus-save-disabled); color:var(--focus-save-ink);
+}
+.workspace .focus-inline-goal .focus-goal-time-inputs { width:auto; gap:12px; }
+.workspace .focus-inline-goal .focus-goal-time-inputs label { width:auto; flex:none; }
+@media(max-width:900px) {
+  .workspace .focus-session { --focus-settings-inline-padding: 20px; }
+}
+@media(max-width:760px) {
+  .workspace .focus-inline-goal .focus-goal-inline-row {
+    grid-template-columns:minmax(0,1fr) max-content;
+  }
+  .workspace .focus-inline-goal .focus-goal-inline-label { grid-column:1/-1; }
+  .workspace .focus-inline-goal .focus-goal-time-inputs { grid-column:2; }
+  .workspace .focus-inline-goal .focus-goal-time-inputs { gap:8px; }
+  .workspace .focus-inline-goal .focus-goal-time-inputs input { width:48px; min-width:48px; }
+}
+@media(max-width:600px) {
+  .workspace .focus-session { --focus-settings-inline-padding: 16px; }
+  .workspace .focus-inline-goal .focus-goal-inline-row { padding-block:16px; }
+}
+
+/* User-authorized normal editor inherits the reviewed SAVING surface, without changing data/CAS. */
+.workspace .focus-inline-note .note-saving-actions>button{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:96px;min-height:44px;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--subtle);color:var(--note-title);font-size:14px;font-weight:500;line-height:20px;white-space:nowrap}
+.focus-inline-note .session-note[data-note-state] [role=alert],.focus-inline-note .session-note[data-note-state] [role=status]{overflow-wrap:anywhere;font-size:14px;line-height:22px}.focus-inline-note .session-note[data-note-state] .note-conflict{min-width:0;overflow-wrap:anywhere}.focus-inline-note .session-note[data-note-state] .note-conflict button{max-width:100%;white-space:normal;min-height:44px}.focus-inline-note .session-note[data-note-state]>.note-saving-footer{min-width:0}.focus-inline-note .note-saving-actions>span{overflow-wrap:anywhere}@media(max-width:600px){.focus-inline-note .note-saving-actions{height:auto;min-height:44px;gap:12px}.focus-inline-note .note-saving-actions>span{line-height:20px}}
+@media (prefers-reduced-motion: no-preference) {
+  .focus-session .focus-protection-page:not([hidden]) {
+    animation: focus-summary-appear 150ms ease-out;
+  }
+}
+
+@keyframes focus-summary-appear {
+  from { opacity: .88; }
+  to { opacity: 1; }
+}
+
+:root[data-theme] .workspace .focus-session .focus-inline-note .note-saving-actions > button:disabled {
+  background:color-mix(in srgb, var(--site-action-background) 65%, var(--surface));
+  border-color:var(--site-action-background);
+}
+
+.workspace .focus-session .focus-session-goal-entry {
+  display: grid;
+  gap: 12px;
+  padding: 20px 24px;
+}
+.workspace .focus-session .focus-session-goal-entry > label {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.workspace .focus-session .focus-session-goal-entry > input {
+  width: 100%;
+  min-height: 44px;
+}
+
+.workspace .focus-session { --focus-list-row: 48px; }
+.workspace .focus-session .focus-start-actions > .primary {
+  box-sizing: border-box;
+  justify-content: center;
+  height: var(--focus-list-row);
+  min-height: var(--focus-list-row);
+}
+.workspace .focus-session .focus-session-goal-controls {
+  display: flex;
+  gap: 12px;
+}
+.workspace .focus-session .focus-session-goal-controls > input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: var(--focus-list-row);
+  min-height: var(--focus-list-row);
+}
+.workspace .focus-session .focus-session-goal-controls > button {
+  flex: none;
+  box-sizing: border-box;
+  height: var(--focus-list-row);
+  min-height: var(--focus-list-row);
+  white-space: nowrap;
+  background: var(--site-action-background);
+  color: #fff;
+}
+.workspace .focus-session.is-timer-only .focus-ring-card {
+  position: relative;
+}
+.workspace .focus-session .focus-session-active-goal {
+  display: flex;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  padding: 16px 18px;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.focus-timer-goal-summary > span { color: var(--foreground); font-size: 20px; font-weight: 700; line-height: 1.35; }
+.focus-session-active-goal .focus-timer-goal-summary > strong {
+  color: var(--foreground);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.workspace .focus-session.is-timer-only .focus-ring-card {
+  --dial-size: min(100%, 300px, 48dvh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.1vh, 22px);
+  min-height: max(0px, calc(100dvh - 108px));
+  box-sizing: border-box;
+}
+
+.workspace .focus-session.is-timer-only .focus-ring-card:has(> .focus-session-active-goal) {
+  justify-content: flex-start;
+}
+.workspace .focus-session.is-timer-only .focus-ring-card > .focus-session-active-goal {
+  margin-block-end: 16px;
+}
+.workspace .focus-session.is-timer-only .focus-ring-card:has(> .focus-session-active-goal) > .focus-cycle {
+  margin-block-start: auto;
+}
+
+
+.workspace .focus-session .focus-session-active-goal {
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
+.focus-timer-goal-summary {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.focus-ring-card > .focus-timer-daily-goal {
+  align-self: stretch;
+  padding: 16px 18px;
+  margin-block-start: auto;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.focus-timer-daily-goal > strong {
+  color: var(--foreground);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.focus-timer-daily-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.focus-timer-daily-goal > progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border);
+}
+.focus-timer-daily-goal > progress::-webkit-progress-bar { background: var(--border); }
+.focus-timer-daily-goal > progress::-webkit-progress-value { background: var(--brand); }
+.focus-timer-daily-goal > progress::-moz-progress-bar { background: var(--brand); }
+.focus-timer-daily-goal > progress[data-unconfirmed="true"]::-moz-progress-bar { background: transparent; }
+
+@media (min-width: 850px) and (min-height: 800px) {
+  .workspace .focus-session.is-timer-only .focus-ring-card:has(> .focus-session-active-goal) {
+    padding: 190px 32px 28px;
+  }
+  .workspace .focus-session.is-timer-only .focus-ring-card > .focus-session-active-goal {
+    position: absolute;
+    inset: 28px 32px auto;
+    width: auto;
+    margin: 0;
+  }
+  .workspace .focus-session.is-timer-only .focus-ring-card:has(> .focus-session-active-goal) > .focus-cycle {
+    margin-block: 0;
+  }
+}
+
+.workspace .focus-session .focus-session-active-goal,
+.workspace .focus-session .focus-ring-card > .focus-timer-daily-goal {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 143px;
+}
+
+.workspace .focus-session :is(
+  .focus-session-goal-controls > button,
+  .focus-inline-goal .focus-goal-inline-actions > button[type=submit],
+  .focus-inline-note .note-saving-actions > button
+) {
+  box-sizing: border-box;
+  width: auto;
+  min-width: 97px;
+  height: var(--focus-list-row);
+  min-height: var(--focus-list-row);
+  max-height: none;
+  padding-inline: 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+.workspace .focus-session :is(
+  .focus-session-goal-controls > button,
+  .focus-inline-goal .focus-goal-inline-actions > button[type=submit],
+  .focus-inline-note .note-saving-actions > button
+):enabled {
+  background: var(--action-fill);
+  border-color: var(--action-fill);
+  color: var(--action-ink);
+}
+:root[data-theme] .workspace .focus-session :is(
+  .focus-session-goal-controls > button,
+  .focus-inline-goal .focus-goal-inline-actions > button[type=submit],
+  .focus-inline-note .note-saving-actions > button
+):disabled {
+  background: color-mix(in srgb, var(--action-fill) 68%, var(--surface));
+  border-color: transparent;
+  color: var(--action-ink);
+  opacity: .8;
+  cursor: not-allowed;
+}
+.workspace .focus-inline-note .note-saving-actions {
+  height: auto;
+  min-height: var(--focus-list-row);
+}
+
+.workspace .focus-inline-goal .focus-goal-settings-header {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.workspace .focus-inline-goal .focus-goal-settings-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.workspace .focus-inline-goal .focus-goal-settings-row .focus-goal-inline-label > span {
+  color: var(--muted);
+}
+.workspace .focus-goal-inline .focus-goal-inline-save-status {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
