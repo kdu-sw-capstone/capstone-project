@@ -40,7 +40,7 @@ class AmvpCadenceIssuedConnectionTest {
    row.putAll(Map.of("operation_id",OP,"expected_version",3L,"command_json",issued.toString(),"execute_before",Timestamp.from(now.plusSeconds(5))));
    row.put("issued_at",Timestamp.from(now.minusSeconds(1)));
    row.put("response_json",state.toString());
-   outbox.putAll(Map.of("item_id",OP,"owner_binding_id",B,"stream","FOCUS_CONTROL","payload_json",AdditionalConfigContract.canonical(issued),"payload_sha256",hash(AdditionalConfigContract.canonical(issued))));
+   outbox.putAll(Map.of("item_id",OP,"owner_binding_id",B,"stream","FOCUS_CONTROL","state","CONTROL_EXPOSED","payload_json",AdditionalConfigContract.canonical(issued),"payload_sha256",hash(AdditionalConfigContract.canonical(issued))));
   }
   @Override public List<Map<String,Object>> queryForList(String sql,Object...args){
    if(sql.contains("FROM extension_tokens")){identities++;return token&&hash("fixture-only-not-a-token").equals(args[0])?List.of(Map.of("user_id",1L,"executor_id",EX)):List.of();}

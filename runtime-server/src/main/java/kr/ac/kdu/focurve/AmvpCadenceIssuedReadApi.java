@@ -41,8 +41,23 @@ final class AmvpCadenceIssuedReadApi {
    var capability=capabilities.getIfAvailable();var authority=authorities.getIfAvailable();
    var control=capability==null||authority==null?null:
      new AmvpCadenceControl(auth,manager,capability,authority,Clock.systemUTC());
+   String delivery=req.getHeader("X-Focurve-Start-Delivery");
+   if(delivery!=null){
+    check("offer".equals(delivery)&&"START".equals(requestedAction),400,"VALIDATION_FAILED");
+    var bridge=new AmvpCadenceIssuedBridge(auth,new org.springframework.transaction.support.TransactionTemplate(manager),
+      control==null?null:(identity,id,kind)->control.readCurrentIssued(identity,id,kind,true));
+    return bridge.readCurrent(req,session,requestedAction);
+   }
    return AmvpCadenceIssuedBridge.prepare(auth,manager,control).readCurrent(req,session,requestedAction);
   },()->true);
-  return dispatch.readCandidate(request,sessionId,action);
+  var response=dispatch.readCandidate(request,sessionId,action);
+  if(response.getStatusCode().value()==200&&"offer".equals(request.getHeader("X-Focurve-Start-Delivery"))
+    &&response.getBody() instanceof com.fasterxml.jackson.databind.node.ObjectNode body)
+   body.put("start_delivery","OFFERED");
+  if(response.getStatusCode().value()==200&&Set.of("PAUSE","RESUME","END").contains(action)
+    &&"1".equals(request.getHeader("X-Focurve-Control-Clock"))
+    &&response.getBody() instanceof com.fasterxml.jackson.databind.node.ObjectNode timed)
+   timed.put("server_time",Clock.systemUTC().instant().toString());
+  return response;
  }
 }
