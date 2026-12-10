@@ -112,14 +112,23 @@ export class MemberExecutionClient {
       || !result.access_token) throw new Error('INVALID_EXECUTION_CREDENTIALS');
     return result;
   }
-  async request(path, credentials, body, headers = {}) {
+  async request(path, credentials, body, headers = {}, { expectedStatus, expectedContentType, method = body == null ? 'GET' : 'POST' } = {}) {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
-      const response = await this.fetch(this.baseUrl + path, { method: body == null ? 'GET' : 'POST',
+      const response = await this.fetch(this.baseUrl + path, { method,
         headers: { ...headers, Authorization: 'Bearer ' + credentials.access_token,
           ...(body == null ? {} : { 'Content-Type': 'application/json' }) },
         ...(body == null ? {} : { body }), credentials: 'omit', redirect: 'error', cache: 'no-store', signal: controller.signal });
       if (!response.ok) { const error = new Error('EXECUTION_HTTP_' + response.status); error.status = response.status; throw error; }
+      // Opt-in constraints for a trusted endpoint composition. Other callers
+      // retain the existing successful-status behavior; HTTP errors keep status.
+      if (expectedStatus !== undefined && response.status !== expectedStatus) {
+        const error = new Error('EXECUTION_HTTP_UNEXPECTED_STATUS_' + response.status);
+        error.status = response.status; throw error;
+      }
+      if (expectedContentType !== undefined && response.headers.get('content-type')
+        ?.split(';', 1)[0].trim().toLowerCase() !== expectedContentType)
+        throw new Error('EXECUTION_HTTP_UNEXPECTED_CONTENT_TYPE');
       return await response.json();
     } finally { clearTimeout(timer); }
   }

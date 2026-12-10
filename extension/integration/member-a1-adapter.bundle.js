@@ -12950,7 +12950,8 @@ class MemberAccessCollector {
           !Number.isFinite(receipt.redirectedAt)||receipt.redirectedAt<draft.navigation_started_at||receipt.redirectedAt>d.timeStamp||
           typeof receipt.sourceUrl!=='string'||!/^https?:\/\//.test(receipt.sourceUrl)||host(receipt.sourceUrl)!==draft.target_host||
           await this.digest(receipt.sourceUrl)!==draft.request_fingerprint||
-          c.confirm_blocked_rule?.(draft.policy_host,receipt.sourceUrl,d.url)!==true||await receipt.isCurrent()!==true)return null;
+          c.confirm_blocked_rule?.(draft.policy_host,receipt.sourceUrl,d.url)!==true||
+          await receipt.isCurrent()!==true)return null;
     }else if(c?.require_block_receipt&&draft.policy==='BLOCK'&&d.url===draft.blocked_url)return null;
     const qualifies=Boolean(receipt)||(explicit.has(d.transitionType)&&!(d.transitionQualifiers??[]).includes('client_redirect')
       &&(!d.documentLifecycle||d.documentLifecycle==='active'));
@@ -20815,7 +20816,6 @@ function createConfirmedUsageDelivery({db, isCurrent, submit, status, capacity =
   }
   return Object.freeze({enqueue,flush});
 }
-
 ;return {createConfirmedUsageDelivery};})();
 modules["src/additional-idle-observer.js"]=(()=>{/** Worker-local C11 observation adapter. Observations are not trusted clock anchors
  * or proof that a DNR restriction took effect. Consumers settle intervals at each
@@ -21601,7 +21601,6 @@ function createConfirmedUsageRuntime({chrome, indexedDB, source, auth}) {
   }
   return Object.freeze({tick});
 }
-
 ;return {createConfirmedUsageRuntime};})();
 globalThis.FocurveBrowserReservationUsage=(()=>{const {quotaPolicies}=modules['src/site-quota-ledger.js'];
 
@@ -21672,7 +21671,6 @@ function createBrowserReservationUsage({chrome,auth,now=Date.now}) {
 
   return Object.freeze({observe});
 }
-
 return createBrowserReservationUsage;})();
 globalThis.FocurveConfirmedUsageRuntime=modules['integration/confirmed-usage-runtime.mjs'].createConfirmedUsageRuntime;globalThis.FocurveAlwaysSiteRuntime=modules['integration/always-site-runtime.mjs'].createAlwaysSiteRuntime;globalThis.FocurveBrowserVisits={installBrowserVisitObserver:modules['integration/browser-visit-observer.mjs'].installBrowserVisitObserver};globalThis.FocurveMemberA1Adapter={...modules['integration/member-a1-adapter.mjs'],createBrowserFocusRuntime:modules['integration/browser-focus-runtime.mjs'].createBrowserFocusRuntime,createBrowserScheduleWorker:modules['integration/browser-schedule-worker.mjs'].createBrowserScheduleWorker};
 })();

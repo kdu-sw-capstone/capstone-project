@@ -274,6 +274,12 @@ export class ClaimLedger {
     } finally { this.#busy = false; }
   }
 
+  hasClaim(claim, element) {
+    const entries = this.#entries.get(element);
+    if (!entries) return false;
+    return Array.from(entries.values()).some(entry => entry.claims.has(claim));
+  }
+
   inspect(claim) {
     let remaining = 0, properties = 0;
     for (const entries of this.#entries.values()) {

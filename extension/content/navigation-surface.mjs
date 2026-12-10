@@ -59,13 +59,12 @@ export class NavigationSurfaceSession {
     for(const name of ['popstate','hashchange','yt-navigate-finish'])this.#listen(win,name,this.refresh);
     if(win.navigation)this.#listen(win.navigation,'currententrychange',this.refresh);
     this.#listen(win,'pagehide',this.pagehide);
-    if(this.#profile.feature_id==='YT-08')this.#listen(this.#document,'ended',this.refresh,true);
     return this.scan();
   }
-  #listen(target,type,callback,capture=false){
+  #listen(target,type,callback){
     if(!this.#canApply())throw Error('SESSION_RETIRED_DURING_INSTALL');
-    const entry={target,type,callback,capture,removed:false,resource:this.#lifetimeRecords?.resource('session.'+type)};this.#listeners.push(entry);
-    try{target.addEventListener(type,callback,capture);}
+    const entry={target,type,callback,removed:false,resource:this.#lifetimeRecords?.resource('session.'+type)};this.#listeners.push(entry);
+    try{target.addEventListener(type,callback);}
     catch(error){
       // A reentrant stop may have removed this entry BEFORE add actually ran.
       entry.removed=false;entry.resource?.unknown();
@@ -82,7 +81,7 @@ export class NavigationSurfaceSession {
     // Attempt every owned resource even if an earlier removal throws. Unknown
     // acquisition/removal remains unknown; it must not become a scan0 proof.
     if(this.#observer){this.#observerState='UNCONFIRMED';this.#observerResource?.unknown();try{this.#observer.disconnect();this.#observing=false;this.#observerState='STOPPED';this.#observerResource?.inactive();}catch{}}
-    for(const entry of this.#listeners)if(!entry.removed){entry.resource?.unknown();try{entry.target.removeEventListener(entry.type,entry.callback,entry.capture);entry.removed=true;entry.resource?.removed();}catch{}}
+    for(const entry of this.#listeners)if(!entry.removed){entry.resource?.unknown();try{entry.target.removeEventListener(entry.type,entry.callback);entry.removed=true;entry.resource?.removed();}catch{}}
     return this.#observerState!=='UNCONFIRMED'&&this.#listeners.every(entry=>entry.removed);
   }
   #invalidate(reason,details=null){
@@ -166,7 +165,6 @@ export class NavigationSurfaceSession {
     if(this.#open){this.#observerState='UNCONFIRMED';this.#observerResource?.unknown();this.#observer.observe(this.#profile.feature_id==='IG-07'?this.#document:this.#document.documentElement,{subtree:true,childList:true,attributes:true,
       characterData:['IG-03','IG-04','IG-05'].includes(this.#profile.feature_id),
       attributeFilter:['href','page-subtype','browse-id','video-id','id','class','style','inert','hidden','data-focurve-restriction','data-focurve-ui',
-        ...(this.#profile.feature_id==='YT-08'?['aria-hidden']:[]),
         ...(this.#profile.feature_id.startsWith('IG-')?['aria-label','role','alt','draggable','contenteditable']:[]),
         ...(this.#profile.feature_id==='IG-03'?['title','aria-labelledby']:[]),
         ...(this.#profile.feature_id==='IG-04'?['placeholder','dir','datetime']:this.#profile.feature_id==='IG-05'?['datetime']:[]),

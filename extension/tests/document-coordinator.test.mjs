@@ -77,7 +77,13 @@ for (const url of ['https://www.youtube.com/shorts/direct',
   'https://www.youtube.com/watch?v=general']) test('SPA re-evaluates without retiring document: ' + new URL(url).pathname, async () => {
   const f = fixture(); await f.engine.event('COMMITTED', doc());
   await f.engine.event('HISTORY', doc({ url, timeStamp: 101 }));
-  assert.deepEqual(f.calls[1], ['navigation', 'document-a', { sameUrlHistory: true }]);
+  const [operation, documentId, options] = f.calls[1];
+  assert.equal(operation, 'navigation');
+  assert.equal(documentId, 'document-a');
+  assert.equal(options.sameUrlHistory, true);
+  assert.equal(options.historyCurrent(), true);
+  await f.engine.event('HISTORY', doc({ url, timeStamp: 102 }));
+  assert.equal(options.historyCurrent(), false);
   assert.equal(f.engine.lifecycle.documents.get('7:document-a').phase, 'POLICY_REEVALUATION_REQUIRED');
 });
 
@@ -140,7 +146,7 @@ for (const [name, Core] of [['guest', A1Core], ['member', MemberCore]])
     const tab = { id: 7, status: 'loading', url: event.url };
     const core = Object.create(Core.prototype);
     Object.assign(core, { boot: 'test-boot', nativeReadyDocs: new Map(), requestCheck() {},
-      ready: Promise.resolve(), env: { policy: { select: () => ({ access_policy: 'ALLOW',
+      ready: Promise.resolve(), store: { readSnapshot: async () => null }, env: { policy: { select: () => ({ access_policy: 'ALLOW',
         feature_policies: [{ enabled: true }], site_id: 'youtube' }) } },
       chrome: { tabs: { query: async () => [tab] }, webNavigation: { getAllFrames: async () => [event] } } });
     const engine = new DocumentCoordinator(core);

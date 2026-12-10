@@ -1,6 +1,6 @@
 import {canonical,digest} from '../../a1/contract.mjs';
 import {p1Utf8Sha256} from '../../src/ig04-p1-server-source.js';
-import schema from '../../../contracts/additional-mvp/rc1/schema.json' with {type:'json'};
+import schema from '../../src/additional-runtime-schema.json' with {type:'json'};
 const clone=structuredClone,same=(a,b)=>canonical(a)===canonical(b),need=(x,c)=>{if(!x)throw Error(c);};
 const id=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 const pos=x=>Number.isSafeInteger(x)&&x>0,nonnegative=x=>Number.isSafeInteger(x)&&x>=0;

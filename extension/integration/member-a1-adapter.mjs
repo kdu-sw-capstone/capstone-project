@@ -39,7 +39,7 @@ export class MemberA1Adapter {
   const read=source.read,verify=source.verifyOriginal,current=source.isCurrent;
   const lease=await read.call(source,{session_id:command.session_id,command_id:command.command_id});
   const original=purposeFreeze(structuredClone(lease?.original));
-  if(status.phase!=='LINKED'||!original||original.server_url!==status.server_url||original.extension_id!==this.core.chrome?.runtime?.id||original.purpose!=='FOCUS_SESSION'||!['WEB_START','POPUP_START'].includes(original.initiation)||original.browser_owned!==false||original.service_owned!==false||original.profile_owned!==false)throw Error('FOCUS_PURPOSE_INVALID');
+  if(status.phase!=='LINKED'||!original||original.server_url!==status.server_url||original.extension_id!==this.core.chrome?.runtime?.id||original.purpose!=='FOCUS_SESSION'||!['WEB_START','POPUP_START','SCHEDULE_START'].includes(original.initiation)||original.browser_owned!==false||original.service_owned!==false||original.profile_owned!==false)throw Error('FOCUS_PURPOSE_INVALID');
   const commandHash=await digest(command),snapshotHash=await digest(command.snapshot),originalHash=await digest(original);
   if(!uuid(original.original_id)||original.owner_user_id!==status.owner_user_id||original.executor_id!==status.executor_id||original.installation_id!==status.executor_id||!/^[a-p]{32}$/.test(original.extension_id)||original.session_id!==command.session_id||original.command_id!==command.command_id||original.desired_revision!==command.desired_revision||original.policy_snapshot_id!==command.snapshot.policy_snapshot_id||original.snapshot_sha256!==snapshotHash||original.command_sha256!==commandHash||original.execute_before!==command.execute_before)throw Error('FOCUS_PURPOSE_MISMATCH');
   let last=this.now();
@@ -189,9 +189,46 @@ if(row.kind==='LOCAL_END'&&!ack.acknowledged_actions?.includes(row.body.local_ac
  start(minutes,uiRequestId){return this.serial(async()=>{if(this.preservedEndScope)throw Error('PRESERVED_END_ONLY');if(!Number.isInteger(minutes)||minutes<1||minutes>180)throw Error('INVALID_DURATION');if(uiRequestId!==undefined&&!uuid(uiRequestId))throw Error('INVALID_UI_REQUEST_ID');const i=await this.identity(),guest=await this.inspectGuest();if(guest.active||guest.unresolved||guest.cleanup)throw Error('GUEST_OBLIGATION_EXISTS');await this.authority.idle();const existing=await this.core.bundle();if(existing&&(!['ENDED','START_FAILED','INTERRUPTED'].includes(existing.a.session_status)||existing.bindings.some(x=>x.resolution==='NONE')))throw Error('CLEANUP_REQUIRED');let intent=await this.read('member:start-intent');if(uiRequestId!==undefined&&intent?.ui_request_id===uiRequestId&&intent.completed)throw Error('START_REQUEST_ALREADY_RECORDED');if(uiRequestId!==undefined&&intent&&!intent.completed){if(!intent.ui_request_id)throw Error('START_REQUEST_CORRELATION_UNCONFIRMED');if(intent.ui_request_id!==uiRequestId)throw Error('START_INTENT_CONFLICT');throw Error('START_REQUEST_OUTCOME_UNCONFIRMED');}if(!intent||intent.completed)intent={id:uiRequestId??crypto.randomUUID(),minutes,completed:false,...(uiRequestId===undefined?{}:{ui_request_id:uiRequestId})};if(intent.minutes!==minutes)throw Error('START_INTENT_CONFLICT');await this.put('member:start-intent',intent);const s=await this.request('/sessions',{executor_id:i.executor_id,duration_minutes:minutes,...(this.core.nd01?{document_transition_contract:'ND01_1'}:{}),...(this.core.nr01?{native_transition_contract:'NR01_1'}:{}),...(this.core.dp01?{dom_transition_contract:'DP01_1'}:{})},{'Idempotency-Key':intent.id});await this.put('member:start-intent',{...intent,completed:true,session_id:s.session_id});if(s.execution_status!=='STARTING')throw Error('FALSE_RUNNING');await this.tickInner();return this.status();});}
  // Consume an already protected fixed-end obligation; never arm or grant a
  // new schedule. Missing/corrupt scope or new-boot anchor rejects before APPLY.
- async enforceStoredScheduleDeadline(){
-  const b=await this.core.bundle();if(!b)return null;
+ checkScheduledDeadline(sessionId){
+  return this.serial(async()=>{
+   if(!uuid(sessionId)||this.preservedEndScope||typeof this.core.verifyScheduledDeadline!=='function')return null;
+   await this.core.ready;
+   await this.identity();
+   const released=await this.enforceStoredScheduleDeadline(sessionId);
+   if(released)await this.flush();
+   return released;
+  });
+ }
+ // An acknowledged historical release has no clock or cleanup work left.
+ async skipClosedScheduleFromPreviousBoot(service,b,row){
+  if(row.phase!=='RELEASED'||row.boot_epoch===this.core.boot)return false;
+  // scope checks the immutable tuple before rejecting the obsolete clock anchor.
+  try{service.scope(b,row);}catch(error){if(error.message!=='SCHEDULE_DEADLINE_REVALIDATION_REQUIRED')throw error;}
+  const {a,state,bindings}=b,session=state.session,journal=state.journal;
+  if(a.intent!=='END'||a.session_status!=='ENDED'||session.status!=='ENDED'||a.cleanup_pending||
+     !scheduleUtc(session.policy_released_at)||journal.desired!=='RELEASED'||journal.observed!=='RELEASED'||
+     bindings.some(binding=>binding.resolution==='NONE'||binding.cleanup_pending))throw Error('SCHEDULE_RELEASE_UNCONFIRMED');
+  const owned=new Set([...a.owned_dnr_rule_ids,...journal.rules.map(rule=>rule.id)]);
+  if(owned.size&&(await this.core.chrome.declarativeNetRequest.getSessionRules()).some(rule=>owned.has(rule.id)))
+   throw Error('SCHEDULE_RELEASE_UNCONFIRMED');
+  const prior=await this.read('member:local-end:'+a.session_id);
+  const receipt=uuid(prior?.action_id)?await this.read('member:outbox:'+prior.action_id):null;
+  const actions=receipt?.body?.local_actions,action=actions?.[0],report=action?.report;
+  if(prior?.confirmed!==true||receipt?.acked!==true||receipt.kind!=='LOCAL_END'||
+     receipt.owner_key!==a.owner_context||receipt.executor_id!==a.executor_id||
+     receipt.authority!==session.member_admission.authority||
+     receipt.body.journal_summary?.session_id!==a.session_id||receipt.body.journal_summary?.observed_state!=='RELEASED'||
+     !Array.isArray(actions)||actions.length!==1||action.action_id!==prior.action_id||action.type!=='END'||
+     action.session_id!==a.session_id||action.policy_snapshot_id!==a.snapshot_ref.policy_snapshot_id||
+     report?.session_id!==a.session_id||report.executor_id!==a.executor_id||
+     report.result!=='RELEASED'||report.rollback_confirmed!==true)throw Error('SCHEDULE_RELEASE_UNCONFIRMED');
+  return true;
+ }
+ async enforceStoredScheduleDeadline(expectedSessionId){
+  const b=await this.core.bundle();
+  if(!b||(expectedSessionId&&b.a.session_id!==expectedSessionId))return null;
   const service=new ScheduleDeadline(this.core),row=await service.read(b.a.session_id);if(!row)return null;
+  if(await this.skipClosedScheduleFromPreviousBoot(service,b,row))return null;
   if(row.boot_epoch!==this.core.boot&&b.a.intent==='END')await service.cleanupAfterRestart(b.a.session_id);
   // Existing Core.initialize must first recover the aggregate into this boot.
   // Only the existing trusted admission verifier may replace the lost clock anchor;
@@ -243,12 +280,13 @@ await this.core.startCommand(command,{schedulePlan:plan});const b=await this.cor
   if(this.preservedEndScope)return; // Existing explicit END-only controller owns it.
   await this.core.ready;await this.identity();const b=await this.core.bundle();if(!b)return;
   const service=new ScheduleDeadline(this.core),row=await service.read(b.a.session_id);if(!row)return;
+  if(await this.skipClosedScheduleFromPreviousBoot(service,b,row))return;
   if(row.boot_epoch!==this.core.boot&&b.a.intent==='END')return service.cleanupAfterRestart(b.a.session_id);
   // Other scheduled paths are not installed in this product adapter. Never
   // fall through to legacy APPLY/report while a protected obligation exists.
   throw Error('SCHEDULE_DEADLINE_REVALIDATION_REQUIRED');
  }
- async tickInner(schedulePlan=null){if(typeof this.core.verifyScheduledDeadline!=='function')await this.enforceStoredScheduleCleanup();else {await this.core.ready;await this.enforceStoredScheduleDeadline();}try{return await this.tickInnerBody(schedulePlan);}catch(e){const b=await this.core.bundle(),active=await this.read('member:active-command');if(b?.a.session_status==='START_FAILED'&&active?.command?.type==='APPLY_POLICY'){await this.verifyRelease();await this.report(active.command,'FAILED',{rollbackConfirmed:true,errorCode:e.message});await this.flush();}if(b?.a.session_status==='UNKNOWN'&&active?.command){try{const code=b.state?.session?.last_error_code??this.core.firstFailureDiagnostic?.code;const safeCode=['REVALIDATION_REQUIRED','STORE_UNCONFIRMED','OWNER_MISMATCH','GENERATION_CHANGED','INVALID_CURRENT_RESPONSE','RUNNING_GATE_DENIED','INVALID_EFFECT_EVIDENCE','CLEANUP_REQUIRED','INVALID_TRANSITION_STATE','UNAUTHORIZED_SENDER','MEMBER_AUTH_REQUIRED','INVALID_SNAPSHOT','SCOPE_MISMATCH'].includes(code)?code:null;await this.report(active.command,'UNCONFIRMED',safeCode?{errorCode:safeCode}:{});await this.flush();}catch{}}throw e;}}
+ async tickInner(schedulePlan=null){if(typeof this.core.verifyScheduledDeadline!=='function'&&typeof this.core.env?.verifyScheduledAdmission!=='function')await this.enforceStoredScheduleCleanup();else {await this.core.ready;await this.enforceStoredScheduleDeadline();}try{return await this.tickInnerBody(schedulePlan);}catch(e){const b=await this.core.bundle(),active=await this.read('member:active-command');if(b?.a.session_status==='START_FAILED'&&active?.command?.type==='APPLY_POLICY'){await this.verifyRelease();await this.report(active.command,'FAILED',{rollbackConfirmed:true,errorCode:e.message});await this.flush();}if(b?.a.session_status==='UNKNOWN'&&active?.command){try{const code=b.state?.session?.last_error_code??this.core.firstFailureDiagnostic?.code;const safeCode=['REVALIDATION_REQUIRED','STORE_UNCONFIRMED','OWNER_MISMATCH','GENERATION_CHANGED','INVALID_CURRENT_RESPONSE','RUNNING_GATE_DENIED','INVALID_EFFECT_EVIDENCE','CLEANUP_REQUIRED','INVALID_TRANSITION_STATE','UNAUTHORIZED_SENDER','MEMBER_AUTH_REQUIRED','INVALID_SNAPSHOT','SCOPE_MISMATCH'].includes(code)?code:null;await this.report(active.command,'UNCONFIRMED',safeCode?{errorCode:safeCode}:{});await this.flush();}catch{}}throw e;}}
  // Existing weekly projection is the definition source, not the CFG copy.
  // Local observations only nominate a claim; existing verified deadline and
  // authenticated Server actor remain mandatory before any mutation/effect.

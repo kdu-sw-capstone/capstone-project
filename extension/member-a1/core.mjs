@@ -469,8 +469,25 @@ export class A1Core {
   if(!bundle.state.session.started_at){const expiry=Date.parse(bundle.state.session.member_admission?.command?.execute_before);if(!Number.isFinite(expiry)||this.now()>=expiry)fail('MEMBER_ADMISSION_REJECTED');}
   const wall=this.now(),mono=this.mono();
   // Last awaited protected read has completed. Do not re-anchor or fabricate a proof.
+  this.scheduledTimeLeft(row,wall,mono);
+ }
+ scheduledTimeLeft(row,wall,mono){
   if(!Number.isFinite(wall)||!Number.isFinite(mono)||mono<row.anchor_mono)fail('SCHEDULE_CLOCK_UNCONFIRMED');
-  if(row.phase!=='ARMED'||Date.parse(row.plan.scheduled_end_at)-row.anchor_wall-(mono-row.anchor_mono)<=0)fail('SCHEDULE_DEADLINE_EXPIRED');
+  const remaining=Date.parse(row.plan.scheduled_end_at)-row.anchor_wall-(mono-row.anchor_mono);
+  if(!Number.isFinite(remaining))fail('SCHEDULE_CLOCK_UNCONFIRMED');
+  if(row.phase!=='ARMED'||remaining<=0)fail('SCHEDULE_DEADLINE_EXPIRED');
+  return Math.ceil(remaining);
+ }
+ recordRunningTime(time,at,wall,monotonic,scheduleRow){
+  const remaining=scheduleRow
+   ?this.scheduledTimeLeft(scheduleRow,wall,monotonic)
+   :Math.max(0,time.target_ms-time.confirmed_run_ms);
+  time.last_trusted_at=at;
+  time.clock_quality='VERIFIED';
+  time.active_duration_ms=Math.min(time.target_ms,time.confirmed_run_ms);
+  time.overrun_ms=Math.max(0,time.confirmed_run_ms-time.target_ms);
+  time.remaining_ms=remaining;
+  time.planned_end_at=scheduleRow?.plan.scheduled_end_at??new Date(wall+remaining).toISOString();
  }
  async basicFocusRecord(bundle){
   if(!bundle?.a)return null;
@@ -605,12 +622,15 @@ export class A1Core {
   for(let b of required){const current=await this.store.read(b.key),a=(await this.bundle()).a,nativeSeen=this.registry.proofs.get(current.scope.binding_id);if(this.dom?.pending(a)){this.dom.check(a);this.requestCheck();return this.env.db.load();}if(a.session_status==='RUNNING'&&proof(current)&&current.evidence_generation===a.generation&&nativeSeen&&Date.now()-nativeSeen.at<=35000)continue;const response=await this.dispatch(current,a,control(current,a,current.cleanup_pending?'QUERY':'APPLY'));if(response===null)return this.env.db.load();const afterDispatch=await this.bundle();if(this.nrPending(afterDispatch.a)&&afterDispatch.a.generation!==a.generation){this.requestCheck();return this.env.db.load();}if(!['APPLIED','COVERED','NOT_APPLICABLE'].includes(response.data.result_state)){await this.markUnknown('INVALID_EFFECT_EVIDENCE','RUNTIME_APPLY_FAILED');fail('INVALID_EFFECT_EVIDENCE');}if(this.dom?.pending(afterDispatch.a)||this.dom?.active(afterDispatch.a)&&afterDispatch.a.generation!==a.generation){this.dom.check(afterDispatch.a);this.requestCheck();return this.env.db.load();}}
   bundle=await this.bundle();if(bundle.a.intent==='END')return this.finish();if(await this.basicFocusHold(bundle))return bundle.state;if(this.dom?.pending(bundle.a)){this.dom.check(bundle.a);this.requestCheck();return bundle.state;}const fresh=await this.census(this.snapshot);if(fresh.hash!==census.hash){if(await this.ndBegin(bundle,fresh))return this.env.db.load();if(await this.nrCensusTransition(census,fresh,bundle))return this.env.db.load();await this.markUnknown('GENERATION_CHANGED');fail('GENERATION_CHANGED');}
   if(!bundle.a.r0.every(bid=>{const b=bundle.bindings.find(x=>x.scope.binding_id===bid);return b&&proof(b)&&b.evidence_generation===bundle.a.generation;})){await this.markUnknown('RUNNING_GATE_DENIED');fail('RUNNING_GATE_DENIED');}
+  const ownerFenceEpoch=await this.fence(owner);
+  const scheduleRow=await this.scheduledApplyGate(bundle);
   const old=structuredClone(bundle.a),a=bundle.a,state=bundle.state,wall=this.now(),monotonic=this.mono();
   if(this.clock&&Math.abs((wall-this.clock.wall)-(monotonic-this.clock.mono))>2000){await this.markUnknown('REVALIDATION_REQUIRED');this.clock=null;fail('REVALIDATION_REQUIRED');}
   const at=new Date(wall).toISOString();let interval=null,event=null;
   this.nrCheck(a);if(a.session_status==='RUNNING'&&a.time.last_trusted_at){const delta=wall-Date.parse(a.time.last_trusted_at);if(delta<0||delta>30000){await this.markUnknown('REVALIDATION_REQUIRED');fail('REVALIDATION_REQUIRED');}a.time.confirmed_run_ms+=delta;}
+  this.recordRunningTime(a.time,at,wall,monotonic,scheduleRow);
   if(!a.time.open_interval_id){const iid=id();a.time.open_interval_id=iid;a.local_links.interval_ids.push(iid);interval={owner_key:a.owner_context,session_id:a.session_id,interval_id:iid,kind:'RUN',start_at:at,end_at:null,duration_ms:null,quality:'CONFIRMED'};if(!state.session.started_at){state.session.started_at=at;state.session.last_local_seq++;event=this.event(state.session,'SESSION_STARTED');a.local_links.first_started_event_id=event.event_id;}}
-  a.time.last_trusted_at=at;a.time.clock_quality='VERIFIED';a.time.active_duration_ms=Math.min(a.time.target_ms,a.time.confirmed_run_ms);a.time.overrun_ms=Math.max(0,a.time.confirmed_run_ms-a.time.target_ms);a.time.remaining_ms=Math.max(0,a.time.target_ms-a.time.confirmed_run_ms);a.time.planned_end_at=new Date(wall+a.time.remaining_ms).toISOString();if(this.nrPending(a)){a.native_transition.phase='CONFIRMED';a.native_transition.last_seen_at=wall;}if(a.effect_transition?.phase==='READY'){this.dom.check(a);a.effect_transition.phase='CONFIRMED';}a.phase='RUNNING';a.session_status='RUNNING';a.cause='NONE';a.record_version=id();a.session_revision=bump(a.session_revision);a.commit_fence={commit_id:id(),expected_record_version:a.record_version,expected_session_revision:a.session_revision,expected_generation:a.generation,owner_fence_epoch:await this.fence(owner),native_view_sha256:fresh.hash,dnr_rules_sha256:await digest(state.journal.rules),checked_at:at,route_guard_ready:this.watchReady,policy_preflight_verified:true,dnr_verified:true,prepared_commit_recheck_verified:true};a.local_links.record_status=a.local_links.record_status==='PENDING'?'PARTIAL':a.local_links.record_status;
+  if(this.nrPending(a)){a.native_transition.phase='CONFIRMED';a.native_transition.last_seen_at=wall;}if(a.effect_transition?.phase==='READY'){this.dom.check(a);a.effect_transition.phase='CONFIRMED';}a.phase='RUNNING';a.session_status='RUNNING';a.cause='NONE';a.record_version=id();a.session_revision=bump(a.session_revision);a.commit_fence={commit_id:id(),expected_record_version:a.record_version,expected_session_revision:a.session_revision,expected_generation:a.generation,owner_fence_epoch:ownerFenceEpoch,native_view_sha256:fresh.hash,dnr_rules_sha256:await digest(state.journal.rules),checked_at:at,route_guard_ready:this.watchReady,policy_preflight_verified:true,dnr_verified:true,prepared_commit_recheck_verified:true};a.local_links.record_status=a.local_links.record_status==='PENDING'?'PARTIAL':a.local_links.record_status;
   state.session.status='RUNNING';state.session.last_confirmed_at=at;state.session.planned_end_at=a.time.planned_end_at;state.session.active_duration_ms=a.time.active_duration_ms;state.session.overrun_ms=a.time.overrun_ms;state.journal.observed='APPLIED';
   const publishing=(a.native_transition?.phase==='CONFIRMED'&&old.native_transition?.phase!=='CONFIRMED'&&this.env.onNativeConfirmed)||(a.effect_transition?.phase==='CONFIRMED'&&old.effect_transition?.phase!=='CONFIRMED'&&this.env.onEffectConfirmed)||(old.session_status==='STARTING'&&this.env.onInitialConfirmed);
   let fence=null,confirmed=false;if(publishing){let release;fence={promise:new Promise(resolve=>{release=resolve;}),deadline_at:Math.min(wall+5000,...(old.native_transition&&old.native_transition.phase!=='CONFIRMED'?[old.native_transition.deadline_at]:[]),...(old.effect_transition?.phase==='READY'?[old.effect_transition.deadline_at]:[])),release:result=>release(result)};this.runningConfirmationPending=fence;}

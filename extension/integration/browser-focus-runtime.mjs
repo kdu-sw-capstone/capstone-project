@@ -1,5 +1,6 @@
 import {equal,uuid,validateReport,MODE} from '../member-a1/protocol.mjs';
 import {digest} from '../member-a1/contract.mjs';
+import {captureBrowserScheduleAuthorization} from './browser-schedule-authorization.mjs';
 import {createPopupFocusStarter,popupStartJournal} from './browser-popup-focus-start.mjs';
 
 const deny=()=>{throw Error('INSTALLATION_NOT_READY');};
@@ -32,11 +33,13 @@ export function createBrowserFocusRuntime({db,provider,getAuth,getAdapter,openAd
   const starter=createPopupFocusStarter({intent,journal,verifyMixed,now});
   const http=(identity,operation)=>getAuth().browserFocusSessionOperation(identity,structuredClone(operation));
   let currentPurpose=null;
+  let scheduledLease=null;
   async function sessionOperation(identity,op,dispatch) {
     if (!identity || !uuid(identity.executor_id) || !/^MEMBER:[1-9][0-9]*$/.test(identity.owner_key) ||
         identity.authority!==focusOrigin().server_url) mismatch();
     const row=await journal.read('member:browser-popup-focus-intent:'+identity.executor_id),ref=row?.server_original;
-    if (!row || row.phase!=='RECEIVED' || !ref || ref.purpose!=='FOCUS_SESSION' || ref.initiation!==(row.binding.web_start?'WEB_START':'POPUP_START') ||
+    const scheduled=row?.schedule_plan!=null;
+    if (!row || row.phase!=='RECEIVED' || !ref || ref.purpose!=='FOCUS_SESSION' || ref.initiation!==(scheduled?'SCHEDULE_START':row.binding.web_start?'WEB_START':'POPUP_START') ||
       ref.original_id==null || !uuid(ref.original_id) || !uuid(row.binding.request_id) ||
       row.binding.owner_user_id!==identity.owner_key.slice(7) || row.binding.executor_id!==identity.executor_id ||
       row.binding.server_url!==identity.authority || row.binding.extension_id!==getExtensionId() ||
@@ -67,7 +70,8 @@ export function createBrowserFocusRuntime({db,provider,getAuth,getAdapter,openAd
       local.owner_key===identity.owner_key&&local.executor_id===identity.executor_id&&local.policy_snapshot_id===ref.policy_snapshot_id
       ?local.revision:revision;
     const sameSession=s=>s?.session_id===session && s.owner_user_id===ref.owner_user_id && s.executor_id===ref.executor_id &&
-      s.policy_snapshot_id===ref.policy_snapshot_id && s.time_accounting_mode===MODE && s.origin==='MEMBER' && s.source==='MANUAL' &&
+      s.policy_snapshot_id===ref.policy_snapshot_id && s.time_accounting_mode===MODE && s.origin==='MEMBER' && s.source===(scheduled?'SCHEDULE':'MANUAL') &&
+      (!scheduled||s.planned_end_at===row.schedule_plan.scheduled_end_at||s.execution_status==='ENDED') &&
       [currentRevision,currentRevision+1].includes(s.desired_revision);
     if (Object.keys(headers).some(k=>!(end||transition)||k!=='Idempotency-Key')) mismatch();
     if (op.kind==='identity')return {owner_key:identity.owner_key,executor_id:identity.executor_id};
@@ -81,7 +85,11 @@ export function createBrowserFocusRuntime({db,provider,getAuth,getAdapter,openAd
     }
     if (apply) {
       if (op.session_id!==session || op.command_id!==row.command_id) mismatch();
-      const original=await send('readback',{command_id:row.command_id});
+      const guard=scheduled?scheduledLease:null;
+      const authorized=()=>current()&&guard===scheduledLease&&guard?.sessionId===session&&
+        (guard.running?guard.grant.remainingMs()>0:guard.grant.isCurrent());
+      if(scheduled&&!authorized())deny();
+      const original=scheduled?ref:await send('readback',{command_id:row.command_id});
       if (!equal(original,ref) || !current()) mismatch();
       if(row.mixed_sites){
         const state=await send('session');
@@ -91,7 +99,7 @@ export function createBrowserFocusRuntime({db,provider,getAuth,getAdapter,openAd
           await verifyMixed(row.mixed_sites,identity);if(!current())deny();
         }
       }
-      currentPurpose={original:structuredClone(ref),lease};return original;
+      currentPurpose={original:structuredClone(ref),lease:scheduled?{isCurrent:authorized}:lease};return original;
     }
     if(op.kind!=='request')mismatch();
     if (path===sessionPath && body===undefined) {
@@ -194,7 +202,7 @@ export function createBrowserFocusRuntime({db,provider,getAuth,getAdapter,openAd
     }
     if(!current())deny();
     // Existing Core owns exact payload generation, ambiguity, acknowledgement and durable retention.
-    return send(report?'reports':'reconcile',{body:structuredClone(pending.body)});
+    return send(report?'reports':'reconcile',{body:structuredClone(pending.body),scheduled});
   }
   const scopedTransport=Object.freeze({
     assertIdentity:identity=>http(identity,{kind:'identity'}),
@@ -286,7 +294,7 @@ export function createBrowserFocusRuntime({db,provider,getAuth,getAdapter,openAd
       root.phase!=='RELEASED'||(await actor.pendingOutbox(identity)).length)throw Error('SERVER_RELEASE_UNCONFIRMED');
     await actor.verifyRelease();
     await actor.retireBasicTransitionReports(identity,terminal);
-    await onBasicReleased?.({owner_user_id:identity.owner_key.slice(7),executor_id:identity.executor_id,
+    if(!row.schedule_plan)await onBasicReleased?.({owner_user_id:identity.owner_key.slice(7),executor_id:identity.executor_id,
       session_id:row.session_id,end_reason:terminal.end_reason,observed_at:terminal.policy_released_at});
     if(!await journal.remove(key,row))throw Error('USER_OPERATION_UNCONFIRMED');
     currentPurpose=null;
@@ -388,7 +396,7 @@ export function createBrowserFocusRuntime({db,provider,getAuth,getAdapter,openAd
       try {if(await getAuth().browserPopupFocusOnce(hold.requestId,minutes,expected))return true;}
       finally {opening=null;}
     }
-    if(!row||!['RECEIVED','CONSUMING'].includes(row.phase))return false;
+    if(!row||row.schedule_plan||!['RECEIVED','CONSUMING'].includes(row.phase))return false;
     if(hold&&(hold.owner_user_id!==expected.owner_user_id||hold.executor_id!==expected.executor_id||hold.unconfirmed||
       !(hold.action==='START'&&hold.requestId===row.binding.request_id || hold.action==='END'&&hold.session_id===row.session_id)))deny();
     // Finishing a confirmed round does not depend on permission to start another.
@@ -425,7 +433,171 @@ export function createBrowserFocusRuntime({db,provider,getAuth,getAdapter,openAd
     if(!['START','PAUSE','RESUME','END'].includes(action)||!uuid(request)||!uuid(input?.session_id)||!uuid(input.operation_id))mismatch();
     return run(action,input,request,hold,mark,true);
   }
-  return Object.freeze({starter:Object.freeze({...starter,sessionOperation,coordinatedTransportCurrent}),scopedTransport,focusPurpose,perform,acceptWeb,recover,inspectBrowserRecovery,
+  function authorizeSchedule(identity,occurrence,session,command,resume=false){
+    const fence=getAuthFence(),extensionId=getExtensionId();
+    const isCurrent=()=>sameFence(fence)&&getExtensionId()===extensionId&&identity.authority===focusOrigin().server_url;
+    return captureBrowserScheduleAuthorization({identity,occurrence,session,command,extensionId,isCurrent,resume,
+      requestId:crypto.randomUUID(),
+      read:(schedule,occurrenceId,input)=>getAuth().browserScheduleAuthorization(identity,schedule,occurrenceId,input)});
+  }
+  const scheduleKey=identity=>'member:browser-popup-focus-intent:'+identity.executor_id;
+  async function scheduleActor(identity) {
+    const actor=await openAdapter();
+    if(!actor||actor.preservedEndScope||!equal(await actor.identity(),identity))deny();
+    return actor;
+  }
+  async function scheduleRow(identity) {
+    const row=await journal.read(scheduleKey(identity));
+    if(!row?.schedule_plan)return null;
+    if(row.binding.owner_user_id!==identity.owner_key.slice(7)||row.binding.executor_id!==identity.executor_id||
+       row.binding.server_url!==identity.authority||row.binding.extension_id!==getExtensionId())mismatch();
+    return row;
+  }
+  async function scheduleLease(identity,actor,row,observedState=null) {
+    if(scheduledLease?.sessionId===row.session_id&&scheduledLease.boot===actor.core.boot&&
+       (scheduledLease.running||scheduledLease.grant.isCurrent()))return scheduledLease;
+    const state=observedState??await actor.request('/sessions/'+row.session_id);
+    const running=state.execution_status==='RUNNING';
+    if(!running&&state.execution_status!=='STARTING')deny();
+    const command=row.schedule_original.command;
+    const grant=await authorizeSchedule(identity,row.schedule_original.occurrence,row.schedule_original.session,command,running);
+    if(!equal(grant.plan,row.schedule_plan)||!grant.isCurrent())mismatch();
+    return scheduledLease={grant,sessionId:row.session_id,boot:actor.core.boot,running};
+  }
+  function verifyScheduledAdmission(plan,{session,clock}) {
+    const lease=scheduledLease;
+    if(!lease||clock.boot!==lease.boot||!lease.grant.isCurrent()||!equal(plan,lease.grant.plan)||
+       session.session_id!==plan.session_id||session.member_admission?.command_id!==plan.command_id)return false;
+    return {counterpartAt:lease.grant.serverAt(clock.mono)};
+  }
+  async function confirmScheduleStart(actor,row,lease) {
+    const result=await actor.serial(()=>actor.tickInner(row.schedule_plan));
+    lease.running=result.session_id===row.session_id&&result.local_status==='RUNNING'&&result.server_confirmed_running===true;
+    return lease.running;
+  }
+  async function recoverScheduleStart(identity,row,{stillCurrent=()=>true,inspectRetirement=false}={}) {
+    const actor=await scheduleActor(identity);
+    const state=await actor.core.bundle();
+    if(state?.a.session_id===row.session_id&&(state.a.session_status!=='STARTING'||state.a.intent==='END'))return false;
+    if(!stillCurrent())return false;
+    const remote=inspectRetirement?await actor.request('/sessions/'+row.session_id):null;
+    if(remote?.execution_status==='RELEASE_UNVERIFIED'&&remote.last_error_code==='SCHEDULE_APPLY_UNVERIFIED'){
+      await discardUnappliedSchedule(identity,actor,row,remote);
+      return 'DISCARDED';
+    }
+    const lease=await scheduleLease(identity,actor,row,remote);
+    if(lease.running||!stillCurrent()||!lease.grant.isCurrent())return false;
+    return confirmScheduleStart(actor,row,lease);
+  }
+  async function discardUnappliedSchedule(identity,actor,row,remote) {
+    const scope=row.schedule_original,plan=row.schedule_plan;
+    if(row.phase!=='RECEIVED'||remote.execution_status!=='RELEASE_UNVERIFIED'||
+       remote.last_error_code!=='SCHEDULE_APPLY_UNVERIFIED'||remote.record_status!=='PARTIAL'||
+       remote.source!=='SCHEDULE'||remote.origin!=='MEMBER'||remote.time_accounting_mode!==MODE||
+       remote.session_id!==row.session_id||row.session_id!==plan.session_id||
+       remote.owner_user_id!==row.binding.owner_user_id||remote.executor_id!==identity.executor_id||
+       remote.desired_revision!==row.revision||remote.policy_snapshot_id!==row.snapshot||
+       remote.planned_end_at!==plan.scheduled_end_at||remote.started_at!=null||
+       remote.ended_at!=null||remote.policy_released_at!=null||
+       scope?.command?.command_id!==plan.command_id||scope.command.command_id!==row.command_id||
+       scope.occurrence?.occurrence_id!==plan.occurrence_id||scope.occurrence.session_id!==row.session_id||
+       scope.occurrence.schedule_id!==plan.schedule_id||scope.occurrence.schedule_version!==plan.schedule_version||
+       scope.occurrence.scheduled_start_at!==plan.scheduled_start_at||scope.occurrence.scheduled_end_at!==plan.scheduled_end_at)deny();
+    const fence=getAuthFence();
+    const current=()=>sameFence(fence)&&getExtensionId()===row.binding.extension_id&&focusOrigin().server_url===identity.authority;
+    await actor.serial(async()=>{
+      if(!current()||!await readEndFence()||await readUiHold?.())deny();
+      await assertIdle(identity);
+      await actor.guardScheduleClaim(identity);
+      const bundle=await actor.core.bundle();
+      if(bundle?.a.session_id===row.session_id||await actor.core.env.db.byRequest(row.command_id)||
+         (await actor.core.chrome.declarativeNetRequest.getSessionRules()).length)deny();
+      if(!await readEndFence()||!equal(await actor.identity(),identity)||!current()||
+         !await journal.remove(scheduleKey(identity),row))deny();
+    });
+    if(scheduledLease?.sessionId===row.session_id)scheduledLease=null;
+    if(currentPurpose?.original.session_id===row.session_id)currentPurpose=null;
+  }
+  const scheduleExecution=Object.freeze({
+    async canStart(identity) {
+      if(opening||!await readEndFence()||await readUiHold?.()||await journal.read(scheduleKey(identity)))return false;
+      const actor=await scheduleActor(identity);
+      try {await assertIdle(identity,{retireReleasedTransitions:true});await actor.guardScheduleClaim(identity);}
+      catch(error){
+        if(['CLEANUP_REQUIRED','GUEST_OBLIGATION_EXISTS','ROOT_OBLIGATION_EXISTS','START_INTENT_CONFLICT'].includes(error.message))return false;
+        throw error;
+      }
+      return true;
+    },
+    async apply(identity,claimed,grant) {
+      if(!grant.isCurrent()||!await readEndFence())deny();
+      const fence=getAuthFence();
+      const actor=await scheduleActor(identity),{command,session,occurrence}=claimed,key=scheduleKey(identity);
+      const binding={owner_user_id:session.owner_user_id,executor_id:identity.executor_id,
+        extension_id:getExtensionId(),server_url:identity.authority,request_id:command.command_id};
+      const row={phase:'RECEIVED',binding,session_id:session.session_id,command_id:command.command_id,
+        snapshot:session.policy_snapshot_id,revision:command.desired_revision,execute_before:command.execute_before,
+        command_sha256:await digest(command),snapshot_sha256:await digest(command.snapshot),schedule_plan:grant.plan,
+        ...(command.snapshot.format_version==='1.3'?{mixed_sites:structuredClone(command.snapshot.sites)}:{}),
+        schedule_original:{occurrence,session,command}};
+      row.server_original={purpose:'FOCUS_SESSION',initiation:'SCHEDULE_START',original_id:occurrence.occurrence_id,
+        ...binding,installation_id:identity.executor_id,session_id:row.session_id,command_id:row.command_id,
+        policy_snapshot_id:row.snapshot,desired_revision:row.revision,execute_before:row.execute_before,
+        command_sha256:row.command_sha256,snapshot_sha256:row.snapshot_sha256,
+        browser_owned:false,service_owned:false,profile_owned:false};
+      if(!grant.isCurrent()||!await journal.replace(key,null,row))deny();
+      const lease=scheduledLease={grant,sessionId:row.session_id,boot:actor.core.boot,running:false};
+      if(row.mixed_sites)await refreshAlways?.().catch(()=>{});
+      try {
+        if(!await confirmScheduleStart(actor,row,lease))deny();
+      } catch (firstFailure) {
+        const stillCurrent=()=>sameFence(fence);
+        // A transient first APPLY can resume the single durable claim without waiting for the next poll.
+        if(!stillCurrent()||!await readEndFence()||!equal(await scheduleRow(identity),{...row,key})||
+           !stillCurrent()||scheduledLease!==lease)throw firstFailure;
+        scheduledLease=null;
+        if(row.mixed_sites)await refreshAlways?.().catch(()=>{});
+        if(!await recoverScheduleStart(identity,row,{stillCurrent}).catch(()=>false))throw firstFailure;
+      }
+      await onSessionChanged?.();
+    },
+    async current(identity) {
+      const row=await scheduleRow(identity);
+      if(!row)return null;
+      if(!scheduledLease?.running&&await recoverScheduleStart(identity,row,{inspectRetirement:true})==='DISCARDED')return null;
+      return {session_id:row.session_id,scheduled_end_at:row.schedule_plan.scheduled_end_at};
+    },
+    async finish(identity,sessionId) {
+      const row=await scheduleRow(identity);
+      if(row?.session_id!==sessionId)return;
+      const actor=await scheduleActor(identity);
+      const b=await actor.core.bundle();
+      if(b?.a.session_id!==sessionId)deny();
+      const terminal=['ENDED','START_FAILED','INTERRUPTED'].includes(b.a.session_status);
+      const deadline=await actor.read('member:schedule-deadline:'+sessionId);
+      if(!terminal&&b.a.intent!=='END'&&deadline?.boot_epoch!==actor.core.boot)await scheduleLease(identity,actor,row);
+      await actor.serial(async()=>{
+        if(terminal){
+          await actor.offlineEndInner(sessionId);
+        }else {
+          try{
+            if(!await actor.enforceStoredScheduleDeadline(sessionId))return;
+          }catch(error){
+            if(error.message!=='SCHEDULE_DEADLINE_REVALIDATION_REQUIRED'||b.a.intent!=='END')throw error;
+            const restored=await actor.verifyRelease();
+            if(restored.a.session_id!==sessionId)throw error;
+            await actor.offlineEndInner(sessionId);
+          }
+        }
+        await actor.flush();
+        await retire(actor,identity,scheduleKey(identity),row);
+        scheduledLease=null;
+        await onSessionChanged?.();
+      });
+    }
+  });
+  return Object.freeze({starter:Object.freeze({...starter,sessionOperation,coordinatedTransportCurrent}),scopedTransport,focusPurpose,perform,acceptWeb,recover,inspectBrowserRecovery,authorizeSchedule,
+    scheduleExecution,verifyScheduledAdmission,
     available:()=>provider.available()===true});
 }
 

@@ -54,7 +54,7 @@ test('a correlated in-doubt UI request is not replayed after response loss',asyn
  assert.equal(f.calls.length,1);assert.equal(f.rows.get('member:start-intent').completed,false);
 });
 test('generated classic Worker bundle retains the same correlation guard',async()=>{
- const world={MemberA1Contract:{digest},crypto:globalThis.crypto,fetch:globalThis.fetch,Date,Error,JSON,Object,Array,Number,Promise,AbortController,setTimeout,clearTimeout};
+ const world={MemberA1Contract:{digest},crypto:globalThis.crypto,fetch:globalThis.fetch,structuredClone,Date,Error,JSON,Object,Array,Number,Promise,AbortController,setTimeout,clearTimeout};
  vm.runInNewContext(fs.readFileSync(new URL('../integration/member-a1-adapter.bundle.js',import.meta.url),'utf8'),world);
  const f=fixture(world.FocurveMemberA1Adapter.MemberA1Adapter);await f.a.start(10,ui);
  assert.equal(f.rows.get('member:start-intent').ui_request_id,ui);

@@ -61,7 +61,7 @@ export class ScheduleDeadline {
   validatePlan(plan);await this.core.ready;const b=await this.core.bundle();
   if(!b||terminal(b.a.session_status)||b.a.intent==='END')fail('SCHEDULE_SESSION_NOT_ACTIVE');
   const clock={wall:this.core.now(),mono:this.core.mono(),boot:this.core.boot};
-  if(!Number.isFinite(clock.wall)||!Number.isFinite(clock.mono)||clock.mono<0||clock.wall<Date.parse(plan.scheduled_start_at))fail('SCHEDULE_CLOCK_UNCONFIRMED');
+  if(!Number.isFinite(clock.wall)||!Number.isFinite(clock.mono)||clock.mono<0)fail('SCHEDULE_CLOCK_UNCONFIRMED');
   // Private opt-in draft only. Clock registration is necessary input to the
   // separate existing admission verifier, never a substitute for admission7.
   const supplied=this.core.env?.draftScheduledClockRegistration??null;
@@ -80,14 +80,16 @@ export class ScheduleDeadline {
   }
   const admissionContext={session:structuredClone(b.state.session),generation:b.a.generation,clock:structuredClone(clock)};
   if(registration)admissionContext.clock_registration=structuredClone(registration);
-  if(await this.verify(structuredClone(plan),admissionContext)!==true)fail('SCHEDULE_ADMISSION_UNVERIFIED');
+  const admission=await this.verify(structuredClone(plan),admissionContext);
+  const serverWall=admission===true?clock.wall:admission?.counterpartAt;
+  if(!Number.isSafeInteger(serverWall)||serverWall<Date.parse(plan.scheduled_start_at))fail('SCHEDULE_ADMISSION_UNVERIFIED');
   currentSupply();
   const existing=await this.read(plan.session_id);
   if(existing&&!same(existing.plan,plan))fail('SCHEDULE_DEADLINE_CONFLICT');
   const {sha256:_ignored,...prior}=existing??{};
   const row={key:PREFIX+plan.session_id,version:1,plan,owner_key:b.a.owner_context,executor_id:b.a.executor_id,
    owner_fence:b.ownerFenceEpoch,snapshot_ref:structuredClone(b.a.snapshot_ref),command_revision:b.state.session.member_admission.command.desired_revision,
-   boot_epoch:this.core.boot,anchor_wall:clock.wall,anchor_mono:clock.mono,phase:existing?.phase??'ARMED'};
+   boot_epoch:this.core.boot,anchor_wall:serverWall,anchor_mono:clock.mono,phase:existing?.phase??'ARMED'};
   this.scope(b,row);
   if(existing){
    // Revalidation may replace a lost boot anchor, never deadline or owner scope.

@@ -1,5 +1,6 @@
 import { createShortsNotice } from '../ui/restriction.mjs';
 import { Changes } from './changes.mjs';
+import { ClaimLedger } from './claim-ledger.mjs';
 import { featureEntry } from './entry.mjs';
 
 const SHORTS_CARDS = 'ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, yt-shorts-lockup-view-model, ytd-reel-item-renderer';
@@ -47,9 +48,29 @@ export function shortsTargets(document,{includeViewers=true}={}) {
 
 // DOM adapter only: no policy selection, session state or access event generation.
 export class ShortsControl {
-  constructor(document) {
+  constructor(document, {ledger} = {}) {
     this.document = document;
     this.changes = new Changes();
+    if (ledger !== undefined) {
+      if (!(ledger instanceof ClaimLedger)) throw Error('SHARED_LEDGER_REQUIRED');
+      const claim = 'shorts:' + crypto.randomUUID();
+      const targets = new Set();
+      this.changes = {
+        hide(element, canApply) {
+          const applied = ledger.hide(claim, element, canApply);
+          if (ledger.hasClaim(claim, element)) targets.add(element);
+          return applied;
+        },
+        restore() {
+          const result = ledger.release(claim);
+          for (const element of targets)
+            if (!ledger.hasClaim(claim, element)) targets.delete(element);
+          return result.restored;
+        },
+        get size() { return targets.size; },
+        snapshot: () => Array.from(targets, element => ({element})),
+      };
+    }
     this.onPlay = event => {
       if (this.active && this.canApply?.() !== false && featureEntry(document.location.href) === 'YOUTUBE_SHORTS' &&
           event.target.matches?.('video, audio') && event.target.closest('ytd-shorts')) event.target.pause();

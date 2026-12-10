@@ -2,7 +2,7 @@ import {MemberExecutionClient} from '../../src/member-execution-client.js';
 import {canonical,digest} from '../../a1/contract.mjs';
 import {IG04ProviderStore} from '../../src/ig04-provider-store.js';
 import {alwaysInternalIds} from '../../content/always-internal-ids.mjs';
-import schema from '../../../contracts/additional-mvp/rc1/schema.json' with {type:'json'};
+import schema from '../../src/additional-runtime-schema.json' with {type:'json'};
 const clone=structuredClone,same=(a,b)=>canonical(a)===canonical(b),need=(x,c)=>{if(!x)throw Error(c);};
 const freeze=x=>{if(x&&typeof x==='object'){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)

@@ -276,6 +276,12 @@ class ClaimLedger {
     } finally { this.#busy = false; }
   }
 
+  hasClaim(claim, element) {
+    const entries = this.#entries.get(element);
+    if (!entries) return false;
+    return Array.from(entries.values()).some(entry => entry.claims.has(claim));
+  }
+
   inspect(claim) {
     let remaining = 0, properties = 0;
     for (const entries of this.#entries.values()) {
@@ -2354,6 +2360,7 @@ class Changes {
         priority: element.style.getPropertyPriority('display'), inert: element.inert };
       this.#entries.set(element, entry);
     } else {
+      if (entry.restore) return false;
       if (element.style.getPropertyValue('display') !== 'none' ||
           element.style.getPropertyPriority('display') !== 'important') {
         entry.display = element.style.getPropertyValue('display');
@@ -2376,17 +2383,27 @@ class Changes {
     let confirmed = true;
     for (const [element, entry] of this.#entries) {
       try {
-        const ownedDisplay=element.style.getPropertyValue('display')==='none' && element.style.getPropertyPriority('display')==='important';
-        const expectedDisplay=ownedDisplay?entry.display:element.style.getPropertyValue('display');
-        const expectedPriority=ownedDisplay?entry.priority:element.style.getPropertyPriority('display');
-        const expectedInert=element.inert===true?entry.inert:element.inert;
-        if (element.style.getPropertyValue('display') === 'none' &&
-            element.style.getPropertyPriority('display') === 'important') {
-          if (entry.display) element.style.setProperty('display', entry.display, entry.priority);
+        const display = element.style.getPropertyValue('display');
+        const priority = element.style.getPropertyPriority('display');
+        const inert = element.inert;
+        const ownedDisplay = display === 'none' && priority === 'important';
+        // Keep the first restoration target when a partial write needs a retry.
+        const goal = entry.restore ??= {
+          display: ownedDisplay ? entry.display : display,
+          priority: ownedDisplay ? entry.priority : priority,
+          inert: inert === true ? entry.inert : inert,
+        };
+        if (display !== goal.display || priority !== goal.priority) {
+          if (goal.display) element.style.setProperty('display', goal.display, goal.priority);
           else element.style.removeProperty('display');
         }
-        if (element.inert === true) element.inert = entry.inert;
-        if(element.style.getPropertyValue('display')!==expectedDisplay || element.style.getPropertyPriority('display')!==expectedPriority || element.inert!==expectedInert){confirmed=false;continue;}
+        if (inert !== goal.inert) element.inert = goal.inert;
+        if (element.style.getPropertyValue('display') !== goal.display ||
+            element.style.getPropertyPriority('display') !== goal.priority ||
+            element.inert !== goal.inert) {
+          confirmed = false;
+          continue;
+        }
         this.#entries.delete(element);
       } catch { confirmed = false; }
     }
@@ -2409,6 +2426,7 @@ function featureEntry(href) {
 ;return {featureEntry};})();
 modules["content/shorts.mjs"]=(()=>{const { createShortsNotice }=modules["ui/restriction.mjs"];
 const { Changes }=modules["content/changes.mjs"];
+const { ClaimLedger }=modules["content/claim-ledger.mjs"];
 const { featureEntry }=modules["content/entry.mjs"];
 
 const SHORTS_CARDS = 'ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, yt-shorts-lockup-view-model, ytd-reel-item-renderer';
@@ -2456,9 +2474,29 @@ function shortsTargets(document,{includeViewers=true}={}) {
 
 // DOM adapter only: no policy selection, session state or access event generation.
 class ShortsControl {
-  constructor(document) {
+  constructor(document, {ledger} = {}) {
     this.document = document;
     this.changes = new Changes();
+    if (ledger !== undefined) {
+      if (!(ledger instanceof ClaimLedger)) throw Error('SHARED_LEDGER_REQUIRED');
+      const claim = 'shorts:' + crypto.randomUUID();
+      const targets = new Set();
+      this.changes = {
+        hide(element, canApply) {
+          const applied = ledger.hide(claim, element, canApply);
+          if (ledger.hasClaim(claim, element)) targets.add(element);
+          return applied;
+        },
+        restore() {
+          const result = ledger.release(claim);
+          for (const element of targets)
+            if (!ledger.hasClaim(claim, element)) targets.delete(element);
+          return result.restored;
+        },
+        get size() { return targets.size; },
+        snapshot: () => Array.from(targets, element => ({element})),
+      };
+    }
     this.onPlay = event => {
       if (this.active && this.canApply?.() !== false && featureEntry(document.location.href) === 'YOUTUBE_SHORTS' &&
           event.target.matches?.('video, audio') && event.target.closest('ytd-shorts')) event.target.pause();

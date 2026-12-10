@@ -13,7 +13,7 @@ const MAX_CATALOGUE_ISSUE_WAIT_MS=3000;
 const matches=(rule,url)=>{try{const u=new URL(url),host=u.hostname.toLowerCase().replace(/\.$/,'');return rule.condition.resourceTypes?.includes('main_frame')&&new RegExp(rule.condition.regexFilter,rule.condition.isUrlFilterCaseSensitive?'':'i').test(url)&&!(rule.condition.excludedRequestDomains??[]).some(d=>host===d||host.endsWith('.'+d));}catch{return false;}};
 // Private root composition only. No runtime message endpoint or login promotion.
 export function createAlwaysSiteRuntime({chrome,indexedDB,locks,hostPolicy,auth,
- getCatalogue,assertWritersGuarded=()=>false,authWriteState=()=>globalThis.FocurveMemberAuth?.AuthStore.writeState(),
+ getCatalogue,browserReservationUsage,assertWritersGuarded=()=>false,authWriteState=()=>globalThis.FocurveMemberAuth?.AuthStore.writeState(),
  assertDeployment=state=>globalThis.FocurveDeploymentBinding.assertInput(state),now=Date.now,
  waitForCatalogueIssue=delay=>new Promise(resolve=>setTimeout(resolve,delay))}){
  need(chrome?.runtime?.id&&indexedDB&&hostPolicy&&auth,'ALWAYS_RUNTIME_DEPENDENCY_REQUIRED');
@@ -172,6 +172,7 @@ export function createAlwaysSiteRuntime({chrome,indexedDB,locks,hostPolicy,auth,
   boundaryTimer?.unref?.();
   await chrome.alarms.create(alarm,{when:Math.min(original.expires_at_ms,timestamp+30000,plan.next??Infinity)});
   lastError=null;
+  if(browserReservationUsage&&entry.timeSource)void reportQuotaEnforcement(entry).catch(()=>{});
   if(hasNewSiteTimeBlock&&chrome.tabs?.query){
    void chrome.tabs.query({active:true}).then(tabs=>Promise.all(tabs.map(tab=>enforceOpenSiteTime(tab.id,entry)))).catch(()=>{});
   }
@@ -366,10 +367,28 @@ export function createAlwaysSiteRuntime({chrome,indexedDB,locks,hostPolicy,auth,
  }
  async function recordQuota(source,host,start,end,isCurrent){
   if(!isCurrent())return;
-  const reached=await quota.record(source.pack,host,Math.max(start,Date.parse(source.pack.issued_at)),end,isCurrent);
+  const from=Math.max(start,Date.parse(source.pack.issued_at));
+  const reached=await quota.record(source.pack,host,from,end,isCurrent);
+  if(browserReservationUsage&&isCurrent()) {
+   void owner().then(state=>browserReservationUsage.observe(state,source.pack,host,from,end,isCurrent)).catch(()=>{});
+  }
   if(!reached||!isCurrent())return;
   const applied=await reconcileLocalTime().catch(()=>false);
   if(!applied&&isCurrent())await refresh({afterPending:true});
+ }
+ async function reportQuotaEnforcement(entry){
+  const installation=await owner();
+  if(!current(entry)||installation.phase!=='LINKED'||!installation.account_only||
+     installation.error||installation.executor_id!==entry.original.executor_id)return;
+  const proof=await siteTimeReadback(installation.executor_id);
+  if(!proof||!current(entry))return;
+  const pack=entry.timeSource.pack;
+  for(const claim of proof.quotaEnforcement){
+   if(!current(entry))return;
+   const sample={sample_id:crypto.randomUUID(),package_id:pack.package_id,
+    observed_ms:claim.observed_ms,locked_until_ms:claim.locked_until_ms};
+   try{await auth.browserRecordReservationUsage(installation,claim.policy_id,sample);}catch{}
+  }
  }
  async function siteTimeReadback(expectedExecutor){
   const entry=cache;
@@ -398,11 +417,21 @@ export function createAlwaysSiteRuntime({chrome,indexedDB,locks,hostPolicy,auth,
      reservations.push({policy_id:policy.policy_id,version:policy.version,window_id:window.window_id,phase});
     }
    }
-   const daily_quotas=(quota?await quota.usage(pack,timestamp):[]).map(({scope,...usage})=>({
+   const quotaRows=quota?await quota.usage(pack,timestamp):[];
+   const quotaRules=actual.filter(rule=>rulePurpose(rule)==='QUOTA');
+   const quotaEnforcement=quotaRows.flatMap(usage=>{
+    if(usage.lock_mode!=='TIMED')return [];
+    const expectedLock=usage.in_schedule&&usage.lock_state==='LOCKED';
+    const installed=quotaRules.some(rule=>matches(rule,'https://'+usage.scope.host+'/'));
+    if(expectedLock!==installed||expectedLock&&usage.locked_until_ms<=now())return [];
+    return [{policy_id:usage.policy_id,observed_ms:timestamp,
+     locked_until_ms:expectedLock?usage.locked_until_ms:null}];
+   });
+   const daily_quotas=quotaRows.map(({scope,...usage})=>({
     ...usage,blocked:usage.in_schedule&&(usage.lock_mode==='TIMED'?usage.lock_state==='LOCKED':usage.remaining_ms===0)&&
      actual.some(rule=>siteTimeRule(rule)&&matches(rule,'https://'+scope.host+'/')),
    }));
-   return current(entry)?{reservations,daily_quotas}:null;
+   return current(entry)?{reservations,daily_quotas,quotaEnforcement}:null;
   });
  }
  const onAlarm=event=>{if(event.name===alarm)void controller.onDeadline().then(()=>cache?refreshAtBoundary():startup()).catch(async error=>{lastError=error.message;try{await chrome.alarms.create(alarm,{when:now()+5000});}catch{}});};

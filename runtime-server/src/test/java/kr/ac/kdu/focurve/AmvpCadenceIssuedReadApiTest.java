@@ -74,6 +74,19 @@ class AmvpCadenceIssuedReadApiTest {
    assertEquals(0,f.data.writes);
   }
  }
+ @Test void controlClockIsOptInAndStartOfferDoesNotApplyToPause() throws Exception {
+  var f=new Fixture();
+  var mvc=mvc(f,true);
+  var before=java.time.Instant.now();
+  var timed=mvc.perform(request("PAUSE").header("X-Focurve-Control-Clock","1")).andReturn().getResponse();
+  assertEquals(200,timed.getStatus());
+  var clock=java.time.Instant.parse(json(f,timed).path("server_time").asText());
+  assertFalse(clock.isBefore(before));
+  assertFalse(clock.isAfter(java.time.Instant.now()));
+  var rejected=mvc.perform(request("PAUSE").header("X-Focurve-Start-Delivery","offer")).andReturn().getResponse();
+  assertEquals(400,rejected.getStatus());
+  assertEquals(0,f.data.writes);
+ }
  @Test void unknownActionsRejectBeforeReaderAndStartCannotReadPause()throws Exception{
   var f=new Fixture();var mvc=mvc(f,true);
   for(String action:List.of("STARTING","PAUSING","pause"))assertEquals(422,mvc.perform(request(action)).andReturn().getResponse().getStatus());

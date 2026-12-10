@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {A0ShortsEffect} from '../a0/shorts-effect.mjs';
+import {ShortsEffectLifecycle} from '../a1/shorts-effect-lifecycle.mjs';
 import {A1Content as MemberContent} from '../member-a1/content.mjs';
 import {A1Content as GuestContent} from '../a1/content.mjs';
 import {fixture} from './member-fixture.mjs';
@@ -55,7 +56,7 @@ for(const guest of [false,true])test((guest?'guest':'member')+' attribute discov
  const dom=new JSDOM('<!doctype html><a href="/watch?v=normal" style="display:inline-flex"></a>',{url:'https://www.youtube.com/results?search_query=test'}),d=dom.window.document;
  Object.defineProperty(dom.window.HTMLElement.prototype,'inert',{value:false,writable:true,configurable:true});
  const Base=guest?GuestContent:MemberContent;
- class DOMContent extends Base{constructor(config,runtime,_document,options){super(config,runtime,d,{...options,effect:new A0ShortsEffect(d,{preserveOnFailure:true})});}}
+ class DOMContent extends Base{constructor(config,runtime,_document,options){super(config,runtime,d,{...options,effect:new (guest ? ShortsEffectLifecycle : A0ShortsEffect)(d,{preserveOnFailure:true})});}}
  const f=await fixture({guest,ContentClass:DOMContent,dp01:true,nr01:true,nd01:true,p1:true,d1b5:true,limitedProduct11:true});
  f.frames[0].url=d.location.href;
  Object.assign(f.command,{dom_transition_contract:'DP01_1',native_transition_contract:'NR01_1',document_transition_contract:'ND01_1'});

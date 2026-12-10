@@ -6633,7 +6633,7 @@ class DocumentLifecycle {
     if (!Number.isSafeInteger(transitionEpoch)) throw Error('STORE_CAPACITY');
     const phase = kind === 'READY' ? 'READY_ROOT_OBSERVED' :
       kind === 'HISTORY' ? 'POLICY_REEVALUATION_REQUIRED' :
-      prior && !tab?.pending && prior.url === event.url ? prior.phase : 'COMMITTED_NOT_READY';
+      prior && tab?.documentId === event.documentId && !tab.pending && prior.url === event.url ? prior.phase : 'COMMITTED_NOT_READY';
     this.documents.set(key, { ...prior, tabId: event.tabId, frameId: 0,
       documentId: event.documentId, url: event.url, phase, at: event.timeStamp, generation, transitionEpoch });
     this.tabs.set(event.tabId, { documentId: event.documentId, at: event.timeStamp, pending: false, generation });

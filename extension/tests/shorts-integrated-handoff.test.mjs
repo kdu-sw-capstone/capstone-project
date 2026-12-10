@@ -216,6 +216,6 @@ test('review bundles explicitly choose experimental routing; compatibility build
   assert.doesNotThrow(()=>new vm.Script(enabled.core));
   assert.doesNotThrow(()=>new vm.Script(disabled.core));
  }
- assert.match(buildA1({experimentalDocumentCoordinator:true}).core,/installWorker\(\{experimentalDocumentCoordinator:true,/);
- assert.match(buildMemberA1({experimentalDocumentCoordinator:true}).core,/installMemberWorker\(\{\.\.\.env,experimentalDocumentCoordinator:true\}\)/);
+ assert.match(buildA1({experimentalDocumentCoordinator:true}).core,/installWorker\(\{[^{}]*\bexperimentalDocumentCoordinator:true,/);
+ assert.match(buildMemberA1({experimentalDocumentCoordinator:true}).core,/installMemberWorker\(\{\.\.\.env,experimentalDocumentCoordinator:true,segmentedStorageProfile:false\}\)/);
 });

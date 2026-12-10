@@ -18396,7 +18396,7 @@ function createCoordinatedBrowserFocus({preparation, caller, chromeApi, writer, 
     replayCompletedEnd:supportsEndReplay ? owner => recoverExpired(owner, false) : undefined,
     hasAccessRun:()=>active!==null});
 }
-;return {createBrowserFocusExecutor,awaitIssuedControlClock,createCoordinatedBrowserFocus};})();
+;return {createBrowserFocusExecutor,awaitIssuedControlClock,createIssuedEndClock,createCoordinatedBrowserFocus};})();
 modules["member-a1/operating-quota.candidate.mjs"]=(()=>{// NOT_ADOPTED, default OFF. No clock, authority issuer or operating limits here.
 const {same,fail,valid}=modules["member-a1/contract.mjs"];
 const QUOTA='R11_OPERATING_QUOTA_DRAFT_1';
@@ -26978,7 +26978,7 @@ class DocumentLifecycle {
     if (!Number.isSafeInteger(transitionEpoch)) throw Error('STORE_CAPACITY');
     const phase = kind === 'READY' ? 'READY_ROOT_OBSERVED' :
       kind === 'HISTORY' ? 'POLICY_REEVALUATION_REQUIRED' :
-      prior && !tab?.pending && prior.url === event.url ? prior.phase : 'COMMITTED_NOT_READY';
+      prior && tab?.documentId === event.documentId && !tab.pending && prior.url === event.url ? prior.phase : 'COMMITTED_NOT_READY';
     this.documents.set(key, { ...prior, tabId: event.tabId, frameId: 0,
       documentId: event.documentId, url: event.url, phase, at: event.timeStamp, generation, transitionEpoch });
     this.tabs.set(event.tabId, { documentId: event.documentId, at: event.timeStamp, pending: false, generation });
@@ -33466,6 +33466,7 @@ class Changes {
         priority: element.style.getPropertyPriority('display'), inert: element.inert };
       this.#entries.set(element, entry);
     } else {
+      if (entry.restore) return false;
       if (element.style.getPropertyValue('display') !== 'none' ||
           element.style.getPropertyPriority('display') !== 'important') {
         entry.display = element.style.getPropertyValue('display');
@@ -33488,17 +33489,27 @@ class Changes {
     let confirmed = true;
     for (const [element, entry] of this.#entries) {
       try {
-        const ownedDisplay=element.style.getPropertyValue('display')==='none' && element.style.getPropertyPriority('display')==='important';
-        const expectedDisplay=ownedDisplay?entry.display:element.style.getPropertyValue('display');
-        const expectedPriority=ownedDisplay?entry.priority:element.style.getPropertyPriority('display');
-        const expectedInert=element.inert===true?entry.inert:element.inert;
-        if (element.style.getPropertyValue('display') === 'none' &&
-            element.style.getPropertyPriority('display') === 'important') {
-          if (entry.display) element.style.setProperty('display', entry.display, entry.priority);
+        const display = element.style.getPropertyValue('display');
+        const priority = element.style.getPropertyPriority('display');
+        const inert = element.inert;
+        const ownedDisplay = display === 'none' && priority === 'important';
+        // Keep the first restoration target when a partial write needs a retry.
+        const goal = entry.restore ??= {
+          display: ownedDisplay ? entry.display : display,
+          priority: ownedDisplay ? entry.priority : priority,
+          inert: inert === true ? entry.inert : inert,
+        };
+        if (display !== goal.display || priority !== goal.priority) {
+          if (goal.display) element.style.setProperty('display', goal.display, goal.priority);
           else element.style.removeProperty('display');
         }
-        if (element.inert === true) element.inert = entry.inert;
-        if(element.style.getPropertyValue('display')!==expectedDisplay || element.style.getPropertyPriority('display')!==expectedPriority || element.inert!==expectedInert){confirmed=false;continue;}
+        if (inert !== goal.inert) element.inert = goal.inert;
+        if (element.style.getPropertyValue('display') !== goal.display ||
+            element.style.getPropertyPriority('display') !== goal.priority ||
+            element.inert !== goal.inert) {
+          confirmed = false;
+          continue;
+        }
         this.#entries.delete(element);
       } catch { confirmed = false; }
     }

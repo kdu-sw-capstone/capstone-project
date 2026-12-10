@@ -1,6 +1,6 @@
 import {canonical} from '../../a1/contract.mjs';
 
-import schema from '../../../contracts/additional-mvp/rc1/schema.json' with {type:'json'};
+import schema from '../../src/additional-runtime-schema.json' with {type:'json'};
 
 const exact = (value, keys) => value && typeof value === 'object' &&
   Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
