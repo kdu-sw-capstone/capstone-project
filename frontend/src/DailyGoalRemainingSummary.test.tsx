@@ -1,0 +1,50 @@
+import {cleanup,render,screen} from '@testing-library/react';
+import {afterEach,expect,it,vi} from 'vitest';
+import DailyFocusGoal,{goalRemainingMinutes} from './DailyFocusGoal';
+import {request} from './api';
+vi.mock('./api',async()=>({...await vi.importActual<typeof import('./api')>('./api'),request:vi.fn()}));
+const base={goal_minutes:180,timezone:'Asia/Seoul',version:1,goal_effective_date:'2026-11-18',updated_at:null,confirmed_ms:420001,last_confirmed_at:null,date:'2026-11-18',time_status:'CONFIRMED'};
+afterEach(cleanup);
+it('dashboard displays confirmed minutes and rounds remaining partial minutes up',async()=>{
+ vi.mocked(request).mockResolvedValue(base);
+ render(<DailyFocusGoal owner="A" compact/>);
+ await screen.findByText('2시간 53분 남음');
+ expect(screen.getByText('0시간 7분')).toBeVisible();
+ expect(screen.getByRole('progressbar',{name:'하루 목표 진행률'})).toHaveAttribute('max','10800000');
+ expect(screen.queryByText('집계 기준')).toBeNull();
+});
+it('statistics leads with remaining time above the progress bar and calendar',async()=>{
+ vi.mocked(request).mockResolvedValue(base);
+ render(<DailyFocusGoal owner="A" summaryOnly/>);
+ const total=await screen.findByText('2시간 53분 남음',{selector:'strong'});
+ const bar=screen.getByRole('progressbar',{name:'하루 목표 진행률'});
+ expect(bar).toHaveAttribute('value','420001');
+ expect(bar).toHaveAttribute('aria-valuetext','7분 집중 · 목표 3시간');
+ expect(total.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(screen.getByRole('group',{name:'날짜별 목표 달성률'})).toBeVisible();
+});
+it('statistics distinguishes a reached goal from unmeasured time or an unset target',async()=>{
+ vi.mocked(request).mockResolvedValue({...base,confirmed_ms:180*60000+1});
+ const page=render(<DailyFocusGoal owner="A" summaryOnly/>);
+ await screen.findByText('0분 남음');
+ vi.mocked(request).mockResolvedValue({...base,confirmed_ms:null});
+ page.rerender(<DailyFocusGoal owner="B" summaryOnly/>);
+ await screen.findByText('하루 목표 3시간');
+ expect(screen.queryByRole('progressbar')).toBeNull();
+ vi.mocked(request).mockResolvedValue({...base,goal_minutes:null});
+ page.rerender(<DailyFocusGoal owner="C" summaryOnly/>);
+ await screen.findByText('목표 미설정');
+ expect(screen.queryByRole('progressbar')).toBeNull();
+});
+it('unconfigured or unknown time never becomes zero remaining and warnings survive',async()=>{
+ vi.mocked(request).mockResolvedValue({...base,confirmed_ms:null,has_unconfirmed_session:true});
+ const r=render(<DailyFocusGoal owner="A" compact/>);
+ await screen.findByText('집중량 확인 필요');
+ expect(screen.queryByText('0분 남음')).toBeNull();
+ expect(screen.getByText(/미확인 세션 구간은 합계에서 제외/)).toBeVisible();
+ vi.mocked(request).mockResolvedValue({...base,goal_minutes:null});
+ r.rerender(<DailyFocusGoal owner="B" compact/>);
+ await screen.findByText('하루 집중 목표를 설정하면 여기에 표시됩니다.');
+ expect(screen.queryByRole('progressbar')).toBeNull();
+});
+it('remaining rounds incomplete minute up and clamps only completed goals to zero',()=>{expect(goalRemainingMinutes(180,420001)).toBe(173);expect(goalRemainingMinutes(1,60001)).toBe(0);expect(goalRemainingMinutes(null,0)).toBeNull();expect(goalRemainingMinutes(1,null)).toBeNull();});

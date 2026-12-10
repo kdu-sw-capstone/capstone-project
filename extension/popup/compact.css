@@ -1,0 +1,706 @@
+/* Compact guest popup. Existing controller, policies and state text are unchanged. */
+body{width:var(--popup-width,360px);height:var(--popup-height,600px);overflow:auto}
+.guest-shell.app-shell{padding:12px 14px 10px;overflow:visible}
+.guest-shell .app-header{height:32px;flex-basis:32px}.guest-shell .app-header h1{font-size:17px;line-height:24px}
+.guest-shell .brand-logo{width:26px;height:26px}.guest-shell .brand-logo img{max-width:26px;max-height:26px}
+.guest-shell .icon-button{height:32px;min-height:32px;width:32px;padding:4px}
+.guest-shell .title-row{height:34px;flex-basis:34px;padding-top:4px}.guest-shell .page-title{font-size:19px;line-height:28px}
+.guest-shell .title-row>p{font-size:11px;line-height:18px;margin-bottom:4px}
+.guest-shell:has(#main-tabs [data-page=focus][aria-current=page]) .title-row:not(:has(#page-subtitle:not(:empty),#account-connection:not([hidden]))) {
+  flex-basis:0;
+  height:0;
+  padding:0;
+}
+.guest-shell:has(#main-tabs [data-page=focus][aria-current=page]) #page-title {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
+.guest-shell .content-viewport{overflow:visible}
+.guest-shell .bottom-tabs{height:52px;flex-basis:52px;gap:4px}.guest-shell .bottom-tabs button{height:52px;min-height:52px;padding:4px;font-size:12px;gap:2px}
+.guest-shell .bottom-tabs img{width:22px;height:22px}
+.guest-shell #current-page{overflow:auto}.guest-shell #current-page .current-card{height:330px;min-height:0;margin-top:12px;padding:14px;gap:8px}
+.guest-shell .current-identity{min-height:120px}.guest-shell .site-icon{width:48px;height:48px}.guest-shell .site-icon img:not([data-icon]){width:40px;height:40px}
+.guest-shell .current-domain{font-size:26px;line-height:34px}.guest-shell .current-domain.long-domain{font-size:20px;line-height:26px}
+.guest-shell #current-page button{height:44px;min-height:44px;font-size:14px}.guest-shell #current-page .text-button{height:36px;min-height:36px;font-size:14px}
+.guest-shell #focus-title{font-size:14px;line-height:20px;margin:4px 0}
+.guest-shell #focus-ready-time,.guest-shell #focus-countdown{font-size:56px;line-height:68px;margin:10px 0}
+.guest-shell #focus-description{font-size:12px;line-height:18px;margin:0 0 10px}
+.guest-shell #focus-presets{height:40px;min-height:40px;margin:0 0 10px;padding:3px;border-radius:12px}
+.guest-shell #focus-presets button{height:34px;min-height:34px;font-size:13px;padding:4px}
+.guest-shell #start-focus,.guest-shell #request-end{height:44px;min-height:44px;font-size:14px}
+.guest-shell #focus-feedback{font-size:12px;line-height:18px;margin:4px 0}
+.guest-shell #refresh-focus{min-height:32px;padding:4px 8px;font-size:12px}
+.guest-shell #duration-label{font-size:12px;line-height:18px;margin-bottom:6px}
+.guest-shell #duration-label input{height:38px;min-height:38px;font-size:14px}
+.guest-shell #focus-minutes{appearance:textfield}
+.guest-shell #focus-minutes::-webkit-inner-spin-button,
+.guest-shell #focus-minutes::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.guest-shell #focus-minutes:focus{border-color:var(--accent);outline:none}
+.guest-shell #focus-minutes:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
+@media(forced-colors:active){
+  .guest-shell #focus-minutes:focus-visible{outline-color:Highlight}
+}
+.guest-shell #settings-page{gap:7px;padding-top:6px}
+.guest-shell #settings-page>.settings-card{min-height:58px;padding:10px 12px;gap:4px;border-radius:14px;flex-shrink:0}
+.guest-shell .settings-card strong{font-size:15px;line-height:20px}.guest-shell .settings-card span{font-size:12px;line-height:18px}
+.guest-shell #ui-notice{font-size:12px;line-height:18px;margin:2px 0}
+.guest-shell #ui-notice:empty{display:none}
+.guest-shell #site-list>li{min-height:72px;padding:12px}.guest-shell #site-list strong{font-size:17px;line-height:24px}
+.guest-shell #site-form .form-actions{height:44px;min-height:44px;gap:8px}.guest-shell #site-form .form-actions button{height:44px;min-height:44px}
+.guest-shell #add-site{height:44px;min-height:44px}
+@media(max-height:520px){.guest-shell #current-page .current-card{height:292px}.guest-shell #focus-ready-time,.guest-shell #focus-countdown{font-size:48px;line-height:58px;margin:6px 0}.guest-shell #settings-page{gap:5px}.guest-shell #settings-page>.settings-card{padding:8px 10px;min-height:52px}}
+
+/* 360px proportions follow-up. Typography shrinks; existing control hit areas stay. */
+.guest-shell{font-size:13px}
+.guest-shell .app-header h1{font-size:15px;line-height:22px}.guest-shell .brand-logo{width:22px;height:22px}.guest-shell .brand-logo img{max-width:22px;max-height:22px}
+.guest-shell .page-title{font-size:17px;line-height:24px}.guest-shell .title-row{height:30px;flex-basis:30px}
+.guest-shell .current-domain{font-size:23px;line-height:30px}.guest-shell .current-domain.long-domain{font-size:19px;line-height:25px}
+.guest-shell #current-page .current-card{height:312px;padding:12px;gap:6px}.guest-shell .current-identity{min-height:112px}
+.guest-shell #focus-ready-time,.guest-shell #focus-countdown{font-size:44px;line-height:56px;margin:8px 0}
+.guest-shell #focus-title{font-size:13px;line-height:20px;margin:4px 0}.guest-shell #focus-description{margin-bottom:8px}
+.guest-shell #focus-presets{margin-bottom:8px}.guest-shell #focus-presets button{font-size:12px}
+.guest-shell #start-focus,.guest-shell #request-end,.guest-shell #current-page button{font-size:13px}
+.guest-shell #current-page .text-button{font-size:13px}
+.guest-shell .settings-card strong{font-size:14px;line-height:20px}.guest-shell #settings-page>.settings-card{gap:3px;padding:10px 12px}
+.guest-shell input:not([type=checkbox]),.guest-shell select{font-size:14px}
+.guest-shell .choice-group button{font-size:13px}
+.guest-shell #site-list strong{font-size:16px;line-height:23px}
+.guest-shell dialog{padding:18px;border-radius:16px;max-width:calc(100vw - 24px);color:var(--text);background:var(--card)}
+.guest-shell dialog h2{font-size:17px;line-height:25px;margin-bottom:8px}.guest-shell dialog button{font-size:13px;min-height:44px}
+.guest-shell #pause-dialog {
+  box-sizing:border-box;
+  width:min(312px,calc(100% - 24px));
+  text-align:center;
+}
+.guest-shell .pause-symbol {
+  display:grid;
+  place-items:center;
+  width:40px;
+  height:40px;
+  margin:0 auto 10px;
+  border-radius:12px;
+  background:var(--surface);
+  color:var(--accent);
+  font-size:22px;
+  font-weight:700;
+}
+.guest-shell #pause-dialog .note { margin:8px 0 14px; line-height:1.5; }
+.guest-shell #result-page{padding-top:8px}
+.guest-shell #result-page h2{font-size:17px;line-height:25px;margin:4px 0 8px}
+.guest-shell #session-summary{font-size:13px;line-height:20px;margin:8px 0}
+.guest-shell #result-page .card{padding:12px;margin-bottom:10px}
+.guest-shell #result-page .card h3{font-size:14px;line-height:22px}
+.guest-shell #recent-result{margin:6px 0;font-size:12px;line-height:18px}
+.guest-shell #result-page>button{height:44px;min-height:44px;margin-bottom:8px;font-size:13px}
+.guest-shell #result-page>.note{font-size:12px;line-height:18px;margin:4px 0}
+@media(max-height:520px){.guest-shell #current-page .current-card{height:292px}}
+
+/* Match the 360 × 580 reference popup and allow smaller Chrome hosts. */
+body{height:var(--popup-height,580px)}
+.guest-shell #focus-page{display:flex;flex-direction:column;justify-content:safe center}
+.guest-shell #guest-focus-controls{width:100%;flex:0 0 auto}
+
+/* Compact button proportions. */
+.guest-shell #start-focus,.guest-shell #request-end,.guest-shell #current-page button{height:40px;min-height:40px;padding:6px 10px;font-size:12px;border-radius:10px}
+.guest-shell #current-page .text-button{height:36px;min-height:36px;padding:4px 8px;font-size:12px}
+.guest-shell #refresh-focus{padding:4px 8px;font-size:12px;border-radius:10px}
+.guest-shell .bottom-tabs{box-sizing:border-box;height:70px;flex-basis:70px;gap:6px;border-top:1px solid var(--border);padding:8px 0 0;margin-top:6px}
+.guest-shell .bottom-tabs button{height:54px;min-height:54px;padding:4px;gap:5px;font-size:12px;line-height:16px;border-radius:10px}
+.guest-shell .bottom-tabs button[aria-current=page]{font-weight:600}
+.guest-shell .bottom-tabs img{width:18px;height:18px}
+.guest-shell #settings-page>.settings-card{min-height:54px;padding:8px 12px;gap:3px;border-radius:12px}
+.guest-shell .settings-card strong{font-size:13px;line-height:20px}
+.guest-shell #add-site,.guest-shell #site-form .form-actions,.guest-shell #site-form .form-actions button{height:40px;min-height:40px}
+.guest-shell #add-site,.guest-shell #site-form .form-actions button,.guest-shell #result-page>button{padding:6px 10px;font-size:12px;border-radius:10px}
+.guest-shell #result-page>button{height:40px;min-height:40px}
+.guest-shell dialog button{min-height:40px;font-size:12px;padding:6px 10px}
+.guest-shell #site-list .site-actions button{height:40px;min-height:40px;padding:4px 6px;font-size:12px}
+.guest-shell #help-page button{height:auto;min-height:40px;padding:6px 10px;font-size:12px;border-radius:10px}
+.guest-shell #site-list-panel{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}.guest-shell #site-list-panel>#add-site{order:-2;flex:none;margin:4px 0}.guest-shell #site-list-panel>#site-count{order:-1;margin:0;padding:16px;border:1px solid var(--border);border-radius:10px;text-align:center;background:var(--surface);font-size:13px;line-height:20px}.guest-shell #site-list{flex:1;min-height:0;overflow-y:auto;margin:0}.guest-shell #reload-sites{min-height:32px;height:32px;font-size:12px;margin-top:8px}.guest-shell #site-result:empty{display:none}
+
+
+/* Keep focus controls in flow and scroll within the page when space is tight. */
+.guest-shell #focus-page:not([hidden]) {
+  justify-content: flex-start;
+  padding: clamp(12px, calc(15vh - 42px), 48px) 0 16px;
+  scrollbar-width: thin;
+}
+
+.guest-shell #focus-card {
+  gap: 14px;
+}
+
+.guest-shell #focus-card > * {
+  flex-shrink: 0;
+}
+
+.guest-shell #focus-card :is(#focus-ready-time, #focus-countdown) {
+  margin: 0;
+  font-size: clamp(42px, 9vh, 54px);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.guest-shell #focus-card :is(#focus-title, #focus-description, #focus-presets, #duration-label) {
+  margin: 0;
+}
+
+.guest-shell #focus-card #request-end {
+  min-height: 44px;
+}
+.guest-shell #focus-card #start-focus {
+  height: 40px;
+  min-height: 40px;
+}
+.guest-shell #focus-intro:not([hidden]){display:grid;justify-items:center;text-align:center;gap:12px;padding:12px 0 4px}
+.guest-shell #focus-intro img{width:48px;height:48px}
+.guest-shell #focus-intro :is(h2,p){margin:0}
+.guest-shell #focus-continue{width:100%;margin-top:8px}
+.guest-shell .intro-visible :is(#focus-feedback,#refresh-focus){display:none}
+.guest-shell #duration-label:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.guest-shell .focus-stepper{display:flex;align-items:center;gap:6px}
+.guest-shell .focus-stepper input{width:54px;text-align:center;padding:2px 4px}
+.guest-shell .focus-stepper button{width:36px;padding:0;font-size:19px}
+.guest-shell #focus-ring:not([hidden]){order:1;position:relative;isolation:isolate;display:grid;place-content:center;justify-items:center;align-self:center;width:clamp(124px,31vh,156px);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--accent) var(--remaining,100%),var(--border) 0)}
+.guest-shell #focus-ring::before{content:'';position:absolute;inset:4px;border-radius:inherit;background:var(--bg);z-index:-1}
+.guest-shell #focus-card #focus-ring #focus-countdown{font-size:clamp(25px,6vh,32px)}
+.guest-shell #focus-ring span{color:var(--muted);font-size:12px}
+.guest-shell #focus-cycle-settings{order:4}
+.guest-shell .focus-option-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}
+.guest-shell #focus-cycle-settings .note{margin:6px 0 0;font-size:12px}
+.guest-shell #focus-card #start-focus{order:6}
+.guest-shell #focus-page:not([hidden]){padding:10px 0 8px}
+.guest-shell #focus-page #guest-focus-controls{display:flex;flex:1 0 auto;flex-direction:column}
+.guest-shell #focus-page #guest-focus-controls[hidden]{display:none}
+.guest-shell #focus-intro:not([hidden]){flex:1;grid-template-rows:1fr auto auto 1fr auto;align-items:center;gap:10px;padding:0}
+.guest-shell #focus-intro img{align-self:end;width:68px;height:68px;margin-bottom:6px}
+.guest-shell #focus-intro h2{font-size:23px}
+.guest-shell #focus-intro p{max-width:220px;line-height:1.5}
+.guest-shell #focus-continue{grid-row:5;height:44px;margin:0}
+.guest-shell #focus-card:not([hidden]){flex:1;gap:10px}
+.guest-shell #focus-title{font-size:20px;font-weight:700}
+.guest-shell #focus-card:has(#duration-label:not([hidden])) #duration-label{padding:4px 0;border-bottom:1px solid var(--border);font-size:13px}
+.guest-shell #focus-card:has(#duration-label:not([hidden])) #focus-description{order:3}
+.guest-shell #focus-card:has(#focus-ring:not([hidden])) #request-end{margin-top:auto}
+.guest-shell #focus-ring:not([hidden]){width:min(272px,calc(100vh - 244px));max-width:100%}
+.guest-shell #focus-card #focus-ring{background:var(--card);box-shadow:0 8px 24px rgb(0 0 0 / 15%)}
+.guest-shell #focus-ring::before{content:none}
+.guest-shell #focus-ring .focus-dial{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.guest-shell #focus-ring .focus-dial circle{fill:none;stroke-width:5}
+.guest-shell #focus-ring .focus-dial-track{stroke:var(--border)}
+.guest-shell #focus-ring .focus-dial-progress{stroke:var(--focus-action-fill);stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:calc(100 - var(--elapsed,0))}
+@media (prefers-reduced-motion: no-preference) {
+ .guest-shell #focus-ring .focus-dial-progress:not(.focus-dial-phase-change){transition:stroke-dashoffset 250ms linear}
+}
+html[data-theme=light] .guest-shell #focus-card #focus-ring{
+  background:transparent;
+  box-shadow:none;
+}
+html[data-theme=light] .guest-shell #focus-ring .focus-dial-track{stroke-width:4}
+html[data-theme=light] .guest-shell #focus-card:has(#focus-ring:not([hidden])) #request-end{margin-top:8px}
+.guest-shell #focus-card #preview-pause{align-self:center;width:auto;min-width:96px;min-height:32px;height:32px;padding:0 14px;border-radius:8px;font-size:12px}
+.guest-shell #focus-card #focus-ring #focus-countdown{font-size:34px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.guest-shell #focus-card:has(#focus-ring:not([hidden])){gap:6px}
+.guest-shell #focus-card:has(#focus-ring:not([hidden])) #focus-description{margin:0}
+@media(max-height:470px){
+  .guest-shell #focus-card:has(#focus-ring:not([hidden])){gap:4px}
+  .guest-shell #focus-card:has(#focus-ring:not([hidden])) #focus-title{margin:0}
+  html[data-theme=light] .guest-shell #focus-card:has(#focus-ring:not([hidden])) #request-end{margin-top:0}
+}
+.guest-shell #focus-card #focus-title{font-size:18px;font-weight:600;line-height:24px}
+.guest-shell #focus-card :is(.focus-option-row,#duration-label:not([hidden])){padding:7px 0;font-size:13px;font-weight:500;line-height:20px}
+.guest-shell #focus-card .focus-stepper{gap:5px}
+.guest-shell #focus-card .focus-stepper input{appearance:textfield;width:42px;height:32px;min-height:32px;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.guest-shell #focus-card .focus-stepper input::-webkit-inner-spin-button,
+.guest-shell #focus-card .focus-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.guest-shell #focus-card .focus-stepper button{width:32px;height:32px;min-height:32px;font-size:16px;font-weight:500;border-radius:8px}
+.guest-shell #focus-card .focus-stepper span{width:14px;color:var(--muted);font-size:11px}
+.guest-shell #focus-card :is(#start-focus,#request-end),.guest-shell #focus-continue{height:36px;min-height:36px;font-size:13px;font-weight:500;border-radius:9px}
+
+
+.guest-shell #site-form .form-body {
+  display:flex;
+  flex-direction:column;
+  flex:0 1 auto;
+  gap:12px;
+  padding:4px 0 4px;
+}
+.guest-shell #site-url:focus{border-color:var(--accent);outline:none}
+.guest-shell #site-url:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
+@media(forced-colors:active){
+  .guest-shell #site-url:focus-visible{outline-color:Highlight}
+}
+.guest-shell #site-form .form-body > :not([hidden]) { flex:none; margin:0; }
+.guest-shell #site-form .policy-choices .choice-group { min-height:40px; margin:4px 0 0; }
+.guest-shell #site-form .choice-group button { height:40px; min-height:40px; }
+.guest-shell #site-form .form-actions { flex:none; height:44px; min-height:44px; margin:0; }
+.guest-shell #site-form .form-actions button { flex:1; width:auto; height:44px; min-height:44px; }
+
+@media (max-height:520px) {
+  .guest-shell #site-form .form-body { gap:6px; }
+  .guest-shell #site-form .policy-choices .choice-group,
+  .guest-shell #site-form .choice-group button { height:36px; min-height:36px; }
+}
+
+.guest-shell #current-page .current-card {
+  height: auto;
+  min-height: calc(100% - 12px);
+  margin: 8px 0 4px;
+  padding: 14px 12px 0;
+  box-sizing: border-box;
+  background: transparent;
+}
+.guest-shell #current-page .current-identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content);
+  align-content: center;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 12px 0 18px;
+}
+.guest-shell #current-page .site-icon {
+  width: 28px;
+  height: 28px;
+}
+.guest-shell #current-page .site-icon img:not([data-icon]) {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.guest-shell #current-page .current-domain {
+  text-align: left;
+}
+.guest-shell #current-page #current-policy {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.guest-shell #current-page #quick-add-site {
+  flex: none;
+  min-height: 44px;
+  font-size: 14px;
+}
+.guest-shell .unavailable-icon{display:none}
+.guest-shell #current-page .current-unavailable{justify-content:center}
+.guest-shell #current-page .current-unavailable .current-identity{grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;text-align:center}
+.guest-shell #current-page .current-unavailable .site-icon{width:clamp(76px,19vh,96px);height:clamp(76px,19vh,96px);margin-bottom:6px;color:var(--muted)}
+.guest-shell .current-unavailable .unavailable-icon{display:block;width:100%;height:100%}
+.guest-shell .current-unavailable #current-icon-fallback{display:none}
+.guest-shell #current-page .current-unavailable .current-domain{text-align:center;font-size:22px;font-weight:750;line-height:1.3;letter-spacing:-.02em;word-break:keep-all}
+.guest-shell #current-page .current-unavailable #current-policy{max-width:232px;font-size:13px;line-height:1.5;word-break:keep-all}
+.guest-shell #focus-card:has(#duration-label:not([hidden])){flex:0 0 auto;gap:6px}
+.guest-shell #focus-card:has(#duration-label:not([hidden])) #focus-description{display:none}
+.guest-shell #focus-card #focus-cycle-settings:not([hidden]){display:contents}
+.guest-shell #focus-card #focus-cycle-settings .focus-option-row{order:4}
+.guest-shell #focus-card :is(#duration-label:not([hidden]),.focus-option-row){min-height:42px;padding:4px 0;box-sizing:border-box}
+.guest-shell #focus-card .focus-stepper{display:grid;grid-template-columns:30px 40px 14px 30px;column-gap:4px}
+.guest-shell #focus-card .focus-stepper :is(input,button){height:30px;min-height:30px;margin:0}
+.guest-shell #focus-card .focus-stepper button{width:30px}
+.guest-shell #focus-card .focus-stepper input{width:40px}
+.guest-shell #focus-card #duration-label > label{display:block;margin:0;padding:0}
+.guest-shell #focus-card .focus-stepper{align-items:center}
+.guest-shell #focus-card #focus-cycle-settings .note{order:4;margin:0 0 2px;line-height:16px}
+.guest-shell #focus-page:has(#duration-label:not([hidden])){padding:4px 0}
+.guest-shell #focus-page:has(#duration-label:not([hidden])) #focus-feedback{margin-bottom:0}
+.guest-shell #focus-card:has(#duration-label:not([hidden])){gap:4px}
+.guest-shell #focus-card :is(.focus-option-row,#duration-label:not([hidden])){min-height:44px;font-size:13px;font-weight:500}
+.guest-shell #focus-card .focus-stepper button{border:0;background:var(--surface);color:var(--accent)}
+.guest-shell #focus-card .focus-stepper input{border:0;border-radius:8px;background:var(--surface)}
+.guest-shell #focus-card #focus-back{margin-top:0}
+.guest-shell #focus-card #focus-back{order:7;align-self:stretch;width:100%;height:32px;min-height:32px;padding:0 8px;font-size:12px}
+.guest-shell #focus-card #focus-feedback{order:5;margin:0;font-size:12px;line-height:17px}
+.guest-shell #focus-card #focus-feedback:empty{display:none}
+.guest-shell #focus-page:has(#focus-ring:not([hidden])){
+  container-type:size;overflow:hidden;padding:4px 0 6px;
+}
+.guest-shell #focus-page:has(#focus-ring:not([hidden])) #guest-focus-controls{flex:1 1 auto;min-height:0}
+.guest-shell #focus-card:has(#focus-ring:not([hidden])){
+  display:flex;flex-direction:column;flex:1 1 auto;gap:6px;min-height:0;
+}
+.guest-shell #focus-card:has(#focus-ring:not([hidden])) #focus-title{margin:0;font-size:15px;line-height:20px}
+.guest-shell #focus-card #focus-ring:not([hidden]){
+  justify-self:center;align-self:center;width:clamp(110px,calc(100cqh - 84px),280px);
+  max-width:100%;background:transparent;box-shadow:none;
+}
+.guest-shell #focus-card #focus-ring #focus-countdown{grid-row:1;font-weight:600}
+.guest-shell #focus-card #focus-timer-label{grid-row:2;margin-top:4px;font-size:12px;letter-spacing:.12em}
+.guest-shell #focus-card #focus-ring .focus-dial circle{stroke-width:6.5}
+.guest-shell #focus-card #focus-ring .focus-dial-track{stroke:color-mix(in srgb,var(--border) 60%,transparent)}
+.guest-shell #focus-card:has(#focus-ring:not([hidden])) #focus-title{font-weight:500}
+.guest-shell {
+  --focus-action-fill:#3265af;
+  --focus-track:#d3d8df;
+}
+html[data-theme=dark] .guest-shell {
+  --focus-action-fill:#2858b5;
+  --focus-track:#303a4b;
+}
+.guest-shell #focus-card { --focus-dial-size:clamp(110px,calc(100cqh - 116px),280px); }
+.guest-shell :is(#pause-resume-focus,#keep-running) {
+  background:var(--focus-action-fill);
+  border-color:var(--focus-action-fill);
+}
+.guest-shell #focus-card[data-timer-phase] #focus-title { margin-block:3px 5px; font-weight:600; }
+.guest-shell #focus-card[data-timer-phase] #focus-feedback {
+  margin-top:5px;
+  text-align:center;
+  color:var(--muted);
+}
+.guest-shell #focus-card[data-timer-phase] #focus-ring:not([hidden]) {
+  width:var(--focus-dial-size);
+  background:color-mix(in srgb,var(--surface) 34%,transparent);
+}
+.guest-shell #focus-card[data-timer-phase] #focus-ring #focus-countdown { font-weight:500; }
+.guest-shell #focus-ring .focus-clock-units { display:none; }
+.guest-shell #focus-card[data-timer-phase] #focus-ring .focus-clock-units {
+  grid-row:2;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  width:100%;
+  margin-top:5px;
+  text-align:center;
+}
+.guest-shell #focus-card #focus-ring .focus-dial-rim { display:none; }
+.guest-shell #focus-card[data-timer-phase] #focus-ring .focus-dial-rim {
+  display:block;
+  stroke:var(--border);
+  stroke-width:.5;
+}
+.guest-shell #focus-card[data-timer-phase] #focus-ring .focus-dial-track {
+  stroke:var(--focus-track);
+  stroke-width:4.8;
+}
+.guest-shell #focus-card[data-timer-phase] #focus-ring .focus-dial-progress {
+  stroke-width:5.6;
+}
+html[data-theme] .guest-shell #focus-card:has(#focus-ring:not([hidden])) #request-end{margin:auto 0 0}
+.guest-shell #sites-page:has(#site-editor:not([hidden])){overflow-y:auto}
+.guest-shell #site-editor:not([hidden]){flex:none;overflow:visible}
+.guest-shell #site-editor:not([hidden]) #site-form{height:auto;gap:12px}
+.guest-shell #site-editor:not([hidden]) .form-body{flex:none;overflow:visible;gap:5px;padding:0}
+.guest-shell #site-editor:not([hidden]) #site-url{height:38px;min-height:38px;margin-top:3px}
+.guest-shell #site-editor:not([hidden]) .policy-choices .choice-group{min-height:32px;height:auto;margin-top:2px}
+.guest-shell #site-editor:not([hidden]) .choice-group button{height:32px;min-height:32px}
+.guest-shell #site-editor .switch-label[hidden]{display:none!important}
+.guest-shell #site-editor:not([hidden]) .switch-label{min-height:28px}
+.guest-shell #site-editor:not([hidden]) .form-actions,
+.guest-shell #site-editor:not([hidden]) .form-actions button{height:36px;min-height:36px}
+.guest-shell #site-category-summary:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none}
+.guest-shell #site-category-summary button{height:30px;min-height:30px;padding:0 4px;background:var(--card);color:var(--text);border-color:var(--border);font-size:12px}
+.guest-shell :is(#site-category-summary button, #site-list .site-list-category)::before{content:'';display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:var(--category)}
+.guest-shell [data-site-category=FOCUS]{--category:#5485ee}
+.guest-shell [data-site-category=DISTRACTION]{--category:#f08553}
+.guest-shell [data-site-category=GENERAL]{--category:#35a77b}
+.guest-shell #site-category-summary [aria-pressed=true]{border-color:var(--accent)}
+.guest-shell #site-editor:not([hidden]) .switch-label:not([hidden]){
+  padding:0 8px;color:var(--muted)!important;font-size:12px;
+}
+.guest-shell #site-editor:not([hidden]) #cancel-edit{background:transparent}
+@media(min-height:480px){
+  .guest-shell #site-editor:not([hidden]){padding-top:8px}
+  .guest-shell #site-editor:not([hidden]) .form-body{gap:10px}
+  .guest-shell #site-editor:not([hidden]) #site-form{gap:16px}
+}
+
+.guest-shell .bottom-tabs button[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--card));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .guest-shell .bottom-tabs button {
+    transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+  }
+}
+
+
+.guest-shell #site-editor:not([hidden]) :is(#purpose-choices, #policy-choices, #site-block-timing-options) > button {
+  display: grid;
+  place-items: center;
+  padding-block: 0;
+  line-height: 1.2;
+}
+
+.guest-shell #sites-page:has(#site-editor:not([hidden])) {
+  overflow: hidden;
+}
+.guest-shell #site-editor:not([hidden]) {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.guest-shell #site-editor:not([hidden]) #site-form {
+  height: 100%;
+  min-height: 0;
+  gap: 10px;
+}
+.guest-shell #site-editor:not([hidden]) .form-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: visible;
+}
+.guest-shell #site-editor:not([hidden]) .form-actions {
+  flex: 0 0 auto;
+}
+.guest-shell .site-policy-summary {
+  flex: 1;
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding-inline: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.guest-shell .focus-running-actions {
+  display: none;
+}
+.guest-shell .focus-running-actions:has(#request-end:not([hidden])) {
+  order: 6;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
+}
+html[data-theme] .guest-shell #focus-card .focus-running-actions > button {
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+html[data-theme] .guest-shell #focus-card[data-timer-phase] .focus-running-actions {
+  width:var(--focus-dial-size);
+  max-width:100%;
+  margin-block:8px auto;
+}
+html[data-theme] .guest-shell #focus-card[data-timer-phase] .focus-running-actions > #request-end {
+  grid-column:1;
+  grid-row:1;
+  margin:0;
+}
+.guest-shell #focus-card[data-timer-phase] .focus-running-actions > #pause-resume-focus {
+  grid-column:2;
+  grid-row:1;
+}
+
+.guest-shell #site-list {
+  --site-list-thumb: color-mix(in srgb, var(--muted) 78%, transparent);
+  box-sizing: border-box;
+  scrollbar-gutter: auto;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.guest-shell #site-list:is(:hover, :focus-within) {
+  scrollbar-color: var(--site-list-thumb) transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .guest-shell #site-list,
+  .guest-shell #site-list:is(:hover, :focus-within) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  .guest-shell #site-list::-webkit-scrollbar { width: 16px; }
+  .guest-shell #site-list::-webkit-scrollbar-track { background: transparent; }
+  .guest-shell #site-list::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  .guest-shell #site-list::-webkit-scrollbar-thumb {
+    background: transparent;
+    border: 5px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  .guest-shell #site-list:is(:hover, :focus-within)::-webkit-scrollbar-thumb {
+    background-color: var(--site-list-thumb);
+  }
+}
+.guest-shell #site-list > .site-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.guest-shell {
+  --popup-action-height: 44px;
+  --popup-action-font: 14px;
+  --popup-action-width: calc(100% - 24px);
+}
+
+.guest-shell #focus-intro > #focus-continue,
+.guest-shell #site-list-panel > #add-site,
+.guest-shell #focus-card > .focus-setup-actions,
+.guest-shell #result-page > #next-session,
+.guest-shell #site-editor:not([hidden]) .form-actions,
+.guest-shell #site-editor:not([hidden]) .form-body,
+.guest-shell #focus-card > #focus-cycle-settings > .focus-option-row,
+.guest-shell #focus-card > #duration-label,
+.guest-shell #focus-card .focus-running-actions {
+  width: var(--popup-action-width);
+  margin-inline: auto;
+  align-self: center;
+}
+
+.guest-shell #focus-intro > #focus-continue,
+.guest-shell #site-list-panel > #add-site,
+.guest-shell #focus-card .focus-setup-actions > :is(#start-focus, #focus-back),
+.guest-shell #result-page > #next-session,
+.guest-shell #site-editor:not([hidden]) .form-actions,
+.guest-shell #site-editor:not([hidden]) .form-actions button,
+html[data-theme] .guest-shell #focus-card .focus-running-actions:has(#request-end) > button {
+  height: var(--popup-action-height);
+  min-height: var(--popup-action-height);
+  border-radius: 10px;
+  font-size: var(--popup-action-font);
+  font-weight: 500;
+}
+
+.guest-shell #focus-card:has(#duration-label:not([hidden])) {
+  flex: 1 0 auto;
+  margin-block: 0;
+}
+.guest-shell #site-editor:not([hidden]) .form-body {
+  justify-content: flex-start;
+  gap: 6px;
+  padding-block: 2px;
+  box-sizing: border-box;
+}
+.guest-shell #site-editor:not([hidden]) #site-url {
+  height: 38px;
+  min-height: 38px;
+  font-size: 15px;
+}
+.guest-shell #site-editor:not([hidden]) :is(#purpose-choices, #policy-choices, #site-block-timing-options) > button {
+  height: 34px;
+  min-height: 34px;
+  font-size: 14px;
+}
+.guest-shell #site-editor:not([hidden]) .form-actions,
+.guest-shell #site-editor:not([hidden]) .form-actions > button {
+  height: 34px;
+  min-height: 34px;
+  font-size: 14px;
+}
+.guest-shell #site-editor:not([hidden]) .switch-label:not([hidden]) {
+  min-height: 36px;
+}
+
+.guest-shell #focus-card > #refresh-focus { order: 5; align-self: flex-start; margin: 0 12px; }
+.guest-shell #focus-card > .focus-setup-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  order: 6;
+  margin-top: auto;
+}
+.guest-shell #focus-card > .focus-setup-actions:not(:has(button:not([hidden]))) {
+  display: none;
+}
+.guest-shell #focus-card .focus-setup-actions > button {
+  width: 100%;
+  margin: 0;
+}
+.guest-shell #focus-card .focus-setup-actions > #focus-back {
+  order: 0;
+  border: 1px solid var(--border);
+}
+.guest-shell #focus-card :is(#duration-label:not([hidden]), .focus-option-row) {
+  min-height: 54px;
+}
+.guest-shell #focus-card :is(#duration-label > label, .focus-option-row > span) {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.guest-shell #focus-card .focus-stepper {
+  grid-template-columns: 34px 46px 16px 34px;
+}
+.guest-shell #focus-card .focus-stepper :is(button, input) {
+  height: 36px;
+  min-height: 36px;
+  font-size: 17px;
+}
+.guest-shell #focus-card .focus-stepper button { width: 34px; }
+.guest-shell #focus-card .focus-stepper input {
+  width: 46px;
+  font-variant-numeric: tabular-nums;
+}
+.guest-shell #focus-card #focus-cycle-settings .note {
+  width: var(--popup-action-width);
+  align-self: center;
+}
+.guest-shell #site-editor:not([hidden]) .site-policy-summary {
+  min-height: 34px;
+  box-sizing: border-box;
+}
+.guest-shell #focus-card .focus-stepper button:disabled {
+  opacity: 1;
+}
+.guest-shell #site-list .site-policy-text {
+  display: inline-block;
+  white-space: nowrap;
+}
+.guest-shell #site-list .site-list-category {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.guest-shell #site-list .site-list-category {
+  font-size: inherit;
+  line-height: inherit;
+}
+.guest-shell .title-row{position:relative}
+.guest-shell #guest-sites-note:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+}
+.guest-shell #web-account-sites { color: var(--text); }
+.guest-shell #account-connection{position:absolute;right:0;top:4px;font-size:12px;line-height:24px;color:var(--text)}
+
+.guest-shell #site-list .site-edit-target {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  white-space: normal;
+}
+
+.guest-shell #focus-card.focus-ending #focus-feedback {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+}
+.guest-shell #focus-card.focus-ending #focus-feedback::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+.guest-shell #focus-card.focus-ending #focus-feedback::before { animation: focus-ending-spin .8s linear infinite; }
+}
+@keyframes focus-ending-spin { to { transform: rotate(360deg); } }

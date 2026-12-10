@@ -1,155 +1,94 @@
 # FOCURVE
 
-**집중 환경을 설정하고, 브라우저의 방해 요소를 줄이며, 기록을 바탕으로 다음 집중을 개선하는 서비스**
+FoCurve는 집중할 시간을 정하고 Chrome에서 방해되는 사이트나 화면 요소를 제한하는 서비스입니다. 집중이 끝나면 실제 집중 시간과 사이트 접근 기록을 대시보드와 통계에서 확인할 수 있습니다.
 
-경동대학교 소프트웨어학과 캡스톤 디자인 팀 프로젝트입니다. 이 저장소에서 Web·Server·Chrome 확장프로그램의 소스 코드, 설계 명세와 협업 기록을 함께 관리합니다.
+경동대학교 캡스톤 디자인 팀 프로젝트입니다. 웹, 서버, Chrome 확장프로그램을 하나의 저장소에서 관리합니다.
 
-현재는 **필수·추가 MVP의 구현 전 설계를 정리하고 개발을 준비하는 단계**입니다. 기능별 구현과 검증 결과는 작업카드와 통합 현황에서 관리합니다.
-
-[설계 통합본](docs/design/FOCURVE_설계_통합본.md) · [설계도 목록](docs/design/07_설계도/페이지목록.md) · [개발 현황](docs/implementation/통합현황.md) · [협업 규칙](CONTRIBUTING.md)
-
-## 프로젝트 정보
-
-| 항목 | 내용 |
-|---|---|
-| 프로젝트명 | FOCURVE |
-| 소속 | 경동대학교 소프트웨어학과 캡스톤 디자인 |
-| 프로젝트 기간 | 3학년 2학기 ~ 4학년 1학기 |
-| 현재 단계 | 구현 전 설계 정리 · 개발 준비 |
-| 현재 상세 설계·개발 범위 | Web·Server·Chrome 확장프로그램의 필수·추가 MVP |
-| 후속 개발 | 필수·추가 MVP 완료·검증 후 PC 앱 확장 · 모바일 미정 |
-| 현재 MVP 기능 범위 | 필수 33개 · 추가 14개, 총 47개 기능 |
-| 현재 MVP 개발 목표 | 2027년 2월까지 개발, 이후 종합 테스트·안정화 · PC 구체 일정은 별도 수립 |
-| 검증 방식 | 개발 중 기능별·통합 테스트 병행, 이후 전체 시나리오 검증 |
+**최신 통합 기준은 `develop`의 FoCurve 0.1.83입니다.** 2026년 12월 10일 [PR #117](https://github.com/kdu-sw-capstone/capstone-project/pull/117)로 병합한 [커밋 `8bdf387`](https://github.com/kdu-sw-capstone/capstone-project/commit/8bdf387a45b6de00ab219b001236bb8faa3ab813)을 기준으로 작성했습니다. [develop 최신 소스](https://github.com/kdu-sw-capstone/capstone-project/tree/develop) · [병합 후 CI 결과](https://github.com/kdu-sw-capstone/capstone-project/actions/runs/48496797317)
 
 ## 주요 기능
 
-| 단계 | 기능 |
-|---|---|
-| 필수 MVP | 회원가입·로그인, 비회원 사용, 계정 연결과 자료 가져오기 |
-| 필수 MVP | 사이트 관리, 사이트·Shorts 제한, 집중 시작·종료와 실제 적용 상태 확인 |
-| 필수 MVP | 행동 기록, 반복 접근·집중 통계, 대시보드와 화면 설정 |
-| 추가 MVP | 사이트 내부 기능 제한, 키워드 제한, 성인 사이트 제한, 민감 이미지 블러 |
-| 추가 MVP | 집중 예약, 일시정지·재개, 세션 메모 |
-| 추가 MVP | 이용 시간·행동 지표·시간대 분석, AI 피드백 |
+| 기능 | 사용 흐름 |
+| --- | --- |
+| 집중 세션 | 집중 시간과 목표를 설정하고 시작·일시정지·재개·종료합니다. 확장의 정책 적용·해제 확인을 웹 상태에 반영합니다. |
+| 사이트 제한 | 사이트 단위 차단을 설정하고 YouTube·Instagram의 일부 화면 요소, 키워드, 민감 이미지에 대한 제한 옵션을 관리합니다. |
+| 예약 관리 | 요일과 시간대를 지정해 집중·사이트 제한 예약을 관리하고, 사용시간 기준 잠금 정책을 설정합니다. |
+| 기록과 통계 | 집중 시간, 사이트 접근·차단 기록과 시간대별 이용 패턴을 확인합니다. 대시보드에서 기록 기반 집중 피드백을 확인할 수 있으며, AI 생성은 동의와 생성 조건이 충족될 때 사용합니다. |
+| 계정과 연결 | 이메일·Google·카카오로 로그인하고, Chrome 확장을 연결해 회원 설정과 브라우저 실행을 연동합니다. |
 
-Chrome 확장프로그램은 필수 MVP부터 함께 구현합니다. 회원·비회원별 지원 범위와 저장 방식은 [기능 범위 명세](docs/design/01_UX_기능설계/01_기능범위.md)를 따릅니다. PC 앱 확장은 필수·추가 MVP의 구현과 검증을 마친 뒤 진행하는 후속 개발 단계입니다. 현재 상세 명세는 Web·Server·Chrome 확장프로그램을 다룹니다. 모바일 확장은 미정입니다.
-
-## 시스템 구성과 기술
-
-| 영역 | 설계 기준 기술 | 역할 |
-|---|---|---|
-| Web | React | 설정·세션 요청·대시보드·기록·통계 화면 |
-| Server | Spring Boot | 인증·권한·API·데이터 저장·집계 |
-| Database | MySQL | 계정과 서비스 데이터 관리 |
-| Extension | Chrome Manifest V3 | 실제 브라우저 제어·정책 적용과 해제·이벤트 수집·비회원 로컬 실행 |
-
-Web에서 설정하거나 요청한 정책은 Extension의 실제 적용·해제 결과를 확인해 상태에 반영합니다. 세부 처리 순서는 [API·연동 명세](docs/design/02_시스템_테크설계/04_API_연동.md), 데이터 구조와 복구 기준은 [데이터 명세](docs/design/02_시스템_테크설계/05_데이터_복구.md)를 따릅니다.
-
-PC 확장 방향과 현재 상세 설계의 경계는 [개발 단계와 PC 후속 확장 계획](docs/design/02_시스템_테크설계/09_PC_후속확장계획.md)을 따릅니다.
-
-## 설계 문서
-
-| 문서 | 내용 |
-|---|---|
-| [설계 안내](docs/design/00_문서안내.md) | 현행 설계의 범위와 문서 구성 |
-| [통합 Markdown](docs/design/FOCURVE_설계_통합본.md) | 기능·화면·동작·API·데이터·검증 기준 통합 열람 |
-| [통합 HTML](docs/design/FOCURVE_설계_통합본.html) | 브라우저에서 도면과 명세 함께 열람 |
-| [설계도 페이지 목록](docs/design/07_설계도/페이지목록.md) | 상세 63페이지·요약 8페이지의 미리보기 |
-| [상세 설계도](docs/design/07_설계도/FOCURVE_구현전_통합설계.drawio) · [요약 설계도](docs/design/07_설계도/FOCURVE_설계도_요약본.drawio) | draw.io 편집 원본 |
-| [기능별 연결표](docs/design/04_검수_예시데이터/06_기능별_연결표.md) | 기능과 화면·동작·API·데이터·검증 기준의 연결 |
-| [검증 기준](docs/design/04_검수_예시데이터/07_검증기준.md) | 구현 결과를 확인할 시나리오와 기대 결과 |
-| [Figma](https://www.figma.com/design/BeixHumD7TSoo9xMVzJkhO/FOCURVE_UI?node-id=144-768) | 화면 디자인 |
-
-GitHub에서는 Markdown과 도면 미리보기를 확인할 수 있습니다. HTML은 저장소 폴더를 내려받은 뒤 Chrome·Edge에서 열고, `.drawio`는 draw.io에서 엽니다. HTML과 설계도·미리보기의 상대 경로를 유지해야 합니다.
-
-설계 수정은 항목별 원문에 반영한 뒤 통합 Markdown·HTML도 함께 갱신합니다. 과거 자료는 보관 폴더에 구분하며 현행 구현 기준으로 사용하지 않습니다.
-
-## 개발 진행
-
-| 구분 | 현재 상태 | 확인 위치 |
-|---|---|---|
-| 기능·화면·동작·시스템·데이터 설계 | 현행 명세 작성 | [설계 안내](docs/design/00_문서안내.md) |
-| IA·User Flow·Task Flow·상태도·ERD | 상세·요약 도면 정리 | [도면 목록](docs/design/07_설계도/페이지목록.md) |
-| 기능별 작업 준비 | 47개 작업카드 구성 | [통합 현황](docs/implementation/통합현황.md) |
-| 개발 환경·기능 구현 | 개발 준비 · 작업카드 기준 미착수 | [개발 운영](docs/implementation/개발운영.md) |
-| 제품 동작 검증 | 검증 기준 작성 · 실행 결과 미등록 | [검증 기준](docs/design/04_검수_예시데이터/07_검증기준.md) |
-
-진행 순서는 **개발 환경 구성 → 필수 MVP → 추가 MVP 완료·검증 → PC 앱 확장**입니다. 각 단계에서 테스트·안정화를 병행하며 PC 세부 일정은 별도 수립합니다. 첫 연동은 사이트 설정부터 집중 시작·차단 확인·종료·해제까지 작은 단위로 연결합니다. 기능별 검증과 실제 연동 확인은 개발 중에도 진행합니다.
-
-실제 진행 상태는 [통합 현황](docs/implementation/통합현황.md)과 각 작업카드에 기록합니다. 설계 문서 작성이나 코드 생성만으로 기능 완료를 표시하지 않습니다.
-
-## 팀 정보
-
-| 이름 | 역할 | 개발 담당 관리 |
-|---|---|---|
-| 윤종민 | 팀원 | 기존 팀 합의에 따라 기능별 작업카드에 기록 |
-| 김다훈 | 팀원 · 초기 GitHub 관리자 | 저장소·협업 환경 관리, 개발 담당은 작업카드에 기록 |
-| 채지민 | 팀원 | 기존 팀 합의에 따라 기능별 작업카드에 기록 |
-
-Web·Server·Extension의 책임과 작업 인계 방식은 [팀 협업 기준](docs/TEAM_GUIDE.md)을 따릅니다. 각자의 가능한 시간에 작업하고 현재 상태·남은 문제·다음 행동을 남깁니다.
+팀 베타에서 이 흐름을 확인할 때는 **확장 연결 확인 → 사이트 제한 설정 → 집중 시작 → 실제 차단 확인 → 종료·해제 확인 → 기록 확인** 순서로 진행합니다.
 
 ## 저장소 구조
 
-```text
-capstone-project/
-├── frontend/                  # React Web
-├── backend/                   # Spring Boot Server
-├── extension/                 # Chrome 확장프로그램
-├── docs/
-│   ├── design/                # 현행 명세·설계도·통합 문서
-│   ├── implementation/        # 개발 운영·작업카드·통합 현황
-│   ├── archive/               # 과거 자료·정리 이력
-│   ├── README.md              # 문서 안내
-│   ├── GIT_GUIDE.md           # Git 작업 순서
-│   ├── TEAM_GUIDE.md          # 담당·협업 기준
-│   └── DEVELOPMENT_RULE.md    # 개발·검증 기준
-├── .github/                   # Issue·Pull Request 양식
-├── AGENTS.md                  # AI 개발 지침
-├── CONTRIBUTING.md            # 기여·브랜치·검토 규칙
-├── README.md
-├── .gitignore
-└── .env.example
-```
+| 경로 | 역할 |
+| --- | --- |
+| [`frontend/`](frontend/) | React·TypeScript·Vite 기반 웹. 계정, 대시보드, 집중 세션, 사이트·예약 관리, 통계 화면입니다. |
+| [`runtime-server/`](runtime-server/) | Java 21·Spring Boot 기반 제품 서버. 계정·설치 연결, 정책·세션 제어, 기록·통계·피드백 API와 MySQL 마이그레이션이 있습니다. |
+| [`extension/`](extension/) | Chrome Manifest V3 확장프로그램. 서비스 워커와 콘텐츠 스크립트가 Chrome의 차단 규칙과 페이지 내 제한을 적용·해제합니다. [0.1.83 매니페스트](extension/manifest.json) |
+| [`backend/`](backend/) | 초기 개발 서버와 별도 검증을 보존한 모듈입니다. 공통 Maven Wrapper도 여기에 있습니다. |
+| [`contracts/`](contracts/) | 웹·서버·확장 사이의 데이터 형식, 스키마와 검증용 데이터입니다. |
+| [`distribution/`](distribution/) · [`scripts/`](scripts/) | 설치 계약, 패키징과 개발·검증 도구입니다. |
+| [`docs/`](docs/) | 설계 명세, 검수 기준과 이전 개발 기록입니다. |
 
-## 브랜치와 협업
-
-| 브랜치 | 용도 |
-|---|---|
-| `main` | 통합 검증을 통과한 안정 버전 |
-| `develop` | 기능 통합과 연동 확인 |
-| `feature/*` | 기능 개발 |
-| `fix/*` | 오류 수정 |
-| `docs/*` | 문서 작성·수정 |
-| `refactor/*` | 기능 변경 없는 구조 개선 |
-| `chore/*` | 개발 환경·저장소 관리 |
-
-기존 `bugfix/*` 작업은 이름을 바꾸지 않고 마무리할 수 있습니다.
-
-1. 최신 `develop`에서 작업 브랜치를 만들고 기능·담당을 작업카드에 기록합니다.
-2. 관련 설계를 확인한 뒤 구현하고 검증 결과를 남깁니다.
-3. 커밋·Push 후 `develop`을 대상으로 Pull Request를 만듭니다.
-4. 다른 구성원의 검토를 거쳐 병합하고 실제 연동을 확인합니다.
-5. 통합 검증을 통과한 안정 버전을 PR로 `main`에 반영합니다.
-
-`main`과 `develop`에는 직접 Push하지 않습니다. API Key·비밀번호·토큰·실제 개인정보와 `.env`는 커밋하지 않습니다.
-
-[Git 작업 순서](docs/GIT_GUIDE.md) · [기여 규칙](CONTRIBUTING.md) · [개발 기준](docs/DEVELOPMENT_RULE.md)
-
-## AI를 활용한 개발
-
-AI 작업에는 [AGENTS.md](AGENTS.md), 해당 기능 작업카드와 연결된 설계 원문을 함께 제공합니다. AI가 문서를 읽을 수 있는지 확인하고 구현 결과를 명세와 실제 검증 결과로 대조합니다.
-
-[AI 요청문](docs/implementation/AI_요청문.md) · [개발 운영](docs/implementation/개발운영.md)
+웹은 설정과 제어 요청을 서버에 보내고 결과를 표시합니다. 서버는 계정과 설치를 확인하고 정책·기록을 MySQL에 저장합니다. 실제 차단과 해제는 설치된 Chrome 확장이 수행하고, 서버는 확장이 보고한 결과를 저장합니다. [API·연동 설계](docs/design/02_시스템_테크설계/04_API_연동.md)
 
 ## 개발 환경과 실행
 
-실행 환경 구성 후 각 영역의 README에 설치·실행·테스트 명령을 기록합니다. 현재는 실행 명령이 준비되지 않았습니다.
+`develop`을 기준으로 작업합니다. 저장소의 Node 버전은 `24.19.0`([.nvmrc](.nvmrc)), 서버 빌드는 JDK 21을 사용합니다. 로컬 MySQL은 [`compose.yaml`](compose.yaml)의 8.4 설정을 따릅니다.
 
-- [Web 개발 안내](frontend/README.md)
-- [Server 개발 안내](backend/README.md)
-- [Extension 개발 안내](extension/README.md)
+```bash
+git clone --branch develop https://github.com/kdu-sw-capstone/capstone-project.git
+cd capstone-project
+```
 
-## 라이선스
+### 웹 실행
 
-현재 별도의 오픈소스 라이선스를 적용하지 않았습니다.
+저장소 루트에서 실행합니다. Vite는 `http://127.0.0.1:5173`에서 열리며, 개발 중 API 요청은 `127.0.0.1:8080`의 로컬 서버로 전달됩니다. 회원 기능을 확인하려면 로컬 제품 서버와 DB를 함께 준비합니다.
+
+```bash
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+### 제품 서버 빌드
+
+```bash
+bash backend/mvnw -f runtime-server/pom.xml -B -ntp verify
+```
+
+Windows PowerShell에서는 `.\backend\mvnw.cmd -f runtime-server/pom.xml -B -ntp verify`를 실행합니다. JAR는 `runtime-server/target/focurve-server-0.0.1-SNAPSHOT.jar`에 생성됩니다. 로컬 기동에는 전용 MySQL과 DB 접속 환경변수가 필요합니다. 이메일·소셜 로그인은 사용하는 제공자의 개발 환경 설정을 별도로 준비합니다. [.env 설정 예시](.env.example) · [런타임 서버 빌드 안내](runtime-server/README.md)
+
+### Chrome 확장 로드
+
+1. 시험용 Chrome 프로필에서 `chrome://extensions`를 열고 **개발자 모드**를 켭니다.
+2. **압축해제된 확장 프로그램을 로드합니다**를 눌러 `manifest.json`이 있는 저장소의 `extension/` 폴더를 선택합니다.
+3. **FoCurve Team Beta 0.1.83**을 확인합니다. 회원 기능을 시험할 때는 연결된 팀 베타 웹에서 로그인한 뒤 **설정 → 연결 관리**에서 이 Chrome의 연결 상태를 확인합니다. [팀 베타 연결 설정 소스](extension/integration/deployment-binding.js)
+
+## 자동 검증
+
+저장소 루트에서 웹·확장의 자동 검사를 실행할 수 있습니다. PowerShell에서 `npm.ps1` 실행이 제한된 경우 명령의 `npm`을 `npm.cmd`로 바꿉니다.
+
+```bash
+npm --prefix frontend ci
+npm --prefix frontend test
+npm --prefix frontend run build
+npm --prefix extension ci
+npm --prefix extension run check
+npm --prefix extension test
+```
+
+| GitHub 검사 | 0.1.83 통합 기준 결과 |
+| --- | --- |
+| 웹 | 테스트 **1,353건 통과**, 프로덕션 빌드 성공 |
+| Chrome 확장 | 테스트 **782건 통과**, JavaScript 문법 검사와 검증용 패키지 빌드 성공 |
+| 제품 서버 | 테스트 **514건 통과**, 제품 DB 없이 실행한 CI에서 **205건 건너뜀**, JAR 빌드 성공 |
+| 기존 백엔드 | 테스트 및 패키지 검사 성공 |
+| 설치 계약 | 합성 설치 환경 검사 성공 |
+
+위 집계는 병합된 `develop` 커밋에서 실행한 GitHub CI 결과입니다. 실제 Chrome 프로필, 운영 MySQL, 외부 로그인·메일·AI 연동은 환경별 수동 QA로 확인합니다. [CI 실행 로그](https://github.com/kdu-sw-capstone/capstone-project/actions/runs/48496797317) · [검수 시나리오](docs/design/04_검수_예시데이터/07_검증기준.md)
+
+## 문서와 협업
+
+- [설계 문서 안내](docs/design/00_문서안내.md) · [기능·화면·데이터 통합 명세](docs/design/FOCURVE_설계_통합본.md) · [설계도 목록](docs/design/07_설계도/페이지목록.md)
+- [기여 규칙](CONTRIBUTING.md) · [Git 작업 순서](docs/GIT_GUIDE.md) · [팀 협업 기준](docs/TEAM_GUIDE.md)
+- 저장소 기본 브랜치는 `main`이며 최신 통합본은 `develop`에 있습니다. 작업은 최신 `develop`에서 시작하고 검토와 병합은 PR로 진행합니다.
